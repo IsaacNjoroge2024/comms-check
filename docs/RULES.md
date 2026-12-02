@@ -39,8 +39,6 @@ Before quoting, confirm that each page is for the current edition and not an ear
 | Travel terms for the GDC prize | | |
 | Whether cash prizes depend on attending | | |
 
-[Issue #1](https://github.com/IsaacNjoroge2024/comms-check/issues/1) records the owner's confirmation, on 2 December 2026, that entry is not limited to students. The official wording is still needed.
-
 ## Conflict check against tickets
 
 For each row, write "No conflict", or describe the conflict and name the ticket that was edited.
@@ -48,12 +46,13 @@ For each row, write "No conflict", or describe the conflict and name the ticket 
 | Area | The tickets assume | Tickets | Result |
 |---|---|---|---|
 | Deadline | 12 Jan 2027, 11:00 Pacific; submit by 7 Jan | T25, T27 | Not checked |
+| Category | A playable game for Cloud9 booths and events | T10, T24, T27 | Not checked |
 | Platform | Web app: phones plus one shared screen | T08-T11 | Not checked |
 | Game length | 75 s match | T03, T12, T25 | Not checked |
-| Players | 2-5 players who talk, plus solo | T03, T12, T13 | Not checked |
+| Players | 2-5 players who talk, plus solo | T03, T13, T20 | Not checked |
 | Leaderboard | Optional; cut first if behind | T16 | Not checked |
-| Data | No esports or match data | T03 | Not checked |
-| Branding | No Riot assets; Cloud9 logo only if allowed | T07, T18, T19, T27 | Not checked |
+| Data | Puzzles are generated; no esports data is used | T03 | Not checked |
+| Branding | No Riot assets; Cloud9 logo only if allowed | T03, T07, T27 | Not checked |
 | AI tools | Claude may be used and is disclosed | T03, T26, T27 | Not checked |
 | Pre-existing code | Claude-drafted code written before this repository may be imported | T03, T26, T27 | Not checked |
 | JetBrains tools | At least one of a JetBrains IDE, Junie or JetBrains Air, declared | T02, T26, T27 | Not checked |
