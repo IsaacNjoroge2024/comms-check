@@ -44,7 +44,7 @@ Quotes come from the [Official Rules](https://cloud9.devpost.com/rules), using t
 | Methodology write-up | "A short explanation of your approach and how your tool solves the category's problem." | 4 |
 | Live demo | "Provide a link to a working demo if your project is a website." | 4 |
 | Free access during judging | "The Entrant must make the Project available free of charge and without any restriction, for testing, evaluation and use by the Sponsor, Administrator and Judges until the Judging Period ends." | 4 |
-| Video | "should be less than three (3) minutes"; "should include footage that shows the Project functioning on the device for which it was built"; "must be uploaded to and made publicly visible on YouTube"; "must not include third party trademarks, or copyrighted music or other material unless the Entrant has permission to use such material." | 4 |
+| Video | "should be less than three (3) minutes"; "Judges are not required to watch beyond three minutes"; "should include footage that shows the Project functioning on the device for which it was built"; "must be uploaded to and made publicly visible on YouTube"; "must not include third party trademarks, or copyrighted music or other material unless the Entrant has permission to use such material." | 4 |
 | Language | "All Submission materials must be in English" or include an English translation | 4 |
 | Changes after the deadline | "Once the Submission Period has ended, you may not make any changes or alterations to your Submission, but you may continue to update the Project in your Devpost portfolio." | 5 |
 | Judging stage one | Pass or fail on whether "the Project reasonably fits the theme and reasonably applies the required JetBrains tools." | 6 |
@@ -65,14 +65,14 @@ Quotes come from the [Official Rules](https://cloud9.devpost.com/rules), using t
 | Players | 2-5 players who talk, plus solo | T03, T13, T20 | No conflict |
 | Leaderboard | Optional; cut first if behind | T16 | No conflict |
 | Data | Puzzles are generated; no esports data is used | T03 | No conflict |
-| Branding | No Riot assets; Cloud9 logo only if allowed | T03, T07, T27 | Conflict: the rules grant no logo use, and Riot developer policies also apply. T03 and T07 edited, T27 checks the policies |
+| Branding | No Riot assets; Cloud9 logo only if allowed | T03, T07, T27 | Conflict: the rules grant no logo use, and Riot developer policies apply if the project uses or draws on Riot titles. T03 and T07 edited, T27 checks the policies |
 | AI tools | Claude may be used and is disclosed | T03, T26, T27 | No stated rule. Originality clause applies |
 | Pre-existing code | Claude-drafted code written before this repository may be imported | T03, T26, T27 | No conflict: the owner reports no code from before 17 Nov 2026 |
 | JetBrains tools | At least one of a JetBrains IDE, Junie or JetBrains Air, declared | T02, T26, T27 | No conflict. Depth of use is also judged |
-| Repository and licence | Public repository, MIT licence | T02 | Gap: licence must show in About; committing .idea or .junie is encouraged. T02 edited; the owner chose AGPL-3.0 |
+| Repository and licence | Public repository, MIT licence | T02 | Gap: an open-source licence file is required and should be visible in About; committing .idea or .junie is encouraged. T02 edited; the owner chose AGPL-3.0 |
 | Description | Story and tool use | T27 | Gap: no methodology write-up. T27 edited |
 | Live demo and judging | One hosted instance, deployed from main | T11, T27 | Gap: free access until 3 Feb 2027, and the submitted build should stay unchanged. T11 and T27 edited |
-| Video | Public or unlisted; limit 3:00 | T27 | Conflict: must be public, under 3 minutes, with no unlicensed trademarks or music. T27 edited |
+| Video | Public or unlisted; limit 3:00 | T27 | Conflict: must be public, with no unlicensed trademarks or music. Length is guidance: it should be under 3 minutes. T27 edited and keeps under 3:00 as our target |
 | Bonus prize | Optional workflow story | T27 | No conflict: the prize is offered |
 | Offline booth | Runs on a local network without internet | T24 | No conflict |
 

@@ -11,7 +11,7 @@ Record only real results. Do not record participants' names.
 - 2-4 players who have not read the game design, plus a facilitator who does not play.
 - A 2 x 2 board with the zones BRIDGE, TOWER, MARKET and CAVE.
 - Button cards (WALL, NET, FLARE, DRONE), dealt as listed for the group size and kept for the whole game.
-- For each player, a face-down stack of clue cards with wave 1 on top. Keep each wave's cards together.
+- For each player, one face-down pile of clue cards per wave, laid in a row with wave 1 on the left.
 - Three shield tokens, a stopwatch with laps and, on a second device, a countdown the players can see.
 
 ### Cards
@@ -74,6 +74,8 @@ Buttons: P1 = NET; P2 = WALL; P3 = FLARE; P4 = DRONE.
 Read once, then give no more help:
 
 > You are one team. Each of you sees different clues. Don't show your cards, talk. When you agree, whoever holds the right button puts it on a zone. You have 75 seconds and three shields.
+>
+> Your clues for each wave are in one pile. If I say "hit", take your button back, set those cards aside and turn over your next pile. If I say "miss", you lose a shield: take your button back, wait 2 seconds and try the same wave again. If I say "expired", you lose a shield: set those cards aside and turn over your next pile. Now turn over your first pile.
 
 1. Start the 75 s clock as players turn over wave 1. There is no practice wave, so first-time clarity is what gets measured.
 2. Correct placement: say "hit". Players take back the button, set the old cards aside and turn over the next wave.
@@ -119,9 +121,9 @@ Paper does not test the phone layout, reconnection, solo mode, scoring or 5-play
 
 Date: 2026-12-03. No people took part, so this does not meet the playtest criterion.
 
-A script ran the reference engine over 2,000 seeds for each of 2, 3 and 4 players. It assumed speech at 2.5 words a second, only the words needed to solve a wave, 2 s to place a button and a correct answer every time. Thinking time was varied. These are assumptions, not measurements.
+A script ran the reference engine over 2,000 seeds for each of 2, 3 and 4 players. It assumed speech at 2.5 words a second, 2 s to place a button and a correct answer every time. It also assumed players read whole sentences aloud: 5 words for each WHERE and WHAT signal, 5 for the fake signal and 3 for the one rule line needed. Thinking time was varied. These are assumptions, not measurements.
 
-| Waves | Words that must be said | Thinking time left before the 22 s limit |
+| Waves | Words assumed spoken | Thinking time left before the 22 s limit |
 |---|---|---|
 | 1-2 | 13 | Under 15 s |
 | 3 onwards | 28 | Under 9 s |
@@ -136,8 +138,9 @@ A script ran the reference engine over 2,000 seeds for each of 2, 3 and 4 player
 
 Results were the same for all three group sizes.
 
-- The speaking load roughly doubles when fake signals start at wave 3.
-- A team that needs 15 s of thinking on top of talking solves nothing. Watch the practice wave (T12) and wave length (T25).
+- These word counts are not a minimum. Players can be far briefer ("circle, bridge"), which would leave more thinking time.
+- Under these assumptions, the speaking load roughly doubles when fake signals start at wave 3.
+- Under these assumptions, a team that needs 15 s of thinking per wave solves nothing. Watch the practice wave (T12) and wave length (T25).
 - It cannot show whether people talk, understand within a minute or ask to play again.
 
 ### Walkthrough of the decks
