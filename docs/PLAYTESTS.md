@@ -2,9 +2,9 @@
 
 Record only real results. Do not record participants' names.
 
-## Paper test (T01)
+## First playtest (moved from T01 to T12)
 
-**Status: not run with people.** A simulated dry run and a walkthrough are recorded at the end; neither counts.
+**Status: not run with people.** On 2026-12-03 the owner moved this test to the first playable build: run it after T10, as the first item of T12. The pass criteria still apply. The paper setup, cards and script below are only needed if it is run on paper. A simulated dry run and a walkthrough are recorded at the end; neither counts.
 
 ### Setup
 
@@ -92,10 +92,10 @@ Fixed before testing. All three must pass.
 | Criterion | Pass |
 |---|---|
 | Players talked | Every player says a clue or button aloud during waves 1 and 2 |
-| Understood within a minute | A deliberate placement that follows the rules, hit or miss, within 60 s of the script ending, with no extra help |
+| Understood within a minute | A correct placement within 60 s of the script ending, with no extra help |
 | Asked to play again | At least one player asks without being prompted |
 
-If any criterion fails, simplify the design and test again before T03.
+If any criterion fails, simplify the design and test again before T13.
 
 ### Result
 
@@ -105,9 +105,9 @@ Copy this table for each group.
 |---|---|
 | Date | |
 | Number of players | |
-| Players talked | |
-| Understood within a minute (seconds to first deliberate placement, or none) | |
-| Asked to play again | |
+| Players talked (every player, in waves 1 and 2) | |
+| Understood within a minute (seconds from script end to first correct placement, or "none within 60 s") | |
+| Asked to play again (without being prompted) | |
 | Waves solved | |
 | Confusing | |
 | Boring | |
@@ -117,7 +117,7 @@ Paper does not test the phone layout, reconnection, solo mode, scoring or 5-play
 
 ## Simulated dry run (not a playtest)
 
-Date: 2026-12-03. No people took part, so this does not meet the T01 paper test criterion.
+Date: 2026-12-03. No people took part, so this does not meet the playtest criterion.
 
 A script ran the reference engine over 2,000 seeds for each of 2, 3 and 4 players. It assumed speech at 2.5 words a second, only the words needed to solve a wave, 2 s to place a button and a correct answer every time. Thinking time was varied. These are assumptions, not measurements.
 
