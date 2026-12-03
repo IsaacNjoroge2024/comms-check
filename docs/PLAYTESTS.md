@@ -4,7 +4,7 @@ Record only real results. Do not record participants' names.
 
 ## Paper test (T01)
 
-**Status: not run.**
+**Status: not run with people.** A simulated dry run and a walkthrough are recorded at the end; neither counts.
 
 ### Setup
 
@@ -12,7 +12,7 @@ Record only real results. Do not record participants' names.
 - A 2 x 2 board with the zones BRIDGE, TOWER, MARKET and CAVE.
 - Button cards (WALL, NET, FLARE, DRONE), dealt as listed for the group size and kept for the whole game.
 - For each player, a face-down stack of clue cards with wave 1 on top. Keep each wave's cards together.
-- Three shield tokens and a stopwatch with laps.
+- Three shield tokens, a stopwatch with laps and, on a second device, a countdown the players can see.
 
 ### Cards
 
@@ -23,8 +23,8 @@ Write the shorthand in the decks out in plain words, the same way for every grou
 | `WHERE: A at BRIDGE` | Signal A is at BRIDGE |
 | `WHAT: A is CIRCLE` | Signal A is a CIRCLE |
 | `RULE: CIRCLE>FLARE` | CIRCLE: use FLARE (one line for each shape) |
-| `FILTER: BOX is FAKE` | The BOX signal is FAKE |
-| `JAMMED` | JAMMED |
+| `FILTER: BOX is FAKE` | The BOX signal is FAKE. Ignore it. |
+| `JAMMED` | JAMMED: no clues this wave. Your buttons still work. |
 
 Each line in a player's cell is a separate card. The answer column is for the facilitator only.
 
@@ -76,9 +76,9 @@ Read once, then give no more help:
 > You are one team. Each of you sees different clues. Don't show your cards, talk. When you agree, whoever holds the right button puts it on a zone. You have 75 seconds and three shields.
 
 1. Start the 75 s clock as players turn over wave 1. There is no practice wave, so first-time clarity is what gets measured.
-2. Correct placement: say "hit". Players take back the button and turn over the next wave.
+2. Correct placement: say "hit". Players take back the button, set the old cards aside and turn over the next wave.
 3. Wrong placement: say "miss" and remove a shield. No placements for 2 s; the wave stays.
-4. A wave reaches 22 s: say "expired", remove a shield and move to the next wave.
+4. A wave reaches 22 s: say "expired", remove a shield, set the old cards aside and move to the next wave.
 5. Stop at 75 s, when no shields remain or after wave 6.
 6. Before asking anything, note whether anyone asks to play again.
 7. Ask what was confusing and what was boring.
@@ -91,8 +91,8 @@ Fixed before testing. All three must pass.
 
 | Criterion | Pass |
 |---|---|
-| Players talked | Every player says a clue aloud during wave 1 |
-| Understood within a minute | A deliberate, correctly performed placement within 60 s of the script ending, with no extra help |
+| Players talked | Every player says a clue or button aloud during waves 1 and 2 |
+| Understood within a minute | A deliberate placement that follows the rules, hit or miss, within 60 s of the script ending, with no extra help |
 | Asked to play again | At least one player asks without being prompted |
 
 If any criterion fails, simplify the design and test again before T03.
@@ -106,7 +106,7 @@ Copy this table for each group.
 | Date | |
 | Number of players | |
 | Players talked | |
-| Understood within a minute (seconds to first placement) | |
+| Understood within a minute (seconds to first deliberate placement, or none) | |
 | Asked to play again | |
 | Waves solved | |
 | Confusing | |
@@ -114,3 +114,37 @@ Copy this table for each group.
 | Decision (continue, or what to simplify) | |
 
 Paper does not test the phone layout, reconnection, solo mode, scoring or 5-player games.
+
+## Simulated dry run (not a playtest)
+
+Date: 2026-12-03. No people took part, so this does not meet the T01 paper test criterion.
+
+A script ran the reference engine over 2,000 seeds for each of 2, 3 and 4 players. It assumed speech at 2.5 words a second, only the words needed to solve a wave, 2 s to place a button and a correct answer every time. Thinking time was varied. These are assumptions, not measurements.
+
+| Waves | Words that must be said | Thinking time left before the 22 s limit |
+|---|---|---|
+| 1-2 | 13 | Under 15 s |
+| 3 onwards | 28 | Under 9 s |
+
+| Thinking time per wave | Waves solved | Waves expired | Matches losing all shields |
+|---|---|---|---|
+| 3 s | 5 | 0 | 0% |
+| 6 s | 4 | 0 | 0% |
+| 10 s | 2 | 1 | 0% |
+| 15 s | 0 | 3 | 100% |
+| 20 s | 0 | 3 | 100% |
+
+Results were the same for all three group sizes.
+
+- The speaking load roughly doubles when fake signals start at wave 3.
+- A team that needs 15 s of thinking on top of talking solves nothing. Watch the practice wave (T12) and wave length (T25).
+- It cannot show whether people talk, understand within a minute or ask to play again.
+
+### Walkthrough of the decks
+
+Date: 2026-12-03. Claude played all 18 waves, seeing every card, so this says nothing about how people behave.
+
+- In wave 1 of every deck, one player can solve their part without speaking. The "players talked" criterion was changed from wave 1 to waves 1 and 2, by which point every player has had to speak.
+- The player holding the right button never needs to speak. With 2 players, only one person has to talk in each of the 6 waves.
+- With 4 players, wave 5 can be solved with one person talking.
+- Whether the quiet waves feel dull is a question for real players (T25).
