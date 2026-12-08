@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+
+test('every dependency is pinned to an exact version', () => {
+  const { dependencies, devDependencies } = JSON.parse(read('package.json'));
+  const versions = Object.entries({ ...dependencies, ...devDependencies });
+  assert.ok(versions.length > 0, 'no dependencies found');
+  for (const [name, version] of versions) assert.match(String(version), /^\d+\.\d+\.\d+$/, name);
+});
+
+test('.env.example lists the settings and keeps STAFF_PIN empty', () => {
+  const lines = read('.env.example').split(/\r?\n/);
+  const pins = lines.filter((line) => line.startsWith('STAFF_PIN='));
+  assert.deepEqual(pins, ['STAFF_PIN=']);
+  assert.ok(lines.includes('PORT=3000'));
+  assert.ok(lines.includes('PUBLIC_URL='));
+});
