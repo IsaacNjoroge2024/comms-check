@@ -1,5 +1,17 @@
 # Build log
 
+## 2026-12-08 - T02 repository scaffold (WebStorm and licence checks still open)
+
+Tool: Claude (Claude Code). WebStorm has not been used for this work yet.
+
+Asked for: scaffold the repository, tooling and working agreements.
+
+Got: package with pinned dependencies and lockfile, strict TypeScript configs, Vite, Biome and Playwright configs, a placeholder client page, two scaffold tests, ignore and line-ending rules, `.env.example`, `LICENSE`, `CLAUDE.md` and a README stub.
+
+What was wrong: the first draft of the environment test would have failed as soon as a later ticket added a setting, and the version test passed with no dependencies; both were fixed. A redundant `dom.iterable` entry was removed. `dev:server` and `start` fail until the server code arrives in T03. `npm audit` reports 3 high findings, left for T03. Lint will report 5 errors on the reference code when T03 imports it.
+
+How I checked it: `typecheck`, `lint`, `test`, `build` and `e2e` passed on Windows. A clean copy of the files passed `npm ci` and those checks on Windows (except `e2e`) and in a Linux container. The dev server and built page were checked in Chromium, Chrome, Edge, Firefox and WebKit at several viewport sizes. Not checked: a fresh clone of a commit, WebStorm with TypeScript 7, GitHub licence detection and real phones.
+
 ## 2026-12-03 - T01 official rules and paper-test dry run (ticket still open)
 
 Tool: Claude (Claude Code); CodeRabbit reviewed the pull request
