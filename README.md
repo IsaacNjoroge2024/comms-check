@@ -1,6 +1,6 @@
 # comms-check
 
-Comms Check: Talk or Lose. A mini game for a shared screen and phones, in development. It is not playable yet.
+Comms Check: Talk or Lose. A mini game for a shared screen and phones, in development. The game engine and room server work; the game screens are not built yet. Rules: [docs/GAME_SPEC.md](docs/GAME_SPEC.md).
 
 ## Develop
 
@@ -14,13 +14,32 @@ npm test
 npm run build
 ```
 
-Start the client dev server (it runs until you press Ctrl+C):
+## Run
+
+Copy `.env.example` to `.env` and set `STAFF_PIN` to 10 or more characters. The server reads the built pages from `dist/`, so build first.
+
+```
+npm run build
+npm start
+```
+
+Open `http://localhost:3000`. Restart the server after rebuilding.
+
+While developing, build once, then run each of these in its own terminal and open `http://localhost:5173`:
+
+```
+npm run dev:server
+```
 
 ```
 npm run dev:client
 ```
 
-`dev:server` and `start` work once the server code is imported.
+The dev proxy expects the server on port 3000.
+
+## AI disclosure
+
+Claude drafted the reference game engine, room server and their tests before they were imported into this repository. Claude is also used during development.
 
 ## Licence
 

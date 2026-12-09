@@ -12,4 +12,4 @@ dist/
 test-results/
 playwright-report/
 *.log
-.idea/workspace.xml
+.idea/
