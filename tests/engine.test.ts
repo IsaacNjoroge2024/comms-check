@@ -1,11 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  CONFIG, COUNTERS, ZONES, createMatch, deploy, handOff, playerView, publicView, tick,
+  CONFIG, COUNTERS, ZONES, createMatch, deploy, handOff, playerView, publicView, rejoin, tick,
   type Counter, type Fragment, type Match, type Zone,
 } from '../src/server/engine.ts';
 
 const names = (n: number) => Array.from({ length: n }, (_, i) => `p${i + 1}`);
+const lastResult = (m: Match) => {
+  const result = m.results.at(-1);
+  assert.ok(result);
+  return result;
+};
 const owner = (m: Match, c: Counter) => m.players.find((p) => m.kits[p]!.includes(c))!;
 const solve = (m: Match, now: number) =>
   deploy(m, owner(m, m.wave.answer.counter), { waveId: m.wave.id, ...m.wave.answer }, now);
@@ -43,15 +48,23 @@ test('10,000 seeds: solvable, split between players, nobody holds everything, al
   }
 });
 
-test('crowd screen and phones never receive the answer or the seed', () => {
+test('crowd screen and phones never receive the live answer or the seed', () => {
   const m = createMatch(names(4), 42, 0);
   const pub = JSON.stringify(publicView(m, 10));
   for (const word of [...ZONES, ...COUNTERS]) assert.ok(!pub.includes(word), `leaked ${word}`);
-  for (const p of m.players) {
-    const view = playerView(m, p, 10) as Record<string, unknown>;
+  for (let t = 1000; t <= 3000; t += 1000) solve(m, t);
+  const views = [publicView(m, 3100), ...m.players.map((p) => playerView(m, p, 3100))];
+  for (const view of views) {
     for (const key of ['answer', 'decoyZone', 'rngState', 'wave', 'kits']) assert.ok(!(key in view));
-    assert.deepEqual(view.fragments, m.wave.fragments[p]);
+    assert.equal(view.debrief, null);
+    assert.ok(view.lastResult && view.lastResult.waveId < m.wave.id, 'only a closed wave is shown');
+    assert.deepEqual(view.lastResult.answer, lastResult(m).answer);
+    assert.equal((JSON.stringify(view).match(/"answer"/g) ?? []).length, 1, 'one answer, from the closed wave');
   }
+  for (const p of m.players) assert.deepEqual(playerView(m, p, 3100).fragments, m.wave.fragments[p]);
+  tick(m, CONFIG.matchMs);
+  const over = publicView(m, CONFIG.matchMs);
+  assert.deepEqual(over.debrief?.map((r) => r.answer), m.results.map((r) => r.answer));
 });
 
 test('correct deploy scores and starts the next wave; a repeat is stale', () => {
@@ -157,4 +170,102 @@ test('hand-off: one player left means the match ends', () => {
   handOff(m, 'p1', 100);
   assert.equal(m.phase, 'OVER');
   assert.equal(m.results.at(-1)!.outcome, 'ABANDONED');
+});
+
+test('every closed wave result carries the answer of that wave', () => {
+  const scenarios: [string, (m: Match) => { zone: Zone; counter: Counter }][] = [
+    ['SOLVED', (m) => { const live = m.wave.answer; solve(m, 1000); return live; }],
+    ['EXPIRED', (m) => { const live = m.wave.answer; tick(m, CONFIG.waveMaxMs); return live; }],
+    ['FAILED', (m) => {
+      const live = m.wave.answer;
+      const bad = ZONES.find((z) => z !== live.zone)!;
+      const action = { waveId: 1, counter: live.counter, zone: bad };
+      for (const t of [100, 2200, 4300]) deploy(m, owner(m, live.counter), action, t);
+      return live;
+    }],
+    ['TIME_UP', (m) => {
+      for (let t = 5000; t < CONFIG.matchMs; t += 5000) solve(m, t);
+      const live = m.wave.answer;
+      tick(m, CONFIG.matchMs);
+      return live;
+    }],
+    ['ABANDONED', (m) => { const live = m.wave.answer; handOff(m, 'p1', 100); return live; }],
+  ];
+  for (const [outcome, play] of scenarios) {
+    const m = createMatch(names(outcome === 'ABANDONED' ? 2 : 3), 7, 0);
+    const live = play(m);
+    const last = lastResult(m);
+    assert.equal(last.outcome, outcome);
+    assert.deepEqual(last.answer, live, outcome);
+    assert.ok(m.phase === 'OVER' || m.results.every((r) => r.waveId < m.wave.id), 'the running wave has no result');
+  }
+});
+
+test('a handed-off player who returns is restored from the next wave with one button', () => {
+  const m = createMatch(names(3), 21, 0);
+  assert.ok(handOff(m, 'p1', 8000));
+  const before = structuredClone({ kits: m.kits, fragments: m.wave.fragments });
+  assert.equal(rejoin(m, 'p1', 9000), true);
+  assert.equal(rejoin(m, 'p1', 9001), false, 'a second call changes nothing');
+  assert.deepEqual({ kits: m.kits, fragments: m.wave.fragments }, before, 'nothing moves mid-wave');
+  const waiting = playerView(m, 'p1', 9100);
+  assert.deepEqual([waiting.rejoining, waiting.kit, waiting.fragments], [true, [], []]);
+  assert.deepEqual(deploy(m, 'p1', { waveId: 1, ...m.wave.answer }, 9150), { ok: false, reason: 'NOT_YOUR_COUNTER' });
+  assert.deepEqual(solve(m, 9200), { ok: true, hit: true });
+  assert.ok(m.players.includes('p1'));
+  const back = playerView(m, 'p1', 9300);
+  assert.equal(back.rejoining, false);
+  assert.equal(back.kit.length, 1);
+  for (const c of COUNTERS) {
+    assert.equal(m.players.filter((p) => m.kits[p]?.includes(c)).length, 1, `${c} has one owner`);
+  }
+  assert.deepEqual(solveFromFragments(Object.values(m.wave.fragments).flat()), m.wave.answer);
+});
+
+test('rejoin: any dropped player can return, nobody holds two copies of a button, the team stays solvable', () => {
+  for (let seed = 0; seed < 3000; seed++) {
+    const n = 3 + (seed % 3);
+    const m = createMatch(names(n), seed, 0);
+    for (let w = 0; w < seed % 5; w++) solve(m, (w + 1) * 1000);
+    const gone = m.players[seed % n] ?? '';
+    handOff(m, gone, 8000);
+    assert.ok(rejoin(m, gone, 8100));
+    assert.deepEqual(solve(m, 8200), { ok: true, hit: true });
+    assert.ok(m.players.includes(gone) && m.players.length === n);
+    for (const p of m.players) assert.ok((m.kits[p]?.length ?? 0) >= 1, 'every player has a button');
+    for (const c of COUNTERS) {
+      const owners = m.players.filter((p) => m.kits[p]?.includes(c)).length;
+      assert.ok(owners >= 1 && (n <= 4 ? owners === 1 : owners <= 2), `${c} owners: ${owners}`);
+    }
+    assert.deepEqual(solveFromFragments(Object.values(m.wave.fragments).flat()), m.wave.answer);
+  }
+});
+
+test('a player who drops again before the next wave is not dealt back in', () => {
+  const m = createMatch(names(3), 5, 0);
+  handOff(m, 'p1', 8000);
+  rejoin(m, 'p1', 8100);
+  handOff(m, 'p1', 17_000);
+  assert.equal(playerView(m, 'p1', 17_100).rejoining, false);
+  solve(m, 17_200);
+  assert.ok(!m.players.includes('p1'));
+  assert.deepEqual(m.kits.p1, []);
+  assert.equal(rejoin(createMatch(names(3), 5, 0), 'nobody', 100), false, 'unknown ids are ignored');
+});
+
+test('solo mode: if the human drops, the match ends instead of handing the buttons to the computer seats', () => {
+  const m = createMatch(['human', 'bot1', 'bot2'], 4, 0, ['human']);
+  assert.equal(handOff(m, 'human', 8000), true);
+  assert.equal(m.phase, 'OVER');
+  assert.equal(lastResult(m).outcome, 'ABANDONED');
+  assert.deepEqual([m.kits.bot1, m.kits.bot2], [[], []]);
+});
+
+test('the match keeps every callsign, so the debrief names survive hand-off', () => {
+  const callsigns = { p1: 'Falcon', p2: 'Comet', p3: 'Raven' };
+  const m = createMatch(names(3), 2, 0, undefined, callsigns);
+  handOff(m, 'p1', 8000);
+  assert.deepEqual(publicView(m, 8100).callsigns, callsigns);
+  assert.deepEqual(playerView(m, 'p2', 8100).callsigns, callsigns);
+  assert.deepEqual(createMatch(names(2), 1, 0).callsigns, { p1: 'p1', p2: 'p2' });
 });

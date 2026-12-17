@@ -21,6 +21,9 @@ export interface Context {
 
 export const screenChannel = (code: string) => `screen:${code}`;
 
+// A removed room's code can be drawn again, so compare the room itself, not its code.
+export const isLive = (rooms: Map<string, Room>, room: Room) => rooms.get(room.code) === room;
+
 export function createRoom(rooms: Map<string, Room>, at: number): Room {
   let code = '';
   do code = Array.from({ length: 4 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
@@ -50,17 +53,21 @@ export function findScreenRoom(rooms: Map<string, Room>, code: string, screenTok
 
 export function createPublisher(io: GameServer, now: () => number) {
   return (room: Room) => {
-    const t = now();
-    room.touchedAt = t;
-    const lobby = room.seats.map((s) => ({ id: s.id, name: s.name, online: s.socketId !== null }));
-    io.to(screenChannel(room.code)).emit('screen', { lobby, match: room.match && publicView(room.match, t) });
-    for (const seat of room.seats) {
-      if (!seat.socketId) continue;
-      io.to(seat.socketId).emit('player', {
-        lobby,
-        seat: { id: seat.id, name: seat.name },
-        match: room.match && playerView(room.match, seat.id, t),
-      });
+    try {
+      const t = now();
+      room.touchedAt = t;
+      const lobby = room.seats.map((s) => ({ id: s.id, name: s.name, online: s.socketId !== null }));
+      io.to(screenChannel(room.code)).emit('screen', { lobby, match: room.match && publicView(room.match, t) });
+      for (const seat of room.seats) {
+        if (!seat.socketId) continue;
+        io.to(seat.socketId).emit('player', {
+          lobby,
+          seat: { id: seat.id, name: seat.name },
+          match: room.match && playerView(room.match, seat.id, t),
+        });
+      }
+    } catch (error) {
+      console.error(`publish failed for room ${room.code}`, error);
     }
   };
 }

@@ -7,6 +7,7 @@ import {
   type Ack, type ClientToServerEvents, type PlayerMatch, type PlayerState, type PublicMatch, type ScreenState,
   type ServerToClientEvents,
 } from '../src/shared/protocol.ts';
+import type { WaveResult } from '../src/shared/game.ts';
 import { Deploy, Join, Reset, Watch } from '../src/shared/schemas.ts';
 
 test('every schema that carries a room code upper-cases it', () => {
@@ -49,6 +50,7 @@ test('a wrong event name or payload type fails typecheck', () => {
     socket.emit('match:start', { code: 'ABCD' }, () => {});
     // @ts-expect-error the server never sends this event
     socket.on('scren', () => {});
+    socket.on('replaced', () => {});
 
     const reply = await socket.emitWithAck('room:join', { code: 'ABCD' });
     if (reply.ok) assert.equal(typeof reply.token, 'string');
@@ -63,9 +65,11 @@ test('a wrong event name or payload type fails typecheck', () => {
   assert.equal(typeof check, 'function');
 });
 
-test('no public type has a field that could hold the answer or the seed', () => {
+test('no public type has a field that could hold the live answer or the seed', () => {
   type Secret = 'answer' | 'decoyZone' | 'rngState' | 'wave' | 'kits' | 'seed';
   type Fields = keyof PublicMatch | keyof PlayerMatch | keyof ScreenState | keyof PlayerState;
   const clean: [Extract<Fields, Secret>] extends [never] ? true : false = true;
   assert.equal(clean, true);
+  const closedOnly: 'answer' extends keyof WaveResult ? true : false = true;
+  assert.equal(closedOnly, true);
 });

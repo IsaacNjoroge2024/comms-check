@@ -1,14 +1,15 @@
 import { Create, Join, Watch } from '../../shared/schemas.ts';
-import { MAX_ROOMS, createRoom, createSeat, findScreenRoom, screenChannel } from '../rooms.ts';
+import { rejoin } from '../engine.ts';
+import { MAX_ROOMS, createRoom, createSeat, findScreenRoom, isLive, screenChannel } from '../rooms.ts';
 import { same } from '../security.ts';
 import type { Connection } from './connection.ts';
 
 export function roomHandlers({ socket, session, ctx: { io, rooms, now, publish }, on }: Connection) {
   on('room:create', Create, () => {
-    if (session.created) return { ok: false, reason: 'ALREADY_CREATED' };
+    if (session.created && isLive(rooms, session.created)) return { ok: false, reason: 'ALREADY_CREATED' };
     if (rooms.size >= MAX_ROOMS) return { ok: false, reason: 'SERVER_FULL' };
     const room = createRoom(rooms, now());
-    session.created = true;
+    session.created = room;
     socket.join(screenChannel(room.code));
     return { ok: true, code: room.code, screenToken: room.screenToken };
   });
@@ -25,7 +26,7 @@ export function roomHandlers({ socket, session, ctx: { io, rooms, now, publish }
   on('room:join', Join, ({ code, token }) => {
     const room = rooms.get(code);
     if (!room) return { ok: false, reason: 'NOT_FOUND' };
-    if (session.mine) return { ok: false, reason: 'ALREADY_JOINED' };
+    if (session.mine && isLive(rooms, session.mine.room)) return { ok: false, reason: 'ALREADY_JOINED' };
     let seat = token ? room.seats.find((s) => same(s.token, token)) : undefined;
     if (!seat) {
       if (room.match?.phase === 'RUNNING') return { ok: false, reason: 'MATCH_IN_PROGRESS' };
@@ -33,10 +34,13 @@ export function roomHandlers({ socket, session, ctx: { io, rooms, now, publish }
       if (room.seats.length >= 5) return { ok: false, reason: 'ROOM_FULL' };
       seat = createSeat(room);
     } else if (seat.socketId) {
-      io.sockets.sockets.get(seat.socketId)?.disconnect(true); // newest tab wins
+      const older = io.sockets.sockets.get(seat.socketId);
+      older?.emit('replaced');
+      older?.disconnect(true); // newest tab wins
     }
     seat.socketId = socket.id;
     seat.goneAt = null;
+    if (room.match) rejoin(room.match, seat.id, now());
     session.mine = { room, seat };
     queueMicrotask(() => publish(room));
     return { ok: true, token: seat.token };

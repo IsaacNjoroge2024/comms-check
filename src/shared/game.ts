@@ -20,4 +20,5 @@ export interface WaveResult {
   tookMs: number;
   solvedBy: string | null;
   misses: { by: string; kind: Miss }[];
+  answer: { zone: Zone; counter: Counter };
 }

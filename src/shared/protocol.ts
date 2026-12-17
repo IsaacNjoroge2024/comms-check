@@ -34,6 +34,8 @@ type Send<Data, Reply extends object = object> = (data: Data, ack: (reply: Ack<R
 
 export interface ClientToServerEvents {
   'room:create': Send<z.input<typeof Create>, { code: string; screenToken: string }>;
+  // NOT_FOUND: the room is gone or the token is wrong. If the room is gone, call room:create;
+  // the same connection gets ALREADY_CREATED while its own room still exists.
   'room:watch': Send<z.input<typeof Watch>>;
   'room:join': Send<z.input<typeof Join>, { token: string }>;
   'match:start': Send<z.input<typeof Watch>>;
@@ -46,6 +48,7 @@ export interface ServerToClientEvents {
   screen: (state: ScreenState) => void;
   player: (state: PlayerState) => void;
   released: () => void;
+  replaced: () => void;
 }
 
 export type EventName = keyof ClientToServerEvents;
@@ -64,6 +67,7 @@ export type PublicMatch = {
   lockMsLeft: number;
   lastResult: WaveResult | null;
   debrief: WaveResult[] | null;
+  callsigns: Record<string, string>;
 };
 
 export type PlayerMatch = PublicMatch & {
@@ -71,6 +75,7 @@ export type PlayerMatch = PublicMatch & {
   kit: Counter[];
   jammed: boolean;
   fragments: Fragment[];
+  rejoining: boolean;
 };
 
 export type ScreenState = { lobby: LobbySeat[]; match: PublicMatch | null };
