@@ -1,43 +1,122 @@
 import { handOff, tick } from './engine.ts';
-import { screenChannel, type Context } from './rooms.ts';
+import { isLive, screenChannel, type Context, type Room } from './rooms.ts';
 
 const DROP_AFTER_MS = 8_000;
 const IDLE_ROOM_MS = 10 * 60_000;
 const LOBBY_SEAT_MS = 30_000;
 
-export function startLoop({ io, rooms, now, publish }: Context) {
-  const loop = setInterval(() => {
-    const t = now();
-    for (const room of rooms.values()) {
-      try {
-        let changed = room.match ? tick(room.match, t) : false;
-        if (room.match?.phase === 'RUNNING') {
-          for (const seat of room.seats) {
-            if (seat.goneAt !== null && t - seat.goneAt >= DROP_AFTER_MS) {
-              changed = handOff(room.match, seat.id, t) || changed;
-            }
-          }
-        }
-        // Outside a match, free the seat of anyone who walked away.
-        if (room.match?.phase !== 'RUNNING') {
-          const kept = room.seats.filter((s) => s.goneAt === null || t - s.goneAt < LOBBY_SEAT_MS);
-          if (kept.length !== room.seats.length) {
-            room.seats = kept;
-            changed = true;
-          }
-        }
-        if (changed) publish(room);
-        // A watching screen keeps its room alive, however long the booth is quiet.
-        const watched = (io.sockets.adapter.rooms.get(screenChannel(room.code))?.size ?? 0) > 0;
-        if (watched || room.seats.some((s) => s.socketId)) room.touchedAt = t;
-        else if (t - room.touchedAt > IDLE_ROOM_MS) rooms.delete(room.code);
-      } catch (error) {
-        // A room that fails once would fail on every tick, so drop it and keep the others running.
-        console.error(`room ${room.code} failed and was removed`, error);
-        io.socketsLeave(screenChannel(room.code));
-        rooms.delete(room.code);
+/** Runs `run` after `ms` and returns a function that cancels it. Tests pass a fake one. */
+export type Scheduler = (run: () => void, ms: number) => () => void;
+
+export const realScheduler: Scheduler = (run, ms) => {
+  const timer = setTimeout(run, ms);
+  return () => clearTimeout(timer);
+};
+
+export function startLoop({ io, rooms, now, publish }: Context, schedule: Scheduler) {
+  const timers = new Map<Room, () => void>();
+  let stopped = false;
+
+  const watched = (room: Room) => (io.sockets.adapter.rooms.get(screenChannel(room.code))?.size ?? 0) > 0;
+  const inUse = (room: Room) => watched(room) || room.seats.some((s) => s.socketId);
+
+  function nextEvent(room: Room): number | null {
+    const due: number[] = [];
+    const match = room.match;
+    if (match?.phase === 'RUNNING') {
+      due.push(Math.min(match.wave.deadline, match.endsAt));
+      for (const seat of room.seats) {
+        const playing = match.players.includes(seat.id) || match.rejoining.includes(seat.id);
+        if (seat.goneAt !== null && playing) due.push(seat.goneAt + DROP_AFTER_MS);
       }
+    } else {
+      for (const seat of room.seats) if (seat.goneAt !== null) due.push(seat.goneAt + LOBBY_SEAT_MS);
     }
-  }, 100);
-  return () => clearInterval(loop);
+    if (!inUse(room)) due.push(room.touchedAt + IDLE_ROOM_MS);
+    return due.length ? Math.min(...due) : null;
+  }
+
+  function cancel(room: Room) {
+    timers.get(room)?.();
+    timers.delete(room);
+  }
+
+  function remove(room: Room) {
+    cancel(room);
+    if (isLive(rooms, room)) rooms.delete(room.code);
+  }
+
+  function fail(room: Room, error: unknown) {
+    // A room that fails once would fail on every timer, so drop it and keep the others running.
+    console.error(`room ${room.code} failed and was removed`, error);
+    remove(room);
+    io.socketsLeave(screenChannel(room.code));
+  }
+
+  function arm(room: Room) {
+    cancel(room);
+    if (stopped || !isLive(rooms, room)) return;
+    try {
+      const at = nextEvent(room);
+      if (at !== null) {
+        timers.set(
+          room,
+          schedule(() => step(room), Math.max(0, at - now())),
+        );
+      }
+    } catch (error) {
+      fail(room, error);
+    }
+  }
+
+  function step(room: Room) {
+    timers.delete(room);
+    if (stopped || !isLive(rooms, room)) return;
+    try {
+      const t = now();
+      let changed = room.match ? tick(room.match, t) : false;
+      if (room.match?.phase === 'RUNNING') {
+        for (const seat of room.seats) {
+          if (seat.goneAt !== null && t - seat.goneAt >= DROP_AFTER_MS) {
+            changed = handOff(room.match, seat.id, t) || changed;
+          }
+        }
+      }
+      // Outside a match, free the seat of anyone who walked away.
+      if (room.match?.phase !== 'RUNNING') {
+        const kept = room.seats.filter((s) => s.goneAt === null || t - s.goneAt < LOBBY_SEAT_MS);
+        if (kept.length !== room.seats.length) {
+          room.seats = kept;
+          changed = true;
+        }
+      }
+      if (changed) publish(room);
+      // A watching screen keeps its room alive, however long the booth is quiet.
+      if (inUse(room)) room.touchedAt = t;
+      else if (t - room.touchedAt >= IDLE_ROOM_MS) return remove(room);
+      arm(room);
+    } catch (error) {
+      fail(room, error);
+    }
+  }
+
+  // The idle clock restarts when a screen leaves, so the room is not judged by when it was last busy.
+  const onLeave = (channel: string) => {
+    const code = channel.slice(screenChannel('').length);
+    const room = channel === screenChannel(code) ? rooms.get(code) : undefined;
+    if (!room) return;
+    room.touchedAt = now();
+    arm(room);
+  };
+  io.sockets.adapter.on('leave-room', onLeave);
+
+  return {
+    arm,
+    stop() {
+      stopped = true;
+      io.sockets.adapter.off('leave-room', onLeave);
+      for (const cancel of timers.values()) cancel();
+      timers.clear();
+    },
+  };
 }

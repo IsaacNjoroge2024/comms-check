@@ -8,8 +8,8 @@ export function matchHandlers({ session, ctx: { rooms, now, publish }, on }: Con
   on('match:deploy', Deploy, (action) => {
     const mine = session.mine;
     if (!mine?.room.match || !isLive(rooms, mine.room)) return { ok: false, reason: 'NO_MATCH' };
-    const reply = deploy(mine.room.match, mine.seat.id, action, now());
-    queueMicrotask(() => publish(mine.room));
+    const { reply, changed } = deploy(mine.room.match, mine.seat.id, action, now());
+    if (changed) publish(mine.room);
     return reply;
   });
 
@@ -23,7 +23,7 @@ export function matchHandlers({ session, ctx: { rooms, now, publish }, on }: Con
     room.seats = seats;
     const callsigns = Object.fromEntries(seats.map((s) => [s.id, s.name]));
     room.match = createMatch(seats.map((s) => s.id), randomBytes(4).readUInt32LE(), now(), undefined, callsigns);
-    queueMicrotask(() => publish(room));
+    publish(room);
     return { ok: true };
   });
 }

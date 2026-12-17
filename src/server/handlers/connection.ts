@@ -24,7 +24,7 @@ export interface Connection {
 }
 
 export function createConnection(socket: GameSocket, ctx: Context): Connection {
-  const limit = createRateLimit();
+  const limit = createRateLimit(ctx.now);
   const session: Session = { created: null, mine: null };
 
   // Every handler validates its input and always answers through `ack`.

@@ -23,7 +23,7 @@ npm run build
 npm start
 ```
 
-Open `http://localhost:3000`. Restart the server after rebuilding.
+Open `http://localhost:3000`. Restart the server after rebuilding. The build also writes brotli and gzip copies of the text files, which the server sends to browsers that accept them.
 
 While developing, build once, then run each of these in its own terminal and open `http://localhost:5173`:
 

@@ -12,7 +12,6 @@ export function registerHandlers(socket: GameSocket, ctx: Context) {
   staffHandlers(connection);
 
   socket.on('disconnect', () => {
-    connection.limit.stop();
     const { mine } = connection.session;
     if (mine && mine.seat.socketId === socket.id) {
       mine.seat.socketId = null; // keep the seat so the phone can come back

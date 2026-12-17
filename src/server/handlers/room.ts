@@ -18,7 +18,7 @@ export function roomHandlers({ socket, session, ctx: { io, rooms, now, publish }
     const room = findScreenRoom(rooms, code, screenToken);
     if (!room) return { ok: false, reason: 'NOT_FOUND' };
     socket.join(screenChannel(code));
-    queueMicrotask(() => publish(room));
+    publish(room);
     return { ok: true };
   });
 
@@ -42,7 +42,7 @@ export function roomHandlers({ socket, session, ctx: { io, rooms, now, publish }
     seat.goneAt = null;
     if (room.match) rejoin(room.match, seat.id, now());
     session.mine = { room, seat };
-    queueMicrotask(() => publish(room));
+    publish(room);
     return { ok: true, token: seat.token };
   });
 
@@ -58,7 +58,7 @@ export function roomHandlers({ socket, session, ctx: { io, rooms, now, publish }
     }
     room.seats = [];
     room.match = null;
-    queueMicrotask(() => publish(room));
+    publish(room);
     return { ok: true };
   });
 }

@@ -51,11 +51,12 @@ export function findScreenRoom(rooms: Map<string, Room>, code: string, screenTok
   return room && same(room.screenToken, screenToken) ? room : undefined;
 }
 
-export function createPublisher(io: GameServer, now: () => number) {
-  return (room: Room) => {
+export function createPublisher(io: GameServer, now: () => number, afterPublish: (room: Room) => void) {
+  const pending = new Set<Room>();
+
+  const send = (room: Room) => {
     try {
       const t = now();
-      room.touchedAt = t;
       const lobby = room.seats.map((s) => ({ id: s.id, name: s.name, online: s.socketId !== null }));
       io.to(screenChannel(room.code)).emit('screen', { lobby, match: room.match && publicView(room.match, t) });
       for (const seat of room.seats) {
@@ -69,5 +70,21 @@ export function createPublisher(io: GameServer, now: () => number) {
     } catch (error) {
       console.error(`publish failed for room ${room.code}`, error);
     }
+  };
+
+  // Requests made in the same turn are sent once, with the state as it is at the end of the turn.
+  return (room: Room) => {
+    room.touchedAt = now();
+    if (pending.size === 0) {
+      queueMicrotask(() => {
+        const rooms = [...pending];
+        pending.clear();
+        for (const waiting of rooms) {
+          send(waiting);
+          afterPublish(waiting);
+        }
+      });
+    }
+    pending.add(room);
   };
 }

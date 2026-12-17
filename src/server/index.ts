@@ -1,6 +1,6 @@
 // Entry point: serves the built web pages and the game on one port.
-import sirv from 'sirv';
 import { loadConfig, type Config } from './config.ts';
+import { createPages } from './pages.ts';
 import { startServer } from './server.ts';
 
 let config: Config;
@@ -11,12 +11,10 @@ try {
   process.exit(1);
 }
 
-// `single` sends index.html for /play and /staff.
-const pages = sirv(config.PAGES_DIR, { single: true });
 const server = await startServer({
   port: config.PORT,
   staffPin: config.STAFF_PIN,
-  pages: (req, res) => pages(req, res),
+  pages: createPages(config.PAGES_DIR),
 });
 console.log(`Comms Check is listening on port ${server.port}`);
 
