@@ -16,7 +16,7 @@ npm run build
 
 ## Run
 
-Copy `.env.example` to `.env` and set `STAFF_PIN` to 10 or more characters. The server reads the built pages from `dist/`, so build first.
+Copy `.env.example` to `.env` and set `STAFF_PIN` to 10 to 64 characters. The server reads the built pages from `dist/`, so build first.
 
 ```
 npm run build
