@@ -1,5 +1,17 @@
 # Build log
 
+## 2026-12-09 - T03 import the engine and server, game spec, CI
+
+Tool: Claude (Claude Code). WebStorm was opened on the repository on 2026-12-08; TypeScript 7 support in it is not confirmed.
+
+Asked for: import the reference engine and server, write the game spec, add CI.
+
+Got: server code and tests imported with path-only changes, a lint override for two rules on three imported files, a `ws` override under `engine.io-client`, a CI workflow, `docs/GAME_SPEC.md`, README run instructions and AI disclosure. `.idea/` is now ignored. Claude drafted the reference code on 26 November 2026.
+
+What was wrong: `npm run lint` reported 5 errors on the imported code (style rules, not bugs), so they are switched off for those files only; 60 warnings remain for T04. `npm install` did not apply the `ws` override until one stale lockfile entry was removed. The server cannot start without `dist/`. Other findings are left for later tickets so this one stays behaviour-neutral. CodeRabbit then found four defects in the imported server, and I reproduced all four: a `STAFF_PIN` over 64 characters starts the server but cannot reset (T04); one client can fill all 50 rooms (T21); a phone that returns after hand-off has no buttons or clues (T05); a wrong PIN from any socket blocks staff for a second (T21). None were fixed here. The README now states the 10 to 64 character PIN range.
+
+How I checked it: `lint`, `typecheck`, `test` (19 passing: the 17 imported plus 2 scaffold), `build` and `npm audit --audit-level=high` passed on Windows and, from a clean copy, in a `node:26-slim` container. The imported server files are byte-identical to the reference and each test file differs by one import line. In Chromium, the built page on port 3000 and the dev servers on port 5173 showed no console errors and no overflow from 180 to 3840 px wide, and a three-tab match worked on both. The workflow passed on GitHub for the pull request (19 tests, 0 vulnerabilities), and `main-branch-protection` is active with `ci` required. Not checked: a fresh clone of the commit, other browsers, real phones.
+
 ## 2026-12-08 - T02 repository scaffold (WebStorm and licence checks still open)
 
 Tool: Claude (Claude Code). WebStorm has not been used for this work yet.

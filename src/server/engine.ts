@@ -1,0 +1,286 @@
+// Comms Check game rules. Pure logic: no sockets, no timers, no Date.now().
+// The caller passes `now` (ms), which makes every rule testable.
+
+export const SHAPES = ['CIRCLE', 'TRIANGLE', 'BOX', 'STAR'] as const;
+export const ZONES = ['BRIDGE', 'TOWER', 'MARKET', 'CAVE'] as const;
+export const COUNTERS = ['WALL', 'NET', 'FLARE', 'DRONE'] as const;
+export type Shape = (typeof SHAPES)[number];
+export type Zone = (typeof ZONES)[number];
+export type Counter = (typeof COUNTERS)[number];
+export type Signal = 'A' | 'B';
+
+export const CONFIG = {
+  matchMs: 75_000,
+  waveMaxMs: 22_000,
+  shields: 3,
+  lockoutMs: 2_000,
+  decoyFromWave: 3,
+  jamFromWave: 5,
+};
+
+export type Fragment =
+  | { kind: 'WHERE'; signals: { id: Signal; zone: Zone }[] }
+  | { kind: 'WHAT'; signals: { id: Signal; shape: Shape }[] }
+  | { kind: 'RULE'; rows: { shape: Shape; counter: Counter }[] }
+  | { kind: 'FILTER'; fakeShape: Shape };
+
+export type Miss = 'WRONG_ZONE' | 'WRONG_COUNTER' | 'BOTH_WRONG' | 'HIT_DECOY';
+
+export interface Wave {
+  id: number;
+  startedAt: number;
+  deadline: number;
+  answer: { zone: Zone; counter: Counter };
+  decoyZone: Zone | null;
+  jammed: string | null;
+  fragments: Record<string, Fragment[]>;
+}
+
+export interface WaveResult {
+  waveId: number;
+  outcome: 'SOLVED' | 'EXPIRED' | 'FAILED' | 'TIME_UP' | 'ABANDONED';
+  tookMs: number;
+  solvedBy: string | null;
+  misses: { by: string; kind: Miss }[];
+}
+
+export interface Match {
+  players: string[];
+  kits: Record<string, Counter[]>;
+  rngState: number;
+  phase: 'RUNNING' | 'OVER';
+  startedAt: number;
+  endsAt: number;
+  shields: number;
+  score: number;
+  lockedUntil: number;
+  wave: Wave;
+  misses: { by: string; kind: Miss }[];
+  results: WaveResult[];
+}
+
+/** mulberry32: small seeded generator, so a match can be replayed in tests. */
+function random(m: { rngState: number }): number {
+  m.rngState = (m.rngState + 0x6d2b79f5) >>> 0;
+  let t = m.rngState;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+function shuffle<T>(m: { rngState: number }, items: readonly T[]): T[] {
+  const out = [...items];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random(m) * (i + 1));
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
+}
+
+/** Every player gets at least one button. With 5 players one counter has two owners. */
+function dealKits(m: { rngState: number }, holders: string[]): Record<string, Counter[]> {
+  const kits: Record<string, Counter[]> = Object.fromEntries(holders.map((p) => [p, [] as Counter[]]));
+  const order = shuffle(m, holders);
+  const counters = shuffle(m, COUNTERS);
+  const slots = Math.max(counters.length, order.length);
+  for (let i = 0; i < slots; i++) kits[order[i % order.length]!]!.push(counters[i % counters.length]!);
+  return kits;
+}
+
+function makeWave(m: { rngState: number; players: string[] }, id: number, now: number): Wave {
+  const zones = shuffle(m, ZONES);
+  const shapes = shuffle(m, SHAPES);
+  const counters = shuffle(m, COUNTERS);
+  const rule = SHAPES.map((shape, i) => ({ shape, counter: counters[i]! }));
+  const decoy = id >= CONFIG.decoyFromWave;
+  const realId: Signal = decoy && random(m) < 0.5 ? 'B' : 'A';
+  const fakeId: Signal = realId === 'A' ? 'B' : 'A';
+  const real = { zone: zones[0]!, shape: shapes[0]! };
+  const fake = { zone: zones[1]!, shape: shapes[1]! };
+  const ids: Signal[] = decoy ? ['A', 'B'] : ['A'];
+  const pick = (s: Signal) => (s === realId ? real : fake);
+
+  const pieces: Fragment[] = [
+    { kind: 'WHERE', signals: ids.map((s) => ({ id: s, zone: pick(s).zone })) },
+    { kind: 'WHAT', signals: ids.map((s) => ({ id: s, shape: pick(s).shape })) },
+  ];
+  const rows = shuffle(m, rule);
+  if (m.players.length >= 4) {
+    pieces.push({ kind: 'RULE', rows: rows.slice(0, 2) }, { kind: 'RULE', rows: rows.slice(2) });
+  } else {
+    pieces.push({ kind: 'RULE', rows });
+  }
+  if (decoy) pieces.push({ kind: 'FILTER', fakeShape: fake.shape });
+
+  const jammed =
+    id >= CONFIG.jamFromWave && m.players.length >= 3
+      ? m.players[Math.floor(random(m) * m.players.length)]!
+      : null;
+  const readers = shuffle(m, m.players.filter((p) => p !== jammed));
+  const fragments: Record<string, Fragment[]> = Object.fromEntries(m.players.map((p) => [p, [] as Fragment[]]));
+  shuffle(m, pieces).forEach((piece, i) => fragments[readers[i % readers.length]!]!.push(piece));
+
+  return {
+    id,
+    startedAt: now,
+    deadline: now + CONFIG.waveMaxMs,
+    answer: { zone: real.zone, counter: rule.find((r) => r.shape === real.shape)!.counter },
+    decoyZone: decoy ? fake.zone : null,
+    jammed,
+    fragments,
+  };
+}
+
+/** `buttonHolders` defaults to all players. Solo mode passes only the human. */
+export function createMatch(players: string[], seed: number, now: number, buttonHolders = players): Match {
+  if (players.length < 2 || players.length > 5) throw new Error('A match needs 2 to 5 seats');
+  if (new Set(players).size !== players.length) throw new Error('Player ids must be unique');
+  const base = { players: [...players], rngState: seed >>> 0 };
+  const kits = dealKits(base, buttonHolders);
+  for (const p of players) kits[p] ??= [];
+  const wave = makeWave(base, 1, now);
+  return {
+    ...base,
+    kits,
+    phase: 'RUNNING',
+    startedAt: now,
+    endsAt: now + CONFIG.matchMs,
+    shields: CONFIG.shields,
+    score: 0,
+    lockedUntil: 0,
+    wave,
+    misses: [],
+    results: [],
+  };
+}
+
+function closeWave(m: Match, outcome: WaveResult['outcome'], at: number, solvedBy: string | null): void {
+  m.results.push({
+    waveId: m.wave.id,
+    outcome,
+    tookMs: at - m.wave.startedAt,
+    solvedBy,
+    misses: m.misses,
+  });
+  m.misses = [];
+}
+
+function nextWave(m: Match, at: number): void {
+  m.wave = makeWave(m, m.wave.id + 1, at);
+  m.lockedUntil = 0;
+}
+
+/** Call often (for example every 100 ms) and before applying any player action. */
+export function tick(m: Match, now: number): boolean {
+  let changed = false;
+  while (m.phase === 'RUNNING') {
+    if (m.wave.deadline <= now && m.wave.deadline < m.endsAt) {
+      const at = m.wave.deadline;
+      closeWave(m, 'EXPIRED', at, null);
+      m.shields -= 1;
+      if (m.shields <= 0) m.phase = 'OVER';
+      else nextWave(m, at);
+      changed = true;
+    } else if (now >= m.endsAt) {
+      closeWave(m, 'TIME_UP', m.endsAt, null);
+      m.phase = 'OVER';
+      changed = true;
+    } else break;
+  }
+  return changed;
+}
+
+export type DeployReply =
+  | { ok: true; hit: boolean }
+  | { ok: false; reason: 'OVER' | 'STALE_WAVE' | 'LOCKED' | 'NOT_YOUR_COUNTER' };
+
+export function deploy(
+  m: Match,
+  playerId: string,
+  action: { waveId: number; counter: Counter; zone: Zone },
+  now: number,
+): DeployReply {
+  tick(m, now);
+  if (m.phase !== 'RUNNING') return { ok: false, reason: 'OVER' };
+  if (action.waveId !== m.wave.id) return { ok: false, reason: 'STALE_WAVE' };
+  if (!m.kits[playerId]?.includes(action.counter)) return { ok: false, reason: 'NOT_YOUR_COUNTER' };
+  if (now < m.lockedUntil) return { ok: false, reason: 'LOCKED' };
+
+  const zoneOk = action.zone === m.wave.answer.zone;
+  const counterOk = action.counter === m.wave.answer.counter;
+  if (zoneOk && counterOk) {
+    const tookMs = now - m.wave.startedAt;
+    m.score += 1000 + Math.max(0, Math.round((CONFIG.waveMaxMs - tookMs) / 40));
+    closeWave(m, 'SOLVED', now, playerId);
+    nextWave(m, now);
+    return { ok: true, hit: true };
+  }
+
+  const kind: Miss =
+    action.zone === m.wave.decoyZone ? 'HIT_DECOY' : zoneOk ? 'WRONG_COUNTER' : counterOk ? 'WRONG_ZONE' : 'BOTH_WRONG';
+  m.misses.push({ by: playerId, kind });
+  m.shields -= 1;
+  m.lockedUntil = now + CONFIG.lockoutMs;
+  if (m.shields <= 0) {
+    closeWave(m, 'FAILED', now, null);
+    m.phase = 'OVER';
+  }
+  return { ok: true, hit: false };
+}
+
+/**
+ * A player has been gone too long. Their buttons and current clues move to the
+ * others, so the wave stays solvable. With fewer than two players the match ends.
+ */
+export function handOff(m: Match, playerId: string, now: number): boolean {
+  tick(m, now);
+  if (m.phase !== 'RUNNING' || !m.players.includes(playerId)) return false;
+  m.players = m.players.filter((p) => p !== playerId);
+  const kit = m.kits[playerId] ?? [];
+  const clues = m.wave.fragments[playerId] ?? [];
+  m.kits[playerId] = [];
+  delete m.wave.fragments[playerId];
+  if (m.wave.jammed === playerId) m.wave.jammed = null;
+  if (m.players.length < 2) {
+    closeWave(m, 'ABANDONED', now, null);
+    m.phase = 'OVER';
+    return true;
+  }
+  const fewest = (count: (p: string) => number, pool: string[]) =>
+    pool.reduce((best, p) => (count(p) < count(best) ? p : best));
+  for (const counter of kit) {
+    if (m.players.some((p) => m.kits[p]!.includes(counter))) continue;
+    m.kits[fewest((p) => m.kits[p]!.length, m.players)]!.push(counter);
+  }
+  const readers = m.players.filter((p) => p !== m.wave.jammed);
+  for (const clue of clues) {
+    m.wave.fragments[fewest((p) => m.wave.fragments[p]!.length, readers)]!.push(clue);
+  }
+  return true;
+}
+
+/** Safe for the crowd screen: contains nothing about the current answer. */
+export function publicView(m: Match, now: number) {
+  return {
+    phase: m.phase,
+    waveId: m.wave.id,
+    shields: m.shields,
+    score: m.score,
+    matchMsLeft: Math.max(0, m.endsAt - now),
+    waveMsLeft: Math.max(0, Math.min(m.wave.deadline, m.endsAt) - now),
+    lockMsLeft: Math.max(0, m.lockedUntil - now),
+    lastResult: m.results.at(-1) ?? null,
+    debrief: m.phase === 'OVER' ? m.results : null,
+  };
+}
+
+/** The only match data a phone may receive. */
+export function playerView(m: Match, playerId: string, now: number) {
+  return {
+    ...publicView(m, now),
+    you: playerId,
+    kit: m.kits[playerId] ?? [],
+    jammed: m.wave.jammed === playerId,
+    fragments: m.phase === 'RUNNING' ? (m.wave.fragments[playerId] ?? []) : [],
+  };
+}
