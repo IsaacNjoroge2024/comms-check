@@ -6,9 +6,18 @@ import { allowOrigin, requireCurrentVersion } from './security.ts';
 export type GameServer = Server<ClientToServerEvents, ServerToClientEvents>;
 export type GameSocket = Socket<ClientToServerEvents, ServerToClientEvents>;
 
+// A silent phone is noticed within 8 s; loop.ts then waits another 8 s before handing its seat off.
+const PING_INTERVAL_MS = 4_000;
+const PING_TIMEOUT_MS = 4_000;
+
 export function createTransport(pages?: RequestListener) {
   const http = createServer(pages ?? ((_req, res) => res.writeHead(404).end()));
-  const io: GameServer = new Server(http, { maxHttpBufferSize: 4_000, allowRequest: allowOrigin });
+  const io: GameServer = new Server(http, {
+    maxHttpBufferSize: 4_000,
+    pingInterval: PING_INTERVAL_MS,
+    pingTimeout: PING_TIMEOUT_MS,
+    allowRequest: allowOrigin,
+  });
   io.use(requireCurrentVersion);
   return { http, io };
 }

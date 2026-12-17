@@ -21,7 +21,8 @@ export function matchHandlers({ session, ctx: { rooms, now, publish }, on }: Con
     const seats = room.seats.filter((s) => s.socketId);
     if (seats.length < 2) return { ok: false, reason: 'NEED_TWO_PLAYERS' };
     room.seats = seats;
-    room.match = createMatch(seats.map((s) => s.id), randomBytes(4).readUInt32LE(), now());
+    const callsigns = Object.fromEntries(seats.map((s) => [s.id, s.name]));
+    room.match = createMatch(seats.map((s) => s.id), randomBytes(4).readUInt32LE(), now(), undefined, callsigns);
     queueMicrotask(() => publish(room));
     return { ok: true };
   });

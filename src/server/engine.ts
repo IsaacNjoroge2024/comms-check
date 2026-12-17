@@ -41,6 +41,8 @@ export interface Match {
   wave: Wave;
   misses: { by: string; kind: Miss }[];
   results: WaveResult[];
+  rejoining: string[];
+  callsigns: Record<string, string>;
 }
 
 /** mulberry32: small seeded generator, so a match can be replayed in tests. */
@@ -116,7 +118,13 @@ function makeWave(m: { rngState: number; players: string[] }, id: number, now: n
 }
 
 /** `buttonHolders` defaults to all players. Solo mode passes only the human. */
-export function createMatch(players: string[], seed: number, now: number, buttonHolders = players): Match {
+export function createMatch(
+  players: string[],
+  seed: number,
+  now: number,
+  buttonHolders = players,
+  callsigns: Record<string, string> = {},
+): Match {
   if (players.length < 2 || players.length > 5) throw new Error('A match needs 2 to 5 seats');
   if (new Set(players).size !== players.length) throw new Error('Player ids must be unique');
   const base = { players: [...players], rngState: seed >>> 0 };
@@ -135,6 +143,8 @@ export function createMatch(players: string[], seed: number, now: number, button
     wave,
     misses: [],
     results: [],
+    rejoining: [],
+    callsigns: Object.fromEntries(players.map((p) => [p, callsigns[p] ?? p])),
   };
 }
 
@@ -145,11 +155,24 @@ function closeWave(m: Match, outcome: WaveResult['outcome'], at: number, solvedB
     tookMs: at - m.wave.startedAt,
     solvedBy,
     misses: m.misses,
+    answer: { ...m.wave.answer },
   });
   m.misses = [];
 }
 
+/** A returning player takes one button from whoever holds the most; with all kits at one, they share it. */
+function dealBack(m: Match, playerId: string): void {
+  const size = (p: string) => m.kits[p]?.length ?? 0;
+  const donor = m.players.reduce((best, p) => (size(p) > size(best) ? p : best));
+  const kit = m.kits[donor] ?? [];
+  const counter = kit.length > 1 ? kit.pop() : kit[0];
+  m.kits[playerId] = counter ? [counter] : [];
+  m.players.push(playerId);
+}
+
 function nextWave(m: Match, at: number): void {
+  for (const playerId of m.rejoining) dealBack(m, playerId);
+  m.rejoining = [];
   m.wave = makeWave(m, m.wave.id + 1, at);
   m.lockedUntil = 0;
 }
@@ -218,14 +241,15 @@ export function deploy(
  */
 export function handOff(m: Match, playerId: string, now: number): boolean {
   tick(m, now);
-  if (m.phase !== 'RUNNING' || !m.players.includes(playerId)) return false;
+  if (m.phase !== 'RUNNING' || !(m.players.includes(playerId) || m.rejoining.includes(playerId))) return false;
   m.players = m.players.filter((p) => p !== playerId);
+  m.rejoining = m.rejoining.filter((p) => p !== playerId);
   const kit = m.kits[playerId] ?? [];
   const clues = m.wave.fragments[playerId] ?? [];
   m.kits[playerId] = [];
   delete m.wave.fragments[playerId];
   if (m.wave.jammed === playerId) m.wave.jammed = null;
-  if (m.players.length < 2) {
+  if (m.players.length < 2 || m.players.every((p) => !m.kits[p]?.length)) {
     closeWave(m, 'ABANDONED', now, null);
     m.phase = 'OVER';
     return true;
@@ -243,7 +267,16 @@ export function handOff(m: Match, playerId: string, now: number): boolean {
   return true;
 }
 
-/** Safe for the crowd screen: contains nothing about the current answer. */
+/** A handed-off player is back. They are dealt in at the next wave, never in the middle of one. */
+export function rejoin(m: Match, playerId: string, now: number): boolean {
+  tick(m, now);
+  const known = Object.hasOwn(m.callsigns, playerId);
+  if (m.phase !== 'RUNNING' || !known || m.players.includes(playerId) || m.rejoining.includes(playerId)) return false;
+  m.rejoining.push(playerId);
+  return true;
+}
+
+/** Safe for the crowd screen: contains nothing about the running wave's answer. */
 export function publicView(m: Match, now: number): PublicMatch {
   return {
     phase: m.phase,
@@ -255,6 +288,7 @@ export function publicView(m: Match, now: number): PublicMatch {
     lockMsLeft: Math.max(0, m.lockedUntil - now),
     lastResult: m.results.at(-1) ?? null,
     debrief: m.phase === 'OVER' ? m.results : null,
+    callsigns: m.callsigns,
   };
 }
 
@@ -266,5 +300,6 @@ export function playerView(m: Match, playerId: string, now: number): PlayerMatch
     kit: m.kits[playerId] ?? [],
     jammed: m.wave.jammed === playerId,
     fragments: m.phase === 'RUNNING' ? (m.wave.fragments[playerId] ?? []) : [],
+    rejoining: m.phase === 'RUNNING' && m.rejoining.includes(playerId),
   };
 }

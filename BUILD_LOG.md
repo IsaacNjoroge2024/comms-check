@@ -1,5 +1,17 @@
 # Build log
 
+## 2026-12-17 - T05 reconnection and correctness fixes
+
+Tool: Claude (Claude Code).
+
+Asked for: the engine and server bugs from the T05 review: a returning player left with no buttons, solo hand-off to the computer seats, slow drop detection, a silent replaced tab, one exception stopping every room, answers and names missing from the debrief, and an undefined screen recovery reply.
+
+Got: `engine.ts` has `rejoin`: a handed-off player who comes back is shown as waiting (`rejoining: true`) and is dealt one button and clues at the next wave, never mid-wave. `handOff` ends the match when no remaining player holds a button, so a solo human who drops no longer hands the buttons to the computer seats. Closed wave results carry `answer`; the match keeps a seat-id to callsign map, sent as `callsigns`. Socket.IO ping is 4 s + 4 s (was 25 s + 20 s). The older tab gets a `replaced` event before it is disconnected. The game loop guards each room and `createPublisher` guards each publish. A screen whose room is gone gets `NOT_FOUND` and can create a new room on the same connection (`session.created` now holds the room code).
+
+What was wrong: counting a waiting returner toward the two-player minimum looked more forgiving but crashed the clue hand-off when the only active player was jammed, so the existing rule stays (a known limit: 3 players, one drops and returns, another drops before the next wave, the match ends). Two defects beyond the ticket text were inside its scope: a throwing `publish` called from `queueMicrotask` would end the process, and a screen could not create a new room on the connection that made the old one. A room that throws in the loop is removed, because it would fail every 100 ms. Not fixed, on purpose: publish only on change and per-room timers (T06), solo bots (T13), pause (T15), per-IP limits (T21), and the client handling of `replaced`, `rejoining` and `NOT_FOUND` (T08).
+
+How I checked it: `lint` (0 errors, 60 warnings, was 59), `typecheck`, `test` (49 passing: the 35 existing plus 14 new, two existing tests updated) and `build` passed on Windows. Each new test was run first and failed on the old code, except the bad-message and server-restart tests, which already passed. A client that stops answering pings was noticed in 45.0 s before and 8.0 s after. A live match with a screen and three phones sent 36 payloads; none carried the running wave's answer, and the 56 closed-wave answers matched the engine's record. A 26-request Bruno CLI collection (Socket.IO over HTTP long-polling, kept outside the repository) passed against a running server and failed four checks (ping values, `replaced`, `callsigns`, `rejoining`) against the old one. With the real clock over WebSockets, a phone that locked for 3 s kept its buttons, and a silent phone was noticed after 7.7 s, handed off after 15.7 s, came back waiting and was dealt one button at the next wave. In Chromium the handshake values, `NOT_FOUND` then a new room, `replaced` before the old tab closed, and a payload with no running answer all worked, with no console errors and no overflow at 390 and 1280 px. A clean `npm ci` copy passed every CI step. Not checked: real phones, other browsers, Bruno's desktop WebSocket request type, and the T08 client behaviour.
+
 ## 2026-12-17 - T04 typed message contract and server modules
 
 Tool: Claude (Claude Code).

@@ -5,7 +5,7 @@ import type { Context, Room, Seat } from '../rooms.ts';
 import { createRateLimit } from '../security.ts';
 
 export interface Session {
-  created: boolean;
+  created: string | null;
   mine: { room: Room; seat: Seat } | null;
 }
 
@@ -25,7 +25,7 @@ export interface Connection {
 
 export function createConnection(socket: GameSocket, ctx: Context): Connection {
   const limit = createRateLimit();
-  const session: Session = { created: false, mine: null };
+  const session: Session = { created: null, mine: null };
 
   // Every handler validates its input and always answers through `ack`.
   const on: On = (event, schema, handle) => {

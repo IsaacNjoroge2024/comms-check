@@ -31,10 +31,12 @@ Values are tuned by playtest.
 | Fake signal | From wave 3 |
 | Jammed phone | From wave 5, 3+ players; it keeps its buttons |
 | Score | 1000 per solve + up to 550 speed bonus |
-| Dropped player | After 8 s, clues and buttons move to others |
+| Dropped player | A silent phone is noticed within 8 s (ping 4 s + timeout 4 s), then after 8 s more its clues and buttons move to others |
+| Returning player | Dealt back in at the next wave with one button; until then the server marks it as waiting |
 | Fewer than 2 players | Match ends |
+| Solo human drops | Match ends; the computer seats never take the buttons |
 
-Match, wave, shields, lockout and the first fake-signal and jam waves are in `CONFIG` in `src/server/engine.ts`. The score values and the 3-player minimum for jamming are elsewhere in that file. The 8 s drop delay is in `src/server/loop.ts`.
+Match, wave, shields, lockout and the first fake-signal and jam waves are in `CONFIG` in `src/server/engine.ts`. The score values and the 3-player minimum for jamming are elsewhere in that file. The 8 s drop delay is in `src/server/loop.ts`; the ping settings are in `src/server/http.ts`.
 
 Also true of the current code:
 
@@ -43,15 +45,21 @@ Also true of the current code:
 
 ## Debrief
 
-Outcome per wave, time taken, wrong zone / wrong counter / both / decoy hit. It shows wrong picks, not why they happened. The server cannot hear or time speech.
+Outcome per wave, time taken, wrong zone / wrong counter / both / decoy hit, and the correct answer of each closed wave. It shows wrong picks, not why they happened. The server cannot hear or time speech. The match keeps every callsign, so names stay correct after a player is handed off.
 
 ## Crowd screen
 
-Score, shields, clock and wave results. **Never the live answer.**
+Score, shields, clock and wave results. **Never the live answer**: `answer` appears only on a closed wave result.
+
+## Recovery
+
+- A phone opened in a second tab takes the seat; the first tab receives `replaced` and is disconnected.
+- A screen whose room is gone (server restart, removed room) gets `NOT_FOUND` from `room:watch`, `match:start` or `room:next`, and should call `room:create`. A wrong token gets the same reply.
+- A room that throws in the game loop is logged and removed; other rooms keep running.
 
 ## Solo
 
-The human owns all buttons; two bots post their clues as text after 1.5-3 s.
+The human owns all buttons; two bots post their clues as text after 1.5-3 s. If the human drops, the match ends (there is no pause until T15).
 
 ## Practice
 
