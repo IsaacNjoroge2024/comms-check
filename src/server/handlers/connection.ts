@@ -5,7 +5,7 @@ import type { Context, Room, Seat } from '../rooms.ts';
 import { createRateLimit } from '../security.ts';
 
 export interface Session {
-  created: string | null;
+  created: Room | null;
   mine: { room: Room; seat: Seat } | null;
 }
 

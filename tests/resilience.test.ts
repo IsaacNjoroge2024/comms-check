@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { io, type Socket } from 'socket.io-client';
 import { REASONS, type PlayerState } from '../src/shared/protocol.ts';
+import type { Room } from '../src/server/rooms.ts';
 import { startServer } from '../src/server/server.ts';
 
 const staffPin = 'test-pin-4821';
@@ -180,6 +181,76 @@ test('a screen leaves the channel of a removed room, so it only hears about its 
     old.phones[1]?.socket.disconnect();
     await pause();
     assert.deepEqual(updates, [], 'nothing from the removed room reaches the recovered screen');
+  } finally {
+    await harness.stop();
+  }
+});
+
+/** Starts a room, breaks it so the loop removes it, and leaves its second phone connected. */
+async function evictedRoom(harness: Harness, advance: () => void) {
+  const old = await startedRoom(harness.open, 2);
+  corrupt(harness, old.room.code, 'kits');
+  old.phones[0]?.socket.disconnect();
+  await pause();
+  advance();
+  await pause();
+  assert.ok(!harness.server.rooms.has(old.room.code), 'the broken room was removed');
+  return old;
+}
+
+const takeCode = (harness: Harness, code: string): Room => {
+  const room: Room = { code, screenToken: 'successor-token', seats: [], match: null, touchedAt: 0 };
+  harness.server.rooms.set(code, room);
+  return room;
+};
+
+test('a phone whose room was removed can join another room on the same connection', async (t: TestContext) => {
+  t.mock.method(console, 'error', () => {});
+  let clock = 1_000;
+  const harness = await setup(() => clock);
+  try {
+    const old = await evictedRoom(harness, () => (clock += 9_000));
+    const next = await (await harness.open()).emitWithAck('room:create', {});
+    const reply = await old.phones[1]?.socket.emitWithAck('room:join', { code: next.code });
+    assert.equal(reply?.ok, true);
+  } finally {
+    await harness.stop();
+  }
+});
+
+test('a phone of a removed room cannot deploy or publish into a room that reuses its code', async (t: TestContext) => {
+  t.mock.method(console, 'error', () => {});
+  let clock = 1_000;
+  const harness = await setup(() => clock);
+  try {
+    const old = await evictedRoom(harness, () => (clock += 9_000));
+    const successor = takeCode(harness, old.room.code);
+    const watcher = await harness.open();
+    const auth = { code: successor.code, screenToken: successor.screenToken };
+    assert.equal((await watcher.emitWithAck('room:watch', auth)).ok, true);
+    await pause();
+
+    const updates: unknown[] = [];
+    watcher.on('screen', (state) => updates.push(state));
+    const stale = old.phones[1]?.socket;
+    const deploy = await stale?.emitWithAck('match:deploy', { waveId: 1, counter: 'FLARE', zone: 'BRIDGE' });
+    assert.deepEqual(deploy, { ok: false, reason: 'NO_MATCH' });
+    stale?.disconnect();
+    await pause();
+    assert.deepEqual(updates, [], 'nothing from the removed room reaches the successor screen');
+  } finally {
+    await harness.stop();
+  }
+});
+
+test('a screen whose room was removed can create a room even if another room took its code', async (t: TestContext) => {
+  t.mock.method(console, 'error', () => {});
+  let clock = 1_000;
+  const harness = await setup(() => clock);
+  try {
+    const old = await evictedRoom(harness, () => (clock += 9_000));
+    takeCode(harness, old.room.code);
+    assert.equal((await old.screen.emitWithAck('room:create', {})).ok, true);
   } finally {
     await harness.stop();
   }

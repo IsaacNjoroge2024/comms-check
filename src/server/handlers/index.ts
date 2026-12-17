@@ -1,5 +1,5 @@
 import type { GameSocket } from '../http.ts';
-import type { Context } from '../rooms.ts';
+import { isLive, type Context } from '../rooms.ts';
 import { createConnection } from './connection.ts';
 import { matchHandlers } from './match.ts';
 import { roomHandlers } from './room.ts';
@@ -17,7 +17,7 @@ export function registerHandlers(socket: GameSocket, ctx: Context) {
     if (mine && mine.seat.socketId === socket.id) {
       mine.seat.socketId = null; // keep the seat so the phone can come back
       mine.seat.goneAt = ctx.now();
-      ctx.publish(mine.room);
+      if (isLive(ctx.rooms, mine.room)) ctx.publish(mine.room);
     }
   });
 }

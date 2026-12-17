@@ -1,13 +1,13 @@
 import { randomBytes } from 'node:crypto';
 import { Deploy, Watch } from '../../shared/schemas.ts';
 import { createMatch, deploy } from '../engine.ts';
-import { findScreenRoom } from '../rooms.ts';
+import { findScreenRoom, isLive } from '../rooms.ts';
 import type { Connection } from './connection.ts';
 
 export function matchHandlers({ session, ctx: { rooms, now, publish }, on }: Connection) {
   on('match:deploy', Deploy, (action) => {
     const mine = session.mine;
-    if (!mine?.room.match || !rooms.has(mine.room.code)) return { ok: false, reason: 'NO_MATCH' };
+    if (!mine?.room.match || !isLive(rooms, mine.room)) return { ok: false, reason: 'NO_MATCH' };
     const reply = deploy(mine.room.match, mine.seat.id, action, now());
     queueMicrotask(() => publish(mine.room));
     return reply;

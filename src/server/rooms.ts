@@ -21,6 +21,9 @@ export interface Context {
 
 export const screenChannel = (code: string) => `screen:${code}`;
 
+// A removed room's code can be drawn again, so compare the room itself, not its code.
+export const isLive = (rooms: Map<string, Room>, room: Room) => rooms.get(room.code) === room;
+
 export function createRoom(rooms: Map<string, Room>, at: number): Room {
   let code = '';
   do code = Array.from({ length: 4 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
