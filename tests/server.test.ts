@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { io, type Socket } from 'socket.io-client';
 import { startServer } from '../src/server/server.ts';
+import { createFakeTime } from './fake-time.ts';
 
 const once = <T = any>(s: Socket, event: string, ok: (v: T) => boolean = () => true) =>
   new Promise<T>((resolve, reject) => {
@@ -86,19 +87,19 @@ test('join, private views, staff PIN, bad input, reconnect', async () => {
 });
 
 test('quiet booth screen keeps its room; an abandoned room is removed', async () => {
-  let clock = 1_000;
-  const server = await startServer({ port: 0, staffPin: 'test-pin-4821', now: () => clock });
+  const time = createFakeTime();
+  const server = await startServer({ port: 0, staffPin: 'test-pin-4821', now: time.now, scheduler: time.scheduler });
   const screen = io(`http://127.0.0.1:${server.port}`, { transports: ['websocket'], reconnection: false });
   const pause = () => new Promise((r) => setTimeout(r, 250));
   try {
     await once(screen, 'connect');
     const room = await screen.emitWithAck('room:create', {});
-    clock += 60 * 60_000;
+    time.advance(60 * 60_000);
     await pause();
     assert.ok(server.rooms.has(room.code), 'room survived an idle hour');
     screen.disconnect();
     await pause();
-    clock += 11 * 60_000;
+    time.advance(11 * 60_000);
     await pause();
     assert.ok(!server.rooms.has(room.code), 'unwatched room was removed');
   } finally {
@@ -126,8 +127,8 @@ test('a browser page from another site is refused', async () => {
 });
 
 test('the next team can join after a match, and walk-aways free their lobby seat', async () => {
-  let clock = 1_000;
-  const server = await startServer({ port: 0, staffPin: 'test-pin-4821', now: () => clock });
+  const time = createFakeTime();
+  const server = await startServer({ port: 0, staffPin: 'test-pin-4821', now: time.now, scheduler: time.scheduler });
   const sockets: Socket[] = [];
   const open = async () => {
     const s = io(`http://127.0.0.1:${server.port}`, { transports: ['websocket'], reconnection: false });
@@ -146,7 +147,7 @@ test('the next team can join after a match, and walk-aways free their lobby seat
     assert.equal((await (await open()).emitWithAck('room:join', { code: room.code })).reason, 'ROOM_FULL');
     sockets.slice(1).forEach((s) => s.disconnect());
     await pause();
-    clock += 31_000;
+    time.advance(31_000);
     await pause();
     assert.equal(server.rooms.get(room.code)!.seats.length, 0);
 
@@ -156,7 +157,7 @@ test('the next team can join after a match, and walk-aways free their lobby seat
     await b.emitWithAck('room:join', { code: room.code });
     await screen.emitWithAck('match:start', auth);
     assert.equal((await screen.emitWithAck('room:next', auth)).reason, 'ALREADY_RUNNING');
-    clock += 80_000;
+    time.advance(80_000);
     await pause();
     assert.equal(server.rooms.get(room.code)!.match!.phase, 'OVER');
 

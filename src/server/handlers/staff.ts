@@ -10,7 +10,7 @@ export function staffHandlers({ ctx: { rooms, publish, checkPin }, on }: Connect
     if (!room) return { ok: false, reason: 'NOT_FOUND' };
     room.match = null;
     room.seats = room.seats.filter((s) => s.socketId);
-    queueMicrotask(() => publish(room));
+    publish(room);
     return { ok: true };
   });
 }

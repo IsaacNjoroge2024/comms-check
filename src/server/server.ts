@@ -3,7 +3,7 @@ import type { RequestListener } from 'node:http';
 import { STAFF_PIN_LENGTH } from '../shared/schemas.ts';
 import { registerHandlers } from './handlers/index.ts';
 import { createTransport, listen } from './http.ts';
-import { startLoop } from './loop.ts';
+import { realScheduler, startLoop, type Scheduler } from './loop.ts';
 import { createPublisher, type Context, type Room } from './rooms.ts';
 import { createPinCheck } from './security.ts';
 
@@ -11,6 +11,7 @@ export async function startServer(options: {
   port: number;
   staffPin: string;
   now?: () => number;
+  scheduler?: Scheduler;
   pages?: RequestListener;
 }) {
   const { min, max } = STAFF_PIN_LENGTH;
@@ -24,12 +25,12 @@ export async function startServer(options: {
     io,
     rooms,
     now,
-    publish: createPublisher(io, now),
+    publish: createPublisher(io, now, (room) => loop.arm(room)),
     checkPin: createPinCheck(options.staffPin, now),
   };
-  const stopLoop = startLoop(ctx);
+  const loop = startLoop(ctx, options.scheduler ?? realScheduler);
   io.on('connection', (socket) => registerHandlers(socket, ctx));
 
   const port = await listen(http, options.port);
-  return { port, rooms, close: () => new Promise<void>((done) => { stopLoop(); io.close(() => done()); }) };
+  return { port, rooms, close: () => new Promise<void>((done) => { loop.stop(); io.close(() => done()); }) };
 }

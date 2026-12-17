@@ -206,8 +206,18 @@ export function deploy(
   playerId: string,
   action: { waveId: number; counter: Counter; zone: Zone },
   now: number,
+): { reply: DeployReply; changed: boolean } {
+  const ticked = tick(m, now);
+  const reply = applyDeploy(m, playerId, action, now);
+  return { reply, changed: ticked || reply.ok };
+}
+
+function applyDeploy(
+  m: Match,
+  playerId: string,
+  action: { waveId: number; counter: Counter; zone: Zone },
+  now: number,
 ): DeployReply {
-  tick(m, now);
   if (m.phase !== 'RUNNING') return { ok: false, reason: 'OVER' };
   if (action.waveId !== m.wave.id) return { ok: false, reason: 'STALE_WAVE' };
   if (!m.kits[playerId]?.includes(action.counter)) return { ok: false, reason: 'NOT_YOUR_COUNTER' };
@@ -238,10 +248,11 @@ export function deploy(
 /**
  * A player has been gone too long. Their buttons and current clues move to the
  * others, so the wave stays solvable. With fewer than two players the match ends.
+ * Returns whether anything changed.
  */
 export function handOff(m: Match, playerId: string, now: number): boolean {
-  tick(m, now);
-  if (m.phase !== 'RUNNING' || !(m.players.includes(playerId) || m.rejoining.includes(playerId))) return false;
+  const ticked = tick(m, now);
+  if (m.phase !== 'RUNNING' || !(m.players.includes(playerId) || m.rejoining.includes(playerId))) return ticked;
   m.players = m.players.filter((p) => p !== playerId);
   m.rejoining = m.rejoining.filter((p) => p !== playerId);
   const kit = m.kits[playerId] ?? [];

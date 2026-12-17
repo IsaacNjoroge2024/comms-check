@@ -13,7 +13,7 @@ const lastResult = (m: Match) => {
 };
 const owner = (m: Match, c: Counter) => m.players.find((p) => m.kits[p]!.includes(c))!;
 const solve = (m: Match, now: number) =>
-  deploy(m, owner(m, m.wave.answer.counter), { waveId: m.wave.id, ...m.wave.answer }, now);
+  deploy(m, owner(m, m.wave.answer.counter), { waveId: m.wave.id, ...m.wave.answer }, now).reply;
 
 /** Solves the wave using ONLY the fragments, like a team that shared everything. */
 function solveFromFragments(frags: Fragment[]): { zone: Zone; counter: Counter } {
@@ -71,10 +71,10 @@ test('correct deploy scores and starts the next wave; a repeat is stale', () => 
   const m = createMatch(names(3), 7, 0);
   const action = { waveId: 1, ...m.wave.answer };
   const who = owner(m, action.counter);
-  assert.deepEqual(deploy(m, who, action, 5000), { ok: true, hit: true });
+  assert.deepEqual(deploy(m, who, action, 5000).reply, { ok: true, hit: true });
   assert.equal(m.wave.id, 2);
   assert.ok(m.score >= 1000);
-  assert.deepEqual(deploy(m, who, action, 5001), { ok: false, reason: 'STALE_WAVE' });
+  assert.deepEqual(deploy(m, who, action, 5001).reply, { ok: false, reason: 'STALE_WAVE' });
 });
 
 test('a wrong deploy costs one shield, locks the team, and three end the match', () => {
@@ -82,9 +82,9 @@ test('a wrong deploy costs one shield, locks the team, and three end the match',
   const { counter, zone } = m.wave.answer;
   const bad = ZONES.find((z) => z !== zone)!;
   const who = owner(m, counter);
-  assert.deepEqual(deploy(m, who, { waveId: 1, counter, zone: bad }, 100), { ok: true, hit: false });
+  assert.deepEqual(deploy(m, who, { waveId: 1, counter, zone: bad }, 100).reply, { ok: true, hit: false });
   assert.equal(m.shields, 2);
-  assert.deepEqual(deploy(m, who, { waveId: 1, counter, zone }, 200), { ok: false, reason: 'LOCKED' });
+  assert.deepEqual(deploy(m, who, { waveId: 1, counter, zone }, 200).reply, { ok: false, reason: 'LOCKED' });
   deploy(m, who, { waveId: 1, counter, zone: bad }, 2200);
   deploy(m, who, { waveId: 1, counter, zone: bad }, 4300);
   assert.equal(m.phase, 'OVER');
@@ -94,7 +94,8 @@ test('a wrong deploy costs one shield, locks the team, and three end the match',
 test('players cannot use a counter they do not hold', () => {
   const m = createMatch(names(4), 11, 0);
   const counter = COUNTERS.find((c) => !m.kits.p1!.includes(c))!;
-  assert.deepEqual(deploy(m, 'p1', { waveId: 1, counter, zone: 'TOWER' }, 1), { ok: false, reason: 'NOT_YOUR_COUNTER' });
+  const refused = deploy(m, 'p1', { waveId: 1, counter, zone: 'TOWER' }, 1);
+  assert.deepEqual(refused.reply, { ok: false, reason: 'NOT_YOUR_COUNTER' });
 });
 
 test('idle team: waves expire, shields run out', () => {
@@ -116,7 +117,7 @@ test('the match always ends at 75 s, and a late tap is refused', () => {
 test('a late tap cannot solve an expired wave', () => {
   const m = createMatch(names(2), 9, 0);
   const action = { waveId: 1, ...m.wave.answer };
-  const reply = deploy(m, owner(m, action.counter), action, CONFIG.waveMaxMs + 1);
+  const { reply } = deploy(m, owner(m, action.counter), action, CONFIG.waveMaxMs + 1);
   assert.deepEqual(reply, { ok: false, reason: 'STALE_WAVE' });
 });
 
@@ -210,7 +211,7 @@ test('a handed-off player who returns is restored from the next wave with one bu
   assert.deepEqual({ kits: m.kits, fragments: m.wave.fragments }, before, 'nothing moves mid-wave');
   const waiting = playerView(m, 'p1', 9100);
   assert.deepEqual([waiting.rejoining, waiting.kit, waiting.fragments], [true, [], []]);
-  assert.deepEqual(deploy(m, 'p1', { waveId: 1, ...m.wave.answer }, 9150), { ok: false, reason: 'NOT_YOUR_COUNTER' });
+  assert.deepEqual(deploy(m, 'p1', { waveId: 1, ...m.wave.answer }, 9150).reply, { ok: false, reason: 'NOT_YOUR_COUNTER' });
   assert.deepEqual(solve(m, 9200), { ok: true, hit: true });
   assert.ok(m.players.includes('p1'));
   const back = playerView(m, 'p1', 9300);
@@ -268,4 +269,39 @@ test('the match keeps every callsign, so the debrief names survive hand-off', ()
   assert.deepEqual(publicView(m, 8100).callsigns, callsigns);
   assert.deepEqual(playerView(m, 'p2', 8100).callsigns, callsigns);
   assert.deepEqual(createMatch(names(2), 1, 0).callsigns, { p1: 'p1', p2: 'p2' });
+});
+
+test('deploy reports whether anything changed, so a refused tap that changes nothing is not broadcast', () => {
+  const m = createMatch(names(2), 3, 0);
+  const { counter, zone } = m.wave.answer;
+  const who = owner(m, counter);
+  const bad = ZONES.find((z) => z !== zone);
+  const notMine = COUNTERS.find((c) => !m.kits[who]?.includes(c));
+  assert.ok(bad && notMine);
+  assert.equal(deploy(m, who, { waveId: 99, counter, zone }, 100).changed, false, 'stale wave id');
+  assert.equal(deploy(m, who, { waveId: 1, counter: notMine, zone }, 100).changed, false, 'not your counter');
+  assert.equal(deploy(m, who, { waveId: 1, counter, zone: bad }, 200).changed, true, 'a wrong tap costs a shield');
+  assert.equal(deploy(m, who, { waveId: 1, counter, zone }, 300).changed, false, 'locked out');
+  assert.equal(deploy(m, who, { waveId: 1, counter, zone }, 3000).changed, true, 'a right tap scores');
+});
+
+test('a refused tap still reports a change when it made the clock move the match on', () => {
+  const m = createMatch(names(2), 3, 0);
+  const { counter, zone } = m.wave.answer;
+  const late = deploy(m, owner(m, counter), { waveId: 1, counter, zone }, CONFIG.waveMaxMs + 1);
+  assert.deepEqual(late.reply, { ok: false, reason: 'STALE_WAVE' });
+  assert.equal(late.changed, true, 'the wave expired and a shield was lost');
+  const over = createMatch(names(2), 3, 0);
+  tick(over, CONFIG.matchMs);
+  assert.equal(deploy(over, 'p1', { waveId: 1, counter, zone }, CONFIG.matchMs + 1).changed, false, 'already over');
+});
+
+test('handOff reports whether anything changed, including what its own clock tick changed', () => {
+  const m = createMatch(names(3), 21, 0);
+  assert.equal(handOff(m, 'nobody', 100), false, 'an unknown player changes nothing');
+  assert.equal(handOff(m, 'p1', 8000), true);
+  assert.equal(handOff(m, 'p1', 8001), false, 'already handed off');
+  const late = createMatch(names(2), 21, 0);
+  assert.equal(handOff(late, 'nobody', CONFIG.waveMaxMs + 1), true, 'the wave expired during the tick');
+  assert.equal(late.wave.id, 2);
 });

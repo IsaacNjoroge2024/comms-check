@@ -4,6 +4,7 @@ import { io, type Socket } from 'socket.io-client';
 import { REASONS, type PlayerState } from '../src/shared/protocol.ts';
 import type { Room } from '../src/server/rooms.ts';
 import { startServer } from '../src/server/server.ts';
+import { createFakeTime, type FakeTime } from './fake-time.ts';
 
 const staffPin = 'test-pin-4821';
 const pause = (ms = 250) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -22,8 +23,8 @@ const once = <T = unknown>(s: Socket, event: string, ok: (v: T) => boolean = () 
 
 type Harness = Awaited<ReturnType<typeof setup>>;
 
-async function setup(now?: () => number) {
-  const server = await startServer({ port: 0, staffPin, now });
+async function setup(time?: FakeTime) {
+  const server = await startServer({ port: 0, staffPin, now: time?.now, scheduler: time?.scheduler });
   const sockets: Socket[] = [];
   const open = async (options: object = {}) => {
     const s = io(`http://127.0.0.1:${server.port}`, { transports: ['websocket'], reconnection: false, ...options });
@@ -70,8 +71,8 @@ const corrupt = (harness: Harness, code: string, field: 'wave' | 'kits') => {
 };
 
 test('a player who comes back after hand-off is told they rejoin next wave, then gets a button', async () => {
-  let clock = 1_000;
-  const harness = await setup(() => clock);
+  const time = createFakeTime();
+  const harness = await setup(time);
   try {
     const { room, phones } = await startedRoom(harness.open, 3);
     const live = matchOf(harness, room.code);
@@ -81,7 +82,7 @@ test('a player who comes back after hand-off is told they rejoin next wave, then
 
     returning.socket.disconnect();
     await pause();
-    clock += 9_000;
+    time.advance(9_000);
     await pause();
     assert.ok(!live.players.includes(seatOf(returning.token)), 'the loop handed their seat off');
 
@@ -145,13 +146,13 @@ test('a silent phone is noticed within seconds, not the Socket.IO default of 45'
 
 test('a room that throws in the loop is dropped and the other rooms keep running', async (t: TestContext) => {
   const errors = t.mock.method(console, 'error', () => {});
-  let clock = 1_000;
-  const harness = await setup(() => clock);
+  const time = createFakeTime();
+  const harness = await setup(time);
   try {
     const one = await startedRoom(harness.open, 2);
     const two = await startedRoom(harness.open, 2);
     corrupt(harness, one.room.code, 'wave');
-    clock += 80_000;
+    time.advance(80_000);
     await pause();
     assert.ok(!harness.server.rooms.has(one.room.code), 'the broken room was removed');
     assert.equal(matchOf(harness, two.room.code).phase, 'OVER', 'the healthy room still ticks');
@@ -164,14 +165,14 @@ test('a room that throws in the loop is dropped and the other rooms keep running
 
 test('a screen leaves the channel of a removed room, so it only hears about its new room', async (t: TestContext) => {
   t.mock.method(console, 'error', () => {});
-  let clock = 1_000;
-  const harness = await setup(() => clock);
+  const time = createFakeTime();
+  const harness = await setup(time);
   try {
     const old = await startedRoom(harness.open, 2);
     corrupt(harness, old.room.code, 'kits');
     old.phones[0]?.socket.disconnect();
     await pause();
-    clock += 9_000;
+    time.advance(9_000);
     await pause();
     assert.ok(!harness.server.rooms.has(old.room.code), 'the broken room was removed');
     assert.equal((await old.screen.emitWithAck('room:create', {})).ok, true);
@@ -187,12 +188,12 @@ test('a screen leaves the channel of a removed room, so it only hears about its 
 });
 
 /** Starts a room, breaks it so the loop removes it, and leaves its second phone connected. */
-async function evictedRoom(harness: Harness, advance: () => void) {
+async function evictedRoom(harness: Harness, time: FakeTime) {
   const old = await startedRoom(harness.open, 2);
   corrupt(harness, old.room.code, 'kits');
   old.phones[0]?.socket.disconnect();
   await pause();
-  advance();
+  time.advance(9_000);
   await pause();
   assert.ok(!harness.server.rooms.has(old.room.code), 'the broken room was removed');
   return old;
@@ -206,10 +207,10 @@ const takeCode = (harness: Harness, code: string): Room => {
 
 test('a phone whose room was removed can join another room on the same connection', async (t: TestContext) => {
   t.mock.method(console, 'error', () => {});
-  let clock = 1_000;
-  const harness = await setup(() => clock);
+  const time = createFakeTime();
+  const harness = await setup(time);
   try {
-    const old = await evictedRoom(harness, () => (clock += 9_000));
+    const old = await evictedRoom(harness, time);
     const next = await (await harness.open()).emitWithAck('room:create', {});
     const reply = await old.phones[1]?.socket.emitWithAck('room:join', { code: next.code });
     assert.equal(reply?.ok, true);
@@ -220,10 +221,10 @@ test('a phone whose room was removed can join another room on the same connectio
 
 test('a phone of a removed room cannot deploy or publish into a room that reuses its code', async (t: TestContext) => {
   t.mock.method(console, 'error', () => {});
-  let clock = 1_000;
-  const harness = await setup(() => clock);
+  const time = createFakeTime();
+  const harness = await setup(time);
   try {
-    const old = await evictedRoom(harness, () => (clock += 9_000));
+    const old = await evictedRoom(harness, time);
     const successor = takeCode(harness, old.room.code);
     const watcher = await harness.open();
     const auth = { code: successor.code, screenToken: successor.screenToken };
@@ -245,10 +246,10 @@ test('a phone of a removed room cannot deploy or publish into a room that reuses
 
 test('a screen whose room was removed can create a room even if another room took its code', async (t: TestContext) => {
   t.mock.method(console, 'error', () => {});
-  let clock = 1_000;
-  const harness = await setup(() => clock);
+  const time = createFakeTime();
+  const harness = await setup(time);
   try {
-    const old = await evictedRoom(harness, () => (clock += 9_000));
+    const old = await evictedRoom(harness, time);
     takeCode(harness, old.room.code);
     assert.equal((await old.screen.emitWithAck('room:create', {})).ok, true);
   } finally {

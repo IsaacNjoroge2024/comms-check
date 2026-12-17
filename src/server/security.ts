@@ -28,11 +28,20 @@ export function requireCurrentVersion(
   next();
 }
 
-// Simple per-socket rate limit: 20 messages a second.
-export function createRateLimit(limit = 20) {
-  let budget = limit;
-  const refill = setInterval(() => (budget = limit), 1000);
-  return { allow: () => budget-- > 0, stop: () => clearInterval(refill) };
+// Per-socket rate limit: a token bucket of 20 messages a second, refilled when a message arrives, so it needs no timer.
+export function createRateLimit(now: () => number, perSecond = 20) {
+  let tokens = perSecond;
+  let last = now();
+  return {
+    allow: () => {
+      const t = now();
+      tokens = Math.min(perSecond, tokens + (Math.max(0, t - last) * perSecond) / 1000);
+      last = t;
+      if (tokens < 1) return false;
+      tokens -= 1;
+      return true;
+    },
+  };
 }
 
 // A wrong PIN pauses PIN checks for a second.
