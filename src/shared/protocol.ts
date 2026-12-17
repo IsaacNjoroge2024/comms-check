@@ -1,0 +1,77 @@
+// The message contract between the server and the browser. Never import from src/server here.
+import type { z } from 'zod';
+import type { Counter, Fragment, WaveResult } from './game.ts';
+import type { Create, Deploy, Join, Reset, Watch } from './schemas.ts';
+
+export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_MISMATCH = 'PROTOCOL_MISMATCH';
+
+export const REASONS = [
+  'SLOW_DOWN',
+  'BAD_MESSAGE',
+  'SERVER_ERROR',
+  'ALREADY_CREATED',
+  'SERVER_FULL',
+  'NOT_FOUND',
+  'ALREADY_JOINED',
+  'MATCH_IN_PROGRESS',
+  'WAIT_FOR_NEXT_TEAM',
+  'ROOM_FULL',
+  'NO_MATCH',
+  'OVER',
+  'STALE_WAVE',
+  'LOCKED',
+  'NOT_YOUR_COUNTER',
+  'ALREADY_RUNNING',
+  'NEED_TWO_PLAYERS',
+  'TRY_LATER',
+  'BAD_PIN',
+] as const;
+export type Reason = (typeof REASONS)[number];
+export type Ack<T extends object = object> = ({ ok: true } & T) | { ok: false; reason: Reason };
+
+type Send<Data, Reply extends object = object> = (data: Data, ack: (reply: Ack<Reply>) => void) => void;
+
+export interface ClientToServerEvents {
+  'room:create': Send<z.input<typeof Create>, { code: string; screenToken: string }>;
+  'room:watch': Send<z.input<typeof Watch>>;
+  'room:join': Send<z.input<typeof Join>, { token: string }>;
+  'match:start': Send<z.input<typeof Watch>>;
+  'match:deploy': Send<z.input<typeof Deploy>, { hit: boolean }>;
+  'room:next': Send<z.input<typeof Watch>>;
+  'staff:reset': Send<z.input<typeof Reset>>;
+}
+
+export interface ServerToClientEvents {
+  screen: (state: ScreenState) => void;
+  player: (state: PlayerState) => void;
+  released: () => void;
+}
+
+export type EventName = keyof ClientToServerEvents;
+export type EventData<E extends EventName> = Parameters<ClientToServerEvents[E]>[0];
+export type EventReply<E extends EventName> = Parameters<Parameters<ClientToServerEvents[E]>[1]>[0];
+
+export type LobbySeat = { id: string; name: string; online: boolean };
+
+export type PublicMatch = {
+  phase: 'RUNNING' | 'OVER';
+  waveId: number;
+  shields: number;
+  score: number;
+  matchMsLeft: number;
+  waveMsLeft: number;
+  lockMsLeft: number;
+  lastResult: WaveResult | null;
+  debrief: WaveResult[] | null;
+};
+
+export type PlayerMatch = PublicMatch & {
+  you: string;
+  kit: Counter[];
+  jammed: boolean;
+  fragments: Fragment[];
+};
+
+export type ScreenState = { lobby: LobbySeat[]; match: PublicMatch | null };
+export type PlayerState = { lobby: LobbySeat[]; seat: Pick<LobbySeat, 'id' | 'name'>; match: PlayerMatch | null };

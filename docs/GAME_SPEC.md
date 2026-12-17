@@ -34,7 +34,7 @@ Values are tuned by playtest.
 | Dropped player | After 8 s, clues and buttons move to others |
 | Fewer than 2 players | Match ends |
 
-Match, wave, shields, lockout and the first fake-signal and jam waves are in `CONFIG` in `src/server/engine.ts`. The score values and the 3-player minimum for jamming are elsewhere in that file. The 8 s drop delay is in `src/server/server.ts`.
+Match, wave, shields, lockout and the first fake-signal and jam waves are in `CONFIG` in `src/server/engine.ts`. The score values and the 3-player minimum for jamming are elsewhere in that file. The 8 s drop delay is in `src/server/loop.ts`.
 
 Also true of the current code:
 

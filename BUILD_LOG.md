@@ -1,5 +1,17 @@
 # Build log
 
+## 2026-12-17 - T04 typed message contract and server modules
+
+Tool: Claude (Claude Code).
+
+Asked for: a typed message contract shared by the server and the browser, and the room server split into modules.
+
+Got: `src/shared/` now has the game words (`game.ts`), the contract (`protocol.ts`: events, acknowledgements, reason codes, `ScreenState`, `PlayerState`, protocol version) and the zod input schemas (`schemas.ts`). The server is split into `config.ts`, `rooms.ts`, `handlers/`, `loop.ts`, `security.ts` and `http.ts`; `server.ts` only wires them. Room codes are upper-cased in the schemas, so every handler accepts lower case. Settings are checked with zod at startup. A socket that sends a different protocol version is refused with `PROTOCOL_MISMATCH`. `engine.ts` keeps its rules unchanged: the game words and clue types moved to `game.ts` and are re-exported, so the existing tests are untouched, and the two view functions now declare their return types.
+
+What was wrong: my first layout kept the schemas in `protocol.ts`; importing one constant from it added about 84 kB (24 kB gzip) of zod to the phone bundle, so the schemas moved to `schemas.ts`. A `STAFF_PIN` over 64 characters (found in the T03 review) is now refused at startup. Socket.IO's types cannot check a listener under a generic event name, so one `as never` cast remains. Not fixed, on purpose: the lint warnings in `engine.ts` and the old tests (59 left, was 60), per-IP limits (T21), and reconnection and hand-off bugs (T05). A connection with no version is still accepted so the existing tests stay unchanged; the T08 client must send one.
+
+How I checked it: `lint` (0 errors), `typecheck`, `test` (35 passing: the 19 existing, unchanged, plus 16 new) and `build` passed on Windows. A temporary client import of `src/shared/protocol.ts` built to 219.09 kB against 219.07 kB without it, with no zod or engine code in the bundle; the import was then reverted. `npm start` with a missing, short, long or bad setting printed the problems and exited with code 1. A 24-request Bruno CLI collection (Socket.IO over HTTP long-polling, kept outside the repository) passed against a running server: handshake, version refusal, acknowledgements, lower-case room codes on watch, start and reset, the PIN throttle and a foreign Origin refused with 403. In Chromium, WebSockets through the Vite proxy worked, a stale version was refused, a direct cross-origin WebSocket was refused, and the page showed no console errors or horizontal overflow from 180 to 3840 px. A live match with a screen and two phones leaked no answer or seed. In a scratch copy of the same code, typecheck was shown to fail when an event payload, a reason code or a public field was changed on purpose. Not checked: a fresh clone, CI before the pull request, other browsers, real phones, and Bruno's desktop WebSocket request type.
+
 ## 2026-12-09 - T03 import the engine and server, game spec, CI
 
 Tool: Claude (Claude Code). WebStorm was opened on the repository on 2026-12-08; TypeScript 7 support in it is not confirmed.
