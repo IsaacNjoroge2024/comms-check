@@ -14,7 +14,11 @@ export function allowOrigin(req: IncomingMessage, decide: (error: string | null 
   const origin = req.headers.origin;
   if (!origin) return decide(null, true);
   let host = '';
-  try { host = new URL(origin).host; } catch { /* malformed: refused below */ }
+  try {
+    host = new URL(origin).host;
+  } catch {
+    /* malformed: refused below */
+  }
   decide(null, host === req.headers.host);
 }
 
@@ -35,8 +39,10 @@ export function createRateLimit(now: () => number, perSecond = 20) {
   return {
     allow: () => {
       const t = now();
-      tokens = Math.min(perSecond, tokens + (Math.max(0, t - last) * perSecond) / 1000);
-      last = t;
+      if (t > last) {
+        tokens = Math.min(perSecond, tokens + ((t - last) * perSecond) / 1000);
+        last = t;
+      }
       if (tokens < 1) return false;
       tokens -= 1;
       return true;

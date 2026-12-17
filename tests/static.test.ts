@@ -123,6 +123,16 @@ test('browsers get brotli when they accept it, gzip when they do not, and the pl
     assert.equal(plain.headers['content-encoding'], undefined);
     assert.equal(plain.body.toString(), script);
 
+    const noBrotli = await asked('gzip, br;q=0');
+    assert.equal(noBrotli.headers['content-encoding'], 'gzip');
+    assert.equal(gunzipSync(noBrotli.body).toString(), script);
+
+    for (const refused of ['gzip;q=0, identity', 'br;q=0.0, gzip;q=0.000']) {
+      const reply = await asked(refused);
+      assert.equal(reply.headers['content-encoding'], undefined, refused);
+      assert.equal(reply.body.toString(), script, refused);
+    }
+
     for (const reply of [brotli, gzip, plain]) assert.match(String(reply.headers.vary), /Accept-Encoding/);
     assert.ok(brotli.body.length < gzip.body.length && gzip.body.length < plain.body.length);
   }));

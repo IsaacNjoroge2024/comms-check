@@ -23,5 +23,9 @@ test('the rate limit allows a burst, then refills with time, and starts no timer
 
   clock -= 5_000;
   assert.equal(limit.allow(), false, 'a clock that goes backwards refills nothing');
+  clock += 5_000;
+  assert.equal(limit.allow(), false, 'coming back to the old time credits nothing');
+  clock += 50;
+  assert.equal(limit.allow(), true, 'and refilling carries on from there');
   assert.equal(intervals.mock.callCount(), 0);
 });
