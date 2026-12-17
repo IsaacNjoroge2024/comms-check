@@ -1,15 +1,21 @@
 // Entry point: serves the built web pages and the game on one port.
 import sirv from 'sirv';
+import { loadConfig, type Config } from './config.ts';
 import { startServer } from './server.ts';
 
-const staffPin = process.env.STAFF_PIN;
-if (!staffPin) throw new Error('Set STAFF_PIN (10 or more characters)');
+let config: Config;
+try {
+  config = loadConfig();
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error);
+  process.exit(1);
+}
 
 // `single` sends index.html for /play and /staff.
-const pages = sirv(process.env.PAGES_DIR ?? 'dist', { single: true });
+const pages = sirv(config.PAGES_DIR, { single: true });
 const server = await startServer({
-  port: Number(process.env.PORT ?? 3000),
-  staffPin,
+  port: config.PORT,
+  staffPin: config.STAFF_PIN,
   pages: (req, res) => pages(req, res),
 });
 console.log(`Comms Check is listening on port ${server.port}`);

@@ -1,0 +1,66 @@
+import { randomBytes, randomInt } from 'node:crypto';
+import type { Reason } from '../shared/protocol.ts';
+import { playerView, publicView, type Match } from './engine.ts';
+import type { GameServer } from './http.ts';
+import { same } from './security.ts';
+
+export const MAX_ROOMS = 50;
+const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I/L
+const CALLSIGNS = ['Falcon', 'Comet', 'Raven', 'Tiger', 'Nova', 'Orca', 'Lynx', 'Bolt'];
+
+export interface Seat { id: string; token: string; name: string; socketId: string | null; goneAt: number | null }
+export interface Room { code: string; screenToken: string; seats: Seat[]; match: Match | null; touchedAt: number }
+
+export interface Context {
+  io: GameServer;
+  rooms: Map<string, Room>;
+  now: () => number;
+  publish: (room: Room) => void;
+  checkPin: (pin: string) => Reason | null;
+}
+
+export const screenChannel = (code: string) => `screen:${code}`;
+
+export function createRoom(rooms: Map<string, Room>, at: number): Room {
+  let code = '';
+  do code = Array.from({ length: 4 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
+  while (rooms.has(code));
+  const room: Room = { code, screenToken: randomBytes(16).toString('hex'), seats: [], match: null, touchedAt: at };
+  rooms.set(code, room);
+  return room;
+}
+
+export function createSeat(room: Room): Seat {
+  const free = CALLSIGNS.filter((n) => !room.seats.some((s) => s.name === n));
+  const seat: Seat = {
+    id: randomBytes(6).toString('hex'),
+    token: randomBytes(16).toString('hex'),
+    name: free[randomInt(free.length)]!,
+    socketId: null,
+    goneAt: null,
+  };
+  room.seats.push(seat);
+  return seat;
+}
+
+export function findScreenRoom(rooms: Map<string, Room>, code: string, screenToken: string) {
+  const room = rooms.get(code);
+  return room && same(room.screenToken, screenToken) ? room : undefined;
+}
+
+export function createPublisher(io: GameServer, now: () => number) {
+  return (room: Room) => {
+    const t = now();
+    room.touchedAt = t;
+    const lobby = room.seats.map((s) => ({ id: s.id, name: s.name, online: s.socketId !== null }));
+    io.to(screenChannel(room.code)).emit('screen', { lobby, match: room.match && publicView(room.match, t) });
+    for (const seat of room.seats) {
+      if (!seat.socketId) continue;
+      io.to(seat.socketId).emit('player', {
+        lobby,
+        seat: { id: seat.id, name: seat.name },
+        match: room.match && playerView(room.match, seat.id, t),
+      });
+    }
+  };
+}

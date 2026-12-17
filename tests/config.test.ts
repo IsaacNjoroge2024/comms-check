@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { loadConfig } from '../src/server/config.ts';
+
+const pin = 'test-pin-4821';
+
+test('settings fall back to the defaults', () => {
+  assert.deepEqual(loadConfig({ STAFF_PIN: pin }), { STAFF_PIN: pin, PORT: 3000, PAGES_DIR: 'dist' });
+});
+
+test('settings are read from the environment', () => {
+  const env = { STAFF_PIN: pin, PORT: '8080', PAGES_DIR: 'public' };
+  assert.deepEqual(loadConfig(env), { STAFF_PIN: pin, PORT: 8080, PAGES_DIR: 'public' });
+});
+
+test('STAFF_PIN must be present and 10 to 64 characters', () => {
+  assert.throws(() => loadConfig({}), /STAFF_PIN: is required/);
+  assert.throws(() => loadConfig({ STAFF_PIN: '' }), /STAFF_PIN: must be at least 10 characters/);
+  assert.throws(() => loadConfig({ STAFF_PIN: 'x'.repeat(9) }), /STAFF_PIN: must be at least 10 characters/);
+  assert.throws(() => loadConfig({ STAFF_PIN: 'x'.repeat(65) }), /STAFF_PIN: must be at most 64 characters/);
+  assert.equal(loadConfig({ STAFF_PIN: 'x'.repeat(10) }).STAFF_PIN.length, 10);
+  assert.equal(loadConfig({ STAFF_PIN: 'x'.repeat(64) }).STAFF_PIN.length, 64);
+});
+
+test('PORT must be a whole number from 1 to 65535', () => {
+  for (const PORT of ['abc', '', '0', '-1', '3000.5', '65536']) {
+    assert.throws(() => loadConfig({ STAFF_PIN: pin, PORT }), /PORT: must be a whole number from 1 to 65535/, PORT);
+  }
+  assert.equal(loadConfig({ STAFF_PIN: pin, PORT: '65535' }).PORT, 65_535);
+});
+
+test('PAGES_DIR must not be empty', () => {
+  assert.throws(() => loadConfig({ STAFF_PIN: pin, PAGES_DIR: '' }), /PAGES_DIR: must not be empty/);
+});
+
+test('every problem is reported at once, without echoing the PIN', () => {
+  const secret = 'y'.repeat(65);
+  assert.throws(
+    () => loadConfig({ STAFF_PIN: secret, PORT: 'abc' }),
+    (error: Error) => /STAFF_PIN/.test(error.message) && /PORT/.test(error.message) && !error.message.includes(secret),
+  );
+});

@@ -1,13 +1,13 @@
 // Comms Check game rules. Pure logic: no sockets, no timers, no Date.now().
 // The caller passes `now` (ms), which makes every rule testable.
+import {
+  COUNTERS, SHAPES, ZONES,
+  type Counter, type Fragment, type Miss, type Shape, type Signal, type WaveResult, type Zone,
+} from '../shared/game.ts';
+import type { PlayerMatch, PublicMatch } from '../shared/protocol.ts';
 
-export const SHAPES = ['CIRCLE', 'TRIANGLE', 'BOX', 'STAR'] as const;
-export const ZONES = ['BRIDGE', 'TOWER', 'MARKET', 'CAVE'] as const;
-export const COUNTERS = ['WALL', 'NET', 'FLARE', 'DRONE'] as const;
-export type Shape = (typeof SHAPES)[number];
-export type Zone = (typeof ZONES)[number];
-export type Counter = (typeof COUNTERS)[number];
-export type Signal = 'A' | 'B';
+export { COUNTERS, SHAPES, ZONES };
+export type { Counter, Fragment, Miss, Shape, Signal, WaveResult, Zone };
 
 export const CONFIG = {
   matchMs: 75_000,
@@ -18,14 +18,6 @@ export const CONFIG = {
   jamFromWave: 5,
 };
 
-export type Fragment =
-  | { kind: 'WHERE'; signals: { id: Signal; zone: Zone }[] }
-  | { kind: 'WHAT'; signals: { id: Signal; shape: Shape }[] }
-  | { kind: 'RULE'; rows: { shape: Shape; counter: Counter }[] }
-  | { kind: 'FILTER'; fakeShape: Shape };
-
-export type Miss = 'WRONG_ZONE' | 'WRONG_COUNTER' | 'BOTH_WRONG' | 'HIT_DECOY';
-
 export interface Wave {
   id: number;
   startedAt: number;
@@ -34,14 +26,6 @@ export interface Wave {
   decoyZone: Zone | null;
   jammed: string | null;
   fragments: Record<string, Fragment[]>;
-}
-
-export interface WaveResult {
-  waveId: number;
-  outcome: 'SOLVED' | 'EXPIRED' | 'FAILED' | 'TIME_UP' | 'ABANDONED';
-  tookMs: number;
-  solvedBy: string | null;
-  misses: { by: string; kind: Miss }[];
 }
 
 export interface Match {
@@ -260,7 +244,7 @@ export function handOff(m: Match, playerId: string, now: number): boolean {
 }
 
 /** Safe for the crowd screen: contains nothing about the current answer. */
-export function publicView(m: Match, now: number) {
+export function publicView(m: Match, now: number): PublicMatch {
   return {
     phase: m.phase,
     waveId: m.wave.id,
@@ -275,7 +259,7 @@ export function publicView(m: Match, now: number) {
 }
 
 /** The only match data a phone may receive. */
-export function playerView(m: Match, playerId: string, now: number) {
+export function playerView(m: Match, playerId: string, now: number): PlayerMatch {
   return {
     ...publicView(m, now),
     you: playerId,
