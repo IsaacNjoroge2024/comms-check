@@ -161,6 +161,30 @@ test('a room that throws in the loop is dropped and the other rooms keep running
   }
 });
 
+test('a screen leaves the channel of a removed room, so it only hears about its new room', async (t: TestContext) => {
+  t.mock.method(console, 'error', () => {});
+  let clock = 1_000;
+  const harness = await setup(() => clock);
+  try {
+    const old = await startedRoom(harness.open, 2);
+    corrupt(harness, old.room.code, 'kits');
+    old.phones[0]?.socket.disconnect();
+    await pause();
+    clock += 9_000;
+    await pause();
+    assert.ok(!harness.server.rooms.has(old.room.code), 'the broken room was removed');
+    assert.equal((await old.screen.emitWithAck('room:create', {})).ok, true);
+
+    const updates: unknown[] = [];
+    old.screen.on('screen', (state) => updates.push(state));
+    old.phones[1]?.socket.disconnect();
+    await pause();
+    assert.deepEqual(updates, [], 'nothing from the removed room reaches the recovered screen');
+  } finally {
+    await harness.stop();
+  }
+});
+
 test('a publish that throws is logged and the server keeps running', async (t: TestContext) => {
   const errors = t.mock.method(console, 'error', () => {});
   const harness = await setup();
@@ -234,6 +258,9 @@ test('a screen whose room has gone is told NOT_FOUND and can create a new one on
     const room = await screen.emitWithAck('room:create', {});
     const auth = { code: room.code, screenToken: room.screenToken };
     assert.equal((await screen.emitWithAck('room:create', {})).reason, 'ALREADY_CREATED');
+    const wrongToken = { code: room.code, screenToken: 'wrong' };
+    assert.deepEqual(await screen.emitWithAck('room:watch', wrongToken), { ok: false, reason: 'NOT_FOUND' });
+    assert.equal((await screen.emitWithAck('room:create', {})).reason, 'ALREADY_CREATED', 'the room is still alive');
     harness.server.rooms.delete(room.code);
     for (const event of ['room:watch', 'match:start', 'room:next']) {
       assert.deepEqual(await screen.emitWithAck(event, auth), { ok: false, reason: 'NOT_FOUND' }, event);
@@ -251,21 +278,22 @@ test('a screen whose room has gone is told NOT_FOUND and can create a new one on
 
 test('after a server restart the screen reconnects, is told NOT_FOUND, and creates a new room', async () => {
   const first = await setup();
-  const screen = await first.open({ reconnection: true, reconnectionDelay: 50, reconnectionDelayMax: 100 });
-  const room = await screen.emitWithAck('room:create', {});
-  const lost = once(screen, 'disconnect');
-  await first.server.close();
-  await lost;
-
-  const back = once(screen, 'connect');
-  const restarted = await startServer({ port: first.server.port, staffPin });
+  let restarted: Awaited<ReturnType<typeof startServer>> | undefined;
   try {
+    const screen = await first.open({ reconnection: true, reconnectionDelay: 50, reconnectionDelayMax: 100 });
+    const room = await screen.emitWithAck('room:create', {});
+    const lost = once(screen, 'disconnect');
+    await first.server.close();
+    await lost;
+
+    const back = once(screen, 'connect');
+    restarted = await startServer({ port: first.server.port, staffPin });
     await back;
     const reply = await screen.emitWithAck('room:watch', { code: room.code, screenToken: room.screenToken });
     assert.deepEqual(reply, { ok: false, reason: 'NOT_FOUND' });
     assert.equal((await screen.emitWithAck('room:create', {})).ok, true);
   } finally {
-    screen.disconnect();
-    await restarted.close();
+    await first.stop();
+    await restarted?.close();
   }
 });

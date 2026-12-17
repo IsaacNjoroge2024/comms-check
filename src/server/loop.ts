@@ -34,6 +34,7 @@ export function startLoop({ io, rooms, now, publish }: Context) {
       } catch (error) {
         // A room that fails once would fail on every tick, so drop it and keep the others running.
         console.error(`room ${room.code} failed and was removed`, error);
+        io.socketsLeave(screenChannel(room.code));
         rooms.delete(room.code);
       }
     }

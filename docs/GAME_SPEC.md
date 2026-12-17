@@ -54,8 +54,8 @@ Score, shields, clock and wave results. **Never the live answer**: `answer` appe
 ## Recovery
 
 - A phone opened in a second tab takes the seat; the first tab receives `replaced` and is disconnected.
-- A screen whose room is gone (server restart, removed room) gets `NOT_FOUND` from `room:watch`, `match:start` or `room:next`, and should call `room:create`. A wrong token gets the same reply.
-- A room that throws in the game loop is logged and removed; other rooms keep running.
+- A screen whose room is gone (server restart, removed room) gets `NOT_FOUND` from `room:watch`, `match:start` or `room:next`, and should call `room:create`. A wrong token gets the same reply, but then `room:create` on the same connection answers `ALREADY_CREATED` while its own room still exists.
+- A room that throws in the game loop is logged and removed, and its screens leave its channel; other rooms keep running.
 
 ## Solo
 
