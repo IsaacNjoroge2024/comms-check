@@ -157,7 +157,8 @@ Shared CSS (in `base.css`): `.cc-control` gives Button, CounterButton and the pl
 
 Notes for the next tickets:
 
-- `locked` on CounterButton and ZoneTile already disables the control; pass `disabled` only for a disabled control that is not a lockout.
+- `locked` on CounterButton and ZoneTile already disables the control; pass `disabled` only for a disabled control that is not a lockout. A locked CounterButton that is also selected shows the lock mark, and keeps `aria-pressed` and the cyan border.
+- Give `ToastRegion` the `Toast` elements directly or as a mapped array. A Fragment around them counts as one child, so the cap of 3 would not apply.
 - A `loading` Button is not natively disabled (it keeps focus) but ignores clicks and blocks form submission, so a loading submit button cannot send twice.
 - Keep `ToastRegion` mounted all the time. It is the polite live region, and a toast inserted into it is announced; error toasts use `role="alert"`. A region that is mounted together with its first toast is announced unreliably.
 - `Modal` closes itself on Esc and Close, then calls `onClose`; the parent must set `open` to false there, or the prop and the dialog disagree.

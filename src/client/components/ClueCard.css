@@ -147,8 +147,11 @@
 
 @media (max-height: 40rem) {
   .cc-clue {
-    grid-template-columns: 3.5rem minmax(0, 1fr);
     padding: var(--space-2) var(--space-3);
+  }
+
+  .cc-clue:where(:not(.cc-clue--state)) {
+    grid-template-columns: 3.5rem minmax(0, 1fr);
   }
 
   .cc-clue__rows {

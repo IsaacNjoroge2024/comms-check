@@ -106,7 +106,7 @@ function Play({
 }) {
   return (
     <Phone>
-      <div className="gx-play" inert={dim}>
+      <div className={dim ? 'gx-play gx-dim' : 'gx-play'} inert={dim}>
         <TopBar match={match} practice={practice} />
         <div className="gx-clues">
           <Clues match={match} hints={practice} />

@@ -19,6 +19,7 @@ export function CounterButton({
   onSelect,
 }: CounterButtonProps) {
   const { Icon, label } = COUNTERS_UI[counter];
+  const Mark = locked ? LockIcon : selected ? HitIcon : null;
   return (
     <button
       type="button"
@@ -29,8 +30,7 @@ export function CounterButton({
     >
       <Icon className="cc-counter__icon" />
       <span>{label}</span>
-      {selected ? <HitIcon className="cc-counter__mark" /> : null}
-      {locked ? <LockIcon className="cc-counter__mark" /> : null}
+      {Mark ? <Mark className="cc-counter__mark" /> : null}
     </button>
   );
 }

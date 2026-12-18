@@ -249,7 +249,7 @@ function Components() {
           <ClueCard state="waiting" />
         </div>
       </Specimen>
-      <Specimen title="CounterButton: idle, selected (tap to change), disabled, locked">
+      <Specimen title="CounterButton: idle, selected (tap to change), disabled, locked, locked while selected">
         <div className="gx-counters gx-narrow">
           {COUNTERS.map((counter) => (
             <CounterButton
@@ -262,7 +262,8 @@ function Components() {
         </div>
         <div className="gx-counters gx-narrow">
           <CounterButton counter="WALL" disabled />
-          <CounterButton counter="NET" disabled locked />
+          <CounterButton counter="NET" locked />
+          <CounterButton counter="FLARE" selected locked />
         </div>
       </Specimen>
       <Specimen title="ZoneTile play: idle, armed, hit, miss, locked">
@@ -424,8 +425,8 @@ function Mockups() {
 }
 
 function Frame({ surface, state }: { surface: string; state: string }) {
-  if (surface === 'phone' && state in PHONE) return <>{PHONE[state as PhoneState].render()}</>;
-  if (surface === 'screen' && state in SCREEN) return <>{SCREEN[state as ScreenState].render()}</>;
+  if (surface === 'phone' && Object.hasOwn(PHONE, state)) return <>{PHONE[state as PhoneState].render()}</>;
+  if (surface === 'screen' && Object.hasOwn(SCREEN, state)) return <>{SCREEN[state as ScreenState].render()}</>;
   return (
     <p>
       Unknown state "{state}" for {surface}.
