@@ -1,0 +1,37 @@
+.cc-outcome {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--text-phone-label);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.cc-outcome--screen {
+  gap: var(--space-3);
+  font-size: var(--text-screen-secondary);
+}
+
+.cc-outcome__icon {
+  font-size: 1.25em;
+}
+
+.cc-outcome--solved .cc-outcome__icon {
+  color: var(--color-success);
+}
+
+.cc-outcome--expired .cc-outcome__icon,
+.cc-outcome--time-up .cc-outcome__icon {
+  color: var(--color-warning);
+}
+
+.cc-outcome--failed .cc-outcome__icon {
+  color: var(--color-threat);
+}
+
+.cc-outcome--abandoned .cc-outcome__icon {
+  color: var(--color-text-muted);
+}

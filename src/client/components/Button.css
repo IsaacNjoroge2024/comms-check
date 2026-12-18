@@ -1,0 +1,52 @@
+.cc-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-min);
+  padding: 0 var(--control-pad);
+  border: var(--border-w) solid transparent;
+  border-radius: var(--radius-md);
+  font-family: var(--font-display);
+  font-size: var(--control-font);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.cc-button--lg {
+  min-height: max(var(--control-min), var(--target-play));
+  font-size: max(var(--control-font), var(--text-phone-clue));
+}
+
+.cc-button--primary {
+  background: var(--color-primary);
+  color: var(--color-on-fill);
+}
+
+.cc-button--secondary {
+  background: var(--color-raised);
+  border-color: var(--color-border-strong);
+}
+
+.cc-button--danger {
+  background: var(--color-threat);
+  color: var(--color-on-fill);
+}
+
+.cc-button--ghost {
+  background: transparent;
+  color: var(--color-text-muted);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.cc-button:disabled {
+  border-color: var(--color-border-strong);
+  text-decoration: none;
+}
+
+.cc-button[aria-busy="true"] {
+  cursor: progress;
+}

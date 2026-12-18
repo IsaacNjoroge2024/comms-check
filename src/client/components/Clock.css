@@ -1,0 +1,94 @@
+.cc-clock {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.cc-clock__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-phone-body);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.cc-clock__low {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-threat);
+}
+
+.cc-clock__time {
+  min-width: 3.25ch;
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.cc-clock--low .cc-clock__time {
+  color: var(--color-threat);
+}
+
+.cc-clock__bar {
+  height: 0.5rem;
+  overflow: hidden;
+  background: var(--color-raised);
+  border-radius: 0.25rem;
+}
+
+.cc-clock__fill {
+  width: 100%;
+  height: 100%;
+  background: var(--color-primary);
+  transform-origin: left;
+}
+
+.cc-clock--low .cc-clock__fill {
+  background: var(--stripe);
+}
+
+.cc-clock--screen .cc-clock__head {
+  font-size: var(--text-screen-secondary);
+}
+
+.cc-clock--screen .cc-clock__time {
+  font-size: var(--text-screen-hero);
+  line-height: 0.9;
+}
+
+.cc-clock--screen .cc-clock__bar {
+  height: 1.5rem;
+  border-radius: 0.75rem;
+}
+
+.cc-clock--screen-sm .cc-clock__head {
+  font-size: var(--text-screen-secondary);
+}
+
+.cc-clock--screen-sm .cc-clock__time {
+  font-size: var(--text-screen-title);
+  line-height: 0.95;
+}
+
+.cc-clock--screen-sm .cc-clock__bar {
+  height: 1.5rem;
+  border-radius: 0.75rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cc-clock--low .cc-clock__time {
+    animation: cc-pulse 1s ease-in-out infinite;
+  }
+
+  @keyframes cc-pulse {
+    50% {
+      opacity: 0.6;
+    }
+  }
+}

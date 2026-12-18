@@ -1,0 +1,37 @@
+.cc-icon {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.cc-icon--solid {
+  fill: currentColor;
+}
+
+.cc-icon__tint {
+  fill: currentColor;
+  fill-opacity: 0.25;
+}
+
+.cc-icon__thin {
+  stroke-width: 1.5;
+}
+
+.cc-signal-circle {
+  color: var(--signal-circle);
+}
+
+.cc-signal-triangle {
+  color: var(--signal-triangle);
+}
+
+.cc-signal-box {
+  color: var(--signal-box);
+}
+
+.cc-signal-star {
+  color: var(--signal-star);
+}
