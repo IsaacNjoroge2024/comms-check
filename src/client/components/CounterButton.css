@@ -1,0 +1,40 @@
+.cc-counter {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: var(--target-play);
+  padding: var(--space-2);
+  background: var(--color-raised);
+  border: var(--border-w) solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  font-family: var(--font-display);
+  font-size: var(--text-phone-label);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+.cc-counter__icon {
+  font-size: 1.5rem;
+}
+
+.cc-counter__mark {
+  position: absolute;
+  top: 0.125rem;
+  right: 0.125rem;
+  font-size: 1rem;
+}
+
+.cc-counter--selected {
+  background: var(--color-primary-tint);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px var(--color-primary);
+}
+
+.cc-counter--selected .cc-counter__mark {
+  color: var(--color-primary);
+}
