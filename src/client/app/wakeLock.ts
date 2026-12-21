@@ -16,8 +16,9 @@ export function keepAwake(page: Page, wakeLock: { request: (type: 'screen') => P
     if (!wakeLock || page.visibilityState !== 'visible') return;
     try {
       const next = await wakeLock.request('screen');
-      if (stopped) await next.release();
-      else lock = next;
+      if (stopped) return await next.release();
+      void lock?.release();
+      lock = next;
     } catch {
       // The browser may refuse, for example on low battery. The game works without it.
     }

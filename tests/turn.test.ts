@@ -72,44 +72,76 @@ test('the clue set never needs more than four cards or nine lines, whoever drops
 });
 
 const fakePage = () => Object.assign(new EventTarget(), { visibilityState: 'visible' });
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+function fakeWakeLock() {
+  const pending: (() => void)[] = [];
+  const locks: { release: () => Promise<void> }[] = [];
+  let held = 0;
+  const grant = (resolve: (lock: { release: () => Promise<void> }) => void) => () => {
+    let released = false;
+    const lock = {
+      release: async () => {
+        if (!released) held -= 1;
+        released = true;
+      },
+    };
+    held += 1;
+    locks.push(lock);
+    resolve(lock);
+  };
+  return {
+    pending,
+    locks,
+    held: () => held,
+    manual: { request: () => new Promise<{ release: () => Promise<void> }>((resolve) => pending.push(grant(resolve))) },
+    instant: { request: () => new Promise<{ release: () => Promise<void> }>((resolve) => grant(resolve)()) },
+  };
+}
+
+const show = (page: ReturnType<typeof fakePage>, state: 'visible' | 'hidden') => {
+  page.visibilityState = state;
+  page.dispatchEvent(new Event('visibilitychange'));
+};
 
 test('the screen stays awake, is asked for again after a return, and is let go at the end', async () => {
   const page = fakePage();
-  let held = 0;
-  let asked = 0;
-  const wakeLock = {
-    request: async () => {
-      asked += 1;
-      held += 1;
-      return {
-        release: async () => {
-          held -= 1;
-        },
-      };
-    },
-  };
-  const settle = () => new Promise((resolve) => setImmediate(resolve));
-  const stop = keepAwake(page, wakeLock);
+  const fake = fakeWakeLock();
+  const stop = keepAwake(page, fake.instant);
   await settle();
-  assert.equal(held, 1);
-  held = 0;
-  page.visibilityState = 'hidden';
-  page.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(fake.held(), 1);
+  await fake.locks[0]?.release();
+  show(page, 'hidden');
   await settle();
-  assert.equal(asked, 1, 'a hidden page does not ask');
-  page.visibilityState = 'visible';
-  page.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(fake.locks.length, 1, 'a hidden page does not ask');
+  show(page, 'visible');
   await settle();
-  assert.equal(held, 1);
+  assert.equal(fake.held(), 1);
   stop();
   await settle();
-  page.dispatchEvent(new Event('visibilitychange'));
+  show(page, 'hidden');
+  show(page, 'visible');
   await settle();
-  assert.deepEqual([held, asked], [0, 2]);
+  assert.deepEqual([fake.held(), fake.locks.length], [0, 2]);
 
-  keepAwake(page, wakeLock)();
+  keepAwake(page, fake.manual)();
+  fake.pending.at(-1)?.();
   await settle();
-  assert.equal(held, 0, 'a lock that arrives after the page has gone is released');
+  assert.equal(fake.held(), 0, 'a lock that arrives after the page has gone is released');
+});
+
+test('two requests that both finish after a quick hide and return leave one lock, released at the end', async () => {
+  const page = fakePage();
+  const fake = fakeWakeLock();
+  const stop = keepAwake(page, fake.manual);
+  show(page, 'hidden');
+  show(page, 'visible');
+  for (const grant of fake.pending) grant();
+  await settle();
+  assert.deepEqual([fake.locks.length, fake.held()], [2, 1]);
+  stop();
+  await settle();
+  assert.equal(fake.held(), 0);
 });
 
 test('no wake lock, or a refused one, changes nothing', async () => {
