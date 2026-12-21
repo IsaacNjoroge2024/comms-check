@@ -39,10 +39,6 @@ The dev proxy expects the server on port 3000.
 
 The design system is in [docs/DESIGN.md](docs/DESIGN.md). While `dev:client` runs, the style gallery and every screen mockup are at `http://localhost:5173/gallery.html`. The production build leaves it out.
 
-## AI disclosure
-
-Claude drafted the reference game engine, room server and their tests before they were imported into this repository. Claude is also used during development.
-
 ## Licence
 
 AGPL-3.0-only. See [LICENSE](LICENSE).
