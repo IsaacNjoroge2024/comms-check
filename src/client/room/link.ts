@@ -1,0 +1,85 @@
+import type { Socket } from 'socket.io-client';
+import {
+  type ClientToServerEvents,
+  type EventData,
+  type EventName,
+  type EventReply,
+  PROTOCOL_MISMATCH,
+  type Reason,
+  type ServerToClientEvents,
+} from '../../shared/protocol.ts';
+
+export type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
+type LinkStatus = 'connecting' | 'online' | 'lost';
+type SharedView = { step: 'refused'; reason: Reason } | { step: 'outdated' };
+export type Snapshot<View> = { link: LinkStatus; view: View | SharedView };
+export type SendResult<E extends EventName> = EventReply<E> | { ok: false; reason: 'OFFLINE' };
+
+export const OFFLINE = { ok: false, reason: 'OFFLINE' } as const;
+const RETRY_MS = 1_000;
+
+export function createLink<View>(socket: GameSocket, first: View, enter: () => Promise<void>) {
+  let snapshot: Snapshot<View> = { link: 'connecting', view: first };
+  let retryTimer: ReturnType<typeof setTimeout> | undefined;
+  const listeners = new Set<() => void>();
+
+  const set = (change: Partial<Snapshot<View>>) => {
+    snapshot = { ...snapshot, ...change };
+    for (const listener of listeners) listener();
+  };
+
+  const retryLater = () => {
+    clearTimeout(retryTimer);
+    retryTimer = setTimeout(() => socket.connect(), RETRY_MS);
+  };
+
+  return {
+    set,
+    getSnapshot: () => snapshot,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+
+    async ask<E extends EventName>(event: E, data: EventData<E>): Promise<EventReply<E> | null> {
+      if (!socket.connected) return null;
+      try {
+        return await (socket as Socket).emitWithAck(event, data);
+      } catch {
+        return null;
+      }
+    },
+
+    /** A new connection is a new session on the server, which clears a half-finished join or create. */
+    renew() {
+      if (!socket.connected) return;
+      socket.disconnect();
+      socket.connect();
+    },
+
+    retry() {
+      set({ link: 'connecting', view: first });
+      if (socket.connected) void enter();
+      else socket.connect();
+    },
+
+    open() {
+      socket.on('connect', () => void enter());
+      socket.on('disconnect', (reason) => {
+        set({ link: 'lost' });
+        if (reason === 'io server disconnect') retryLater();
+      });
+      socket.on('connect_error', (error) => {
+        if (error.message === PROTOCOL_MISMATCH) return set({ view: { step: 'outdated' } });
+        set({ link: 'lost' });
+        if (!socket.active) retryLater();
+      });
+      socket.connect();
+      return () => {
+        clearTimeout(retryTimer);
+        socket.off();
+        socket.disconnect();
+      };
+    },
+  };
+}

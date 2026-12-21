@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { roomCodeOf, surfaceOf } from '../src/client/app/route.ts';
+import { clocksAt } from '../src/client/room/clock.ts';
+import { explain } from '../src/client/room/messages.ts';
+import { createRoomStore, createSeatStore } from '../src/client/room/storage.ts';
+import { REASONS, type Reason } from '../src/shared/protocol.ts';
+
+const client = new URL('../src/client/', import.meta.url);
+const sources = readdirSync(client, { recursive: true })
+  .map((file) => String(file).replaceAll('\\', '/'))
+  .filter((file) => /\.tsx?$/.test(file))
+  .map((file) => ({ file, text: readFileSync(new URL(file, client), 'utf8') }));
+
+test('each path opens its own surface and anything else opens none', () => {
+  assert.equal(surfaceOf('/'), 'screen');
+  assert.equal(surfaceOf('/play'), 'phone');
+  assert.equal(surfaceOf('/play/'), 'phone');
+  assert.equal(surfaceOf('/staff'), 'staff');
+  for (const path of ['/index.html', '/player', '/play/x', '/toString']) assert.equal(surfaceOf(path), null, path);
+});
+
+test('a room code is trimmed and upper-cased, and a bad one is ignored', () => {
+  assert.equal(roomCodeOf('?room=k7qm'), 'K7QM');
+  assert.equal(roomCodeOf('?room=%20K7QM%20'), 'K7QM');
+  for (const search of ['', '?room=', '?room=K7Q', '?room=K7QMX', '?room=%3Cb%3E1', '?code=K7QM']) {
+    assert.equal(roomCodeOf(search), null, search);
+  }
+});
+
+test('every reason has its own title and a next step', () => {
+  const titles = [...REASONS, 'OFFLINE' as const].map((reason) => {
+    const { title, line } = explain(reason);
+    assert.ok(title.length > 0 && title.length <= 28, `${reason} title`);
+    assert.match(line, /^[A-Z].*\.$/, `${reason} line`);
+    return title;
+  });
+  assert.equal(new Set(titles).size, titles.length);
+  assert.equal(explain('FROM_A_NEWER_SERVER' as Reason).title, 'Something went wrong');
+});
+
+test('clocks count down from the last message, stop at zero and never run ahead of the server', () => {
+  const match = { matchMsLeft: 60_000, waveMsLeft: 2_000, lockMsLeft: 500 };
+  assert.deepEqual(clocksAt(match, 1_000, 1_000), match);
+  assert.deepEqual(clocksAt(match, 1_000, 2_500), { matchMsLeft: 58_500, waveMsLeft: 500, lockMsLeft: 0 });
+  assert.deepEqual(clocksAt(match, 1_000, 400), match, 'a tick from before the message changes nothing');
+  assert.equal(clocksAt(match, 1_000, 999_999).matchMsLeft, 0);
+});
+
+test('broken or blocked storage reads as empty and never throws', () => {
+  const value = (text: string | null) =>
+    createRoomStore(() => ({ getItem: () => text, setItem() {}, removeItem() {} }));
+  for (const text of [null, '', 'null', '{', '[]', '7', '{"code":"K7QM"}', '{"code":1,"screenToken":"t"}']) {
+    assert.equal(value(text).read(), null, String(text));
+  }
+  assert.deepEqual(value('{"code":"K7QM","screenToken":"t","x":1}').read(), { code: 'K7QM', screenToken: 't' });
+  const blocked = () => {
+    throw new Error('blocked');
+  };
+  for (const store of [createSeatStore(blocked), createRoomStore(blocked)]) {
+    assert.equal(store.read('K7QM'), null);
+    assert.doesNotThrow(() => store.clear('K7QM'));
+  }
+});
+
+test('the browser code needs no secure context, writes no raw HTML and imports no server code', () => {
+  for (const { file, text } of sources) {
+    assert.doesNotMatch(text, /\bcrypto\b|navigator\.clipboard/, `${file} needs HTTPS`);
+    assert.doesNotMatch(text, /dangerouslySetInnerHTML|innerHTML/, `${file} writes raw HTML`);
+    assert.doesNotMatch(text, /from ['"][^'"]*(?:\/server\/|schemas|zod)/, `${file} imports server code`);
+  }
+});

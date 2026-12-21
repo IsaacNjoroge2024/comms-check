@@ -8,6 +8,7 @@ import {
   CounterButton,
   Modal,
   OutcomeChip,
+  RoomCodeForm,
   SeatChip,
   Shields,
   StatusPanel,
@@ -264,17 +265,7 @@ export const PHONE: Record<PhoneState, { title: string; render: () => ReactNode 
     title: 'Error: room not found',
     render: () => (
       <Panel>
-        <StatusPanel
-          variant="error"
-          title="Room not found"
-          action={
-            <form className="gx-field" onSubmit={(event) => event.preventDefault()}>
-              <label htmlFor="gx-code">Room code</label>
-              <input id="gx-code" maxLength={4} autoComplete="off" autoCapitalize="characters" placeholder="K7QM" />
-              <Button type="submit">Join</Button>
-            </form>
-          }
-        >
+        <StatusPanel variant="error" title="Room not found" action={<RoomCodeForm />}>
           Scan the code on the screen again, or type it here.
         </StatusPanel>
       </Panel>
@@ -314,7 +305,7 @@ export const PHONE: Record<PhoneState, { title: string; render: () => ReactNode 
     title: 'Released: next team is up',
     render: () => (
       <Panel>
-        <StatusPanel title="The next team is up" icon={OfflineIcon}>
+        <StatusPanel title="The next team is up" icon={OfflineIcon} action={<RoomCodeForm />}>
           Scan the code on the screen to play again.
         </StatusPanel>
       </Panel>
@@ -324,7 +315,7 @@ export const PHONE: Record<PhoneState, { title: string; render: () => ReactNode 
     title: 'Replaced: opened elsewhere',
     render: () => (
       <Panel>
-        <StatusPanel variant="warning" title="Opened somewhere else">
+        <StatusPanel variant="warning" title="Opened somewhere else" action={<Button size="lg">Play here</Button>}>
           This phone was opened in another tab, so this one stopped.
         </StatusPanel>
       </Panel>

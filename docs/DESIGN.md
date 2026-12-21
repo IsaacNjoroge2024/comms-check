@@ -15,9 +15,9 @@ The visual design for Comms Check: tokens, fonts, icons, components, motion and 
 
 ## 2. Surfaces and breakpoints
 
-There are no width breakpoints. The game has two surfaces and everything is in `rem`, so each surface scales by changing the root size. T08 sets `document.documentElement.dataset.surface` to `phone`, `screen` or `staff`; `base.css` has one rule per value.
+There are no width breakpoints. The game has two surfaces and everything is in `rem`, so each surface scales by changing the root size. `src/client/main.tsx` sets `document.documentElement.dataset.surface` to `phone`, `screen` or `staff`; `base.css` has one rule per value.
 
-| Surface | Route (T08) | Root font size | Behaviour |
+| Surface | Route | Root font size | Behaviour |
 |---|---|---|---|
 | Phone | `/play` | 16px (browser default; user zoom and large text are respected) | Mobile first. One column up to `28rem` (`.cc-phone`), centred above that. Portrait only |
 | Screen | `/` | `min(100vw / 120, 100vh / 67.5)` | A 16:9 stage of `120rem x 67.5rem` (`.cc-stage`): 1920x1080 gives 16px, 1280x720 gives 10.67px, 3840x2160 gives 32px. Letterboxed on other ratios |
@@ -149,6 +149,7 @@ All are presentational: props in, markup out, no timers, no storage, no sockets.
 | `Modal` | `open`, `title`, `actions`, `onClose`, `dismissible` | native `<dialog>`; `dismissible={false}` blocks Esc and hides Close |
 | `StatusPanel` (helper) | `variant`, `icon`, `title`, `action`, `busy` | info, warning, error, busy (spinner) |
 | `SeatChip` (helper) | `name`, `online`, `you`, `size` | online, offline (dashed, hollow dot, the word), long names end in an ellipsis |
+| `RoomCodeForm` | none | a plain form that opens `/play?room=CODE`; the browser checks the four characters |
 | `OutcomeChip` (helper) | `outcome`, `size` | SOLVED, EXPIRED, FAILED, TIME UP, ABANDONED: icon and word each |
 
 The three helpers and `OutcomeChip` go beyond the ticket's list of eight. The mockups for errors, paused, waiting, lobby and debrief cannot be drawn from the eight without repeating markup, and T08, T09, T10 and T14 reuse them.
@@ -168,7 +169,6 @@ Notes for the next tickets:
 - `Toast` has an enter animation only. An exit animation needs the caller to delay unmounting; T08/T09 own toast lifetime.
 - The lockout bar is value-driven (T09 sets its width from `lockMsLeft` each tick), so it behaves the same with reduced motion.
 - The low-clock threshold is `LOW_MS` (10 s) in `Clock.tsx`. The shield maximum is a prop (default 3, the `GAME_SPEC.md` value) because the browser must not import `CONFIG` from the engine.
-- The room-code input in the "room not found" mockup is styled in `gallery.css` only. T08 turns it into a real field.
 
 ## 7. Motion
 
@@ -227,7 +227,7 @@ Top bar (clock, wave, shields), clue area, a lock bar when locked out, counters 
 | `error-room` | Room not found, with a code field |
 | `error-refused` | Room full (also used for match in progress, wait for the next team, already joined) |
 | `error-refresh` | Blocking modal, no dismiss, for a protocol mismatch |
-| `released`, `replaced` | Full-surface panels for the two server events |
+| `released`, `replaced` | Full-surface panels for the two server events: `released` has the code field, `replaced` has Play here |
 | `crash` | Error-boundary panel with Reload |
 
 ### Screen (1920x1080)
@@ -261,7 +261,7 @@ Misses are words ("wrong zone", "wrong counter", "both wrong", "hit the decoy").
 
 ## 9. Errors
 
-T07 fixes the pattern per case; T08 writes the wording. `PROTOCOL_MISMATCH` is not in `REASONS`; it arrives as a connect error.
+This table fixes the pattern per case; the wording is in `src/client/room/messages.ts`. `PROTOCOL_MISMATCH` is not in `REASONS`; it arrives as a connect error.
 
 | Pattern | Reason codes |
 |---|---|
@@ -270,7 +270,7 @@ T07 fixes the pattern per case; T08 writes the wording. `PROTOCOL_MISMATCH` is n
 | Inline field error (staff) | `BAD_PIN` |
 | Screen only, no UI | `ALREADY_CREATED` |
 | Retry panel | `SERVER_ERROR` |
-| Blocking modal, no dismiss | `PROTOCOL_MISMATCH` |
+| Blocking modal, no dismiss (on the screen, a full panel, because modal text is phone-sized) | `PROTOCOL_MISMATCH` |
 | Full-surface panels | `released`, `replaced` |
 
 ## 10. Originality and policy check
@@ -315,5 +315,5 @@ Acceptance items that need a person. Nothing below is filled in yet. Fill a row 
 - The full colour-blind pass (T20). Only the simulation in section 3 was done.
 - `<dialog>` needs iOS 15.4 or newer; not tried on a real phone.
 - Sound (T19) and the Pixi map (T18).
-- Real QR code (T10), router, socket, countdown and storage (T08).
+- Real QR code (T10).
 - Browser tests: the repository has no browser suite yet (T10 adds one). Overflow at 360x640 and the real `reduce` behaviour were checked by hand with Playwright against the gallery; see the BUILD_LOG entry.
