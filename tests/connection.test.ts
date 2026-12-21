@@ -225,23 +225,44 @@ test('Next team releases the phone: the token goes and it does not come back by 
     assert.equal(server.rooms.get(screen.code)?.seats.length, 0);
   }));
 
-test('a phone that was offline for Next team is released when it returns', () =>
-  withServer(async ({ server, openScreen, seat }) => {
+test('a phone that missed Next team takes no seat, even after a reload, until the player asks', () =>
+  withServer(async ({ server, openScreen, seat, phone }) => {
     const screen = await openScreen();
-    await seat(screen.code);
     const kept = memory();
     const store = createSeatStore(() => kept);
-    const phone = await seat(screen.code, store);
-    assert.equal((await screen.room.startMatch()).ok, true);
-    await until(phone.room, ({ view }) => view.step === 'seated' && view.state.match !== null, 'the match');
+    const away = await seat(screen.code, store);
     const live = server.rooms.get(screen.code);
     assert.ok(live);
-    live.match = null;
     live.seats = [];
-    phone.socket.io.engine.close();
-    await until(phone.room, (s) => s.view.step === 'released', 'released');
-    assert.equal(kept.data.size, 0);
-    assert.equal(phone.socket.active, false);
+    away.socket.io.engine.close();
+    const gone = { step: 'refused', reason: 'SEAT_GONE' };
+    assert.deepEqual((await until(away.room, (s) => s.view.step === 'refused', 'a refusal')).view, gone);
+    away.stop();
+
+    const reloaded = phone(screen.code, store);
+    assert.deepEqual((await until(reloaded.room, (s) => s.view.step === 'refused', 'a refusal')).view, gone);
+    assert.equal(live.seats.length, 0, 'no seat was made for the old phone');
+
+    reloaded.room.retry();
+    await until(reloaded.room, (s) => s.view.step === 'seated' && s.link === 'online', 'a new seat');
+    assert.equal(live.seats.length, 1);
+    assert.deepEqual([...kept.data.values()], [live.seats[0]?.token]);
+  }));
+
+test('asking for a new seat keeps a seat that another tab has already taken', () =>
+  withServer(async ({ server, openScreen, seat, phone }) => {
+    const { code } = await openScreen();
+    const kept = memory();
+    const store = createSeatStore(() => kept);
+    store.write(code, 'old-token');
+    const stale = phone(code, store);
+    await until(stale.room, (s) => s.view.step === 'refused', 'a refusal');
+    store.clear(code);
+    const other = await seat(code, store);
+    stale.room.retry();
+    await until(stale.room, (s) => s.view.step === 'seated', 'the shared seat');
+    await until(other.room, (s) => s.view.step === 'replaced', 'the other tab replaced');
+    assert.equal(server.rooms.get(code)?.seats.length, 1);
   }));
 
 test('a second tab replaces the first, which stays away until it is asked back', () =>

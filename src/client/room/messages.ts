@@ -33,6 +33,11 @@ export function explain(reason: Reason | 'OFFLINE'): Message {
       return { title: 'Match in progress', line: 'Wait for this match to end, then try again.' };
     case 'WAIT_FOR_NEXT_TEAM':
       return { title: 'Almost your turn', line: 'Wait until the screen shows the lobby, then try again.' };
+    case 'SEAT_GONE':
+      return {
+        title: 'Your seat is gone',
+        line: 'The next team is up, or you were away too long. Try again for a new seat.',
+      };
     case 'ROOM_FULL':
       return { title: 'This room is full', line: 'All seats are taken. Ask staff which room is next.' };
     case 'NO_MATCH':

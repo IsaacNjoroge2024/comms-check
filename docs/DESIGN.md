@@ -266,7 +266,7 @@ This table fixes the pattern per case; the wording is in `src/client/room/messag
 | Pattern | Reason codes |
 |---|---|
 | Toast (soft; play continues) | `SLOW_DOWN`, `STALE_WAVE`, `LOCKED`, `NOT_YOUR_COUNTER`, `NO_MATCH`, `OVER`, `ALREADY_RUNNING`, `NEED_TWO_PLAYERS`, `TRY_LATER`, `BAD_MESSAGE` |
-| Blocking panel on the join screen | `NOT_FOUND`, `ALREADY_JOINED`, `MATCH_IN_PROGRESS`, `WAIT_FOR_NEXT_TEAM`, `ROOM_FULL`, `SERVER_FULL` |
+| Blocking panel on the join screen | `NOT_FOUND`, `ALREADY_JOINED`, `MATCH_IN_PROGRESS`, `WAIT_FOR_NEXT_TEAM`, `SEAT_GONE`, `ROOM_FULL`, `SERVER_FULL` |
 | Inline field error (staff) | `BAD_PIN` |
 | Screen only, no UI | `ALREADY_CREATED` |
 | Retry panel | `SERVER_ERROR` |

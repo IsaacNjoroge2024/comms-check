@@ -41,6 +41,25 @@ test('a room code in lower case works on every handler', async () => {
   }
 });
 
+test('a token the room no longer knows gets SEAT_GONE and no seat, and the same phone can then ask for one', async () => {
+  const server = await startServer({ port: 0, staffPin });
+  const sockets: Socket[] = [];
+  try {
+    const screen = await open(server.port);
+    const phone = await open(server.port);
+    sockets.push(screen, phone);
+    const { code } = await screen.emitWithAck('room:create', {});
+    const refused = await phone.emitWithAck('room:join', { code, token: 'from-the-last-team' });
+    assert.deepEqual(refused, { ok: false, reason: 'SEAT_GONE' });
+    assert.equal(server.rooms.get(code)?.seats.length, 0);
+    assert.equal((await phone.emitWithAck('room:join', { code })).ok, true);
+    assert.equal(server.rooms.get(code)?.seats.length, 1);
+  } finally {
+    for (const socket of sockets) socket.disconnect();
+    await server.close();
+  }
+});
+
 test('every event answers a malformed message with BAD_MESSAGE', async () => {
   const server = await startServer({ port: 0, staffPin });
   const socket = await open(server.port);

@@ -18,13 +18,9 @@ export function createPlayerRoom(socket: GameSocket, code: string, seats: SeatSt
   };
 
   async function join(): Promise<void> {
-    const { view } = link.getSnapshot();
-    const played = view.step === 'seated' && view.state.match !== null;
     const reply = await link.ask('room:join', token ? { code, token } : { code });
     if (!reply) return link.renew();
     if (reply.ok) {
-      // A new seat after a match means Next team was pressed while this phone was offline.
-      if (played && reply.token !== token) return release();
       token = reply.token;
       seats.write(code, token);
       return link.set({ link: 'online' });
@@ -40,22 +36,23 @@ export function createPlayerRoom(socket: GameSocket, code: string, seats: SeatSt
     link.set({ view: { step } });
   };
 
-  const release = () => {
-    forget();
-    leave('released');
-  };
-
   return {
     subscribe: link.subscribe,
     getSnapshot: link.getSnapshot,
     start() {
       socket.on('player', (state) => link.set({ view: { step: 'seated', state, receivedAt: performance.now() } }));
-      socket.on('released', release);
+      socket.on('released', () => {
+        forget();
+        leave('released');
+      });
       socket.on('replaced', () => leave('replaced'));
       return link.open();
     },
     retry() {
-      token = seats.read(code) ?? token;
+      const { view } = link.getSnapshot();
+      const saved = seats.read(code) ?? token;
+      if (view.step === 'refused' && view.reason === 'SEAT_GONE' && saved === token) forget();
+      else token = saved;
       link.retry();
     },
     async deploy(action: EventData<'match:deploy'>): Promise<SendResult<'match:deploy'>> {

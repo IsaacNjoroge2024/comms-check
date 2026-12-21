@@ -16,6 +16,7 @@ export const REASONS = [
   'ALREADY_JOINED',
   'MATCH_IN_PROGRESS',
   'WAIT_FOR_NEXT_TEAM',
+  'SEAT_GONE',
   'ROOM_FULL',
   'NO_MATCH',
   'OVER',
