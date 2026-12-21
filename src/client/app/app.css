@@ -6,13 +6,9 @@
   display: grid;
   gap: var(--space-5);
   width: 100%;
-  max-width: 24rem;
+  max-width: 60rem;
   margin: auto;
   padding: var(--space-5);
-}
-
-html[data-surface="screen"] .cc-clocks {
-  max-width: 60rem;
 }
 
 .cc-dim {

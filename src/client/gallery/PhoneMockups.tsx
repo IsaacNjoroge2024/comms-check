@@ -1,22 +1,21 @@
 import type { ReactNode } from 'react';
-import { COUNTERS, ZONES, type Counter } from '../../shared/game.ts';
+import { COUNTERS } from '../../shared/game.ts';
 import type { PlayerMatch } from '../../shared/protocol.ts';
+import { Lobby } from '../app/Lobby.tsx';
+import { Clues, Controls, PlayScreen } from '../app/PlayScreen.tsx';
 import {
   Button,
   Clock,
-  ClueCard,
-  CounterButton,
   Modal,
   OutcomeChip,
   RoomCodeForm,
-  SeatChip,
   Shields,
   StatusPanel,
   Toast,
   ToastRegion,
-  ZoneTile,
 } from '../components/index.ts';
-import { LockIcon, OfflineIcon, PauseIcon } from '../icons/index.ts';
+import { OfflineIcon, PauseIcon } from '../icons/index.ts';
+import { FRESH_TURN, type Turn } from '../room/turn.ts';
 import { AnswerLine } from './AnswerLine.tsx';
 import { debrief, longestFragments, MISS_WORDS, name, overMatch, playerMatch, seats, seconds } from './fixtures.ts';
 
@@ -24,110 +23,34 @@ function Phone({ children }: { children: ReactNode }) {
   return <div className="cc-phone gx-phone">{children}</div>;
 }
 
-function TopBar({ match, practice = false }: { match: PlayerMatch; practice?: boolean }) {
-  return (
-    <header className="gx-topbar">
-      <Clock label="MATCH" msLeft={match.matchMsLeft} untimed={practice} />
-      {practice ? (
-        <span className="gx-tag">PRACTICE</span>
-      ) : (
-        <p className="gx-wave">
-          <span>WAVE</span>
-          <strong>{match.waveId}</strong>
-        </p>
-      )}
-      <Shields value={match.shields} muted={practice} />
-    </header>
-  );
-}
-
-function Clues({ match, hints = false }: { match: PlayerMatch; hints?: boolean }) {
-  if (match.rejoining) return <ClueCard state="waiting" />;
-  if (match.jammed) return <ClueCard state="jammed" />;
-  if (match.fragments.length === 0) return <ClueCard state="none" />;
-  return match.fragments.map((fragment) => (
-    <ClueCard
-      key={fragment.kind}
-      fragment={fragment}
-      hint={hints ? 'Say it out loud. Do not show your phone.' : undefined}
-    />
-  ));
-}
-
-function Controls({
-  kit,
-  selected = null,
-  locked = false,
-}: {
-  kit: Counter[];
-  selected?: Counter | null;
-  locked?: boolean;
-}) {
-  return (
-    <>
-      <div className="gx-counters">
-        {kit.map((counter) => (
-          <CounterButton
-            key={counter}
-            counter={counter}
-            selected={selected === counter}
-            disabled={locked}
-            locked={locked}
-          />
-        ))}
-      </div>
-      <div className="gx-zones">
-        {ZONES.map((zone) => (
-          <ZoneTile
-            key={zone}
-            variant="play"
-            zone={zone}
-            armed={selected !== null && !locked}
-            disabled={locked}
-            locked={locked}
-          />
-        ))}
-      </div>
-    </>
-  );
-}
-
-function Play({
-  match,
-  selected,
-  locked,
-  practice,
-  dim,
-}: {
-  match: PlayerMatch;
-  selected?: Counter | null;
-  locked?: boolean;
-  practice?: boolean;
-  dim?: boolean;
-}) {
+function Play({ match, turn, dim }: { match: PlayerMatch; turn?: Partial<Turn>; dim?: boolean }) {
   return (
     <Phone>
       <div className={dim ? 'gx-play gx-dim' : 'gx-play'} inert={dim}>
-        <TopBar match={match} practice={practice} />
-        <div className="gx-clues">
-          <Clues match={match} hints={practice} />
-        </div>
-        {locked ? (
-          <div className="gx-lock" role="status">
-            <LockIcon />
-            <span>LOCKED</span>
-            <span className="gx-lock__bar" aria-hidden="true">
-              <span className="gx-lock__fill" style={{ transform: `scaleX(${match.lockMsLeft / 2000})` }} />
-            </span>
-            <span>{seconds(match.lockMsLeft)}</span>
+        <PlayScreen match={match} turn={{ ...FRESH_TURN, ...turn }} now={0} />
+      </div>
+    </Phone>
+  );
+}
+
+function Practice() {
+  return (
+    <Phone>
+      <div className="gx-play">
+        <div className="cc-play">
+          <header className="cc-topbar">
+            <Clock label="MATCH" msLeft={null} untimed />
+            <span className="gx-tag">PRACTICE</span>
+            <Shields value={3} muted />
+          </header>
+          <div className="cc-clues">
+            <Clues match={playerMatch} hint="Say it out loud. Do not show your phone." />
           </div>
-        ) : null}
-        {practice ? (
           <Button variant="ghost" className="gx-skip">
             Skip practice
           </Button>
-        ) : null}
-        {match.rejoining ? null : <Controls kit={match.kit} selected={selected} locked={locked} />}
+          <Controls kit={playerMatch.kit} turn={{ ...FRESH_TURN, picked: 'WALL' }} now={0} />
+        </div>
       </div>
     </Phone>
   );
@@ -176,12 +99,19 @@ function Debrief() {
 
 const solo: PlayerMatch = { ...playerMatch, kit: [...COUNTERS], fragments: longestFragments };
 
+const MISSED: Partial<Turn> = {
+  result: { zone: 'TOWER', hit: false, until: 1 },
+  notice: { label: 'SHIELD', word: 'LOST', until: 1 },
+};
+
 export const PHONE_STATES = [
   'lobby',
   'practice',
   'running',
   'running-longest',
   'locked-out',
+  'solved',
+  'stale-tap',
   'jammed',
   'no-clue',
   'waiting',
@@ -202,36 +132,53 @@ export const PHONE: Record<PhoneState, { title: string; render: () => ReactNode 
   lobby: {
     title: 'Lobby',
     render: () => (
-      <Panel>
-        <p className="gx-eyebrow">YOUR CALLSIGN</p>
-        <h1 className="gx-callsign">Falcon</h1>
-        <ul className="gx-seats">
-          {seats.map((seat) => (
-            <li key={seat.id}>
-              <SeatChip name={seat.name} online={seat.online} you={seat.id === 'p1'} />
-            </li>
-          ))}
-        </ul>
-        <StatusPanel busy title="Waiting for the screen">
-          The match starts when the host presses Start.
-        </StatusPanel>
-      </Panel>
+      <Phone>
+        <div className="gx-play">
+          <Lobby lobby={seats} seat={{ id: 'p1', name: 'Falcon' }} />
+        </div>
+      </Phone>
     ),
   },
   practice: {
     title: 'Practice',
-    render: () => <Play match={{ ...playerMatch, shields: 3 }} selected="WALL" practice />,
+    render: () => <Practice />,
   },
-  running: { title: 'Running', render: () => <Play match={playerMatch} selected="NET" /> },
+  running: { title: 'Running', render: () => <Play match={playerMatch} turn={{ picked: 'NET' }} /> },
   'running-longest': {
     title: 'Running, longest clue set (4 counters, 9 lines; open at 360x640)',
-    render: () => <Play match={solo} />,
+    render: () => <Play match={solo} turn={{ picked: 'DRONE' }} />,
   },
   'locked-out': {
     title: 'Locked out',
-    render: () => <Play match={{ ...playerMatch, shields: 2, lockMsLeft: 1400 }} locked />,
+    render: () => <Play match={{ ...playerMatch, shields: 2, lockMsLeft: 1400 }} turn={MISSED} />,
   },
-  jammed: { title: 'Jammed', render: () => <Play match={{ ...playerMatch, jammed: true }} selected="WALL" /> },
+  solved: {
+    title: 'Wave solved, new clues',
+    render: () => (
+      <Play
+        match={playerMatch}
+        turn={{
+          result: { zone: 'BRIDGE', hit: true, until: 1 },
+          notice: { label: 'WAVE 3', word: 'SOLVED', until: 1 },
+        }}
+      />
+    ),
+  },
+  'stale-tap': {
+    title: 'Stale tap: a teammate was faster',
+    render: () => (
+      <>
+        <Play match={playerMatch} />
+        <ToastRegion>
+          <Toast kind="warning" title="Too late" />
+        </ToastRegion>
+      </>
+    ),
+  },
+  jammed: {
+    title: 'Jammed',
+    render: () => <Play match={{ ...playerMatch, jammed: true }} turn={{ picked: 'WALL' }} />,
+  },
   'no-clue': { title: 'No clue this wave', render: () => <Play match={{ ...playerMatch, fragments: [] }} /> },
   waiting: {
     title: 'Waiting to rejoin',

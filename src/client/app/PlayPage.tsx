@@ -1,11 +1,16 @@
 import { useEffect } from 'react';
+import type { PlayerMatch, Reason } from '../../shared/protocol.ts';
 import { Button, Modal, RoomCodeForm, StatusPanel, Toast, ToastRegion } from '../components/index.ts';
 import { OfflineIcon } from '../icons/index.ts';
 import { explain } from '../room/messages.ts';
 import type { PlayerView } from '../room/player.ts';
-import { usePlayerRoom } from '../room/useRoom.ts';
-import { MatchClocks } from './MatchClocks.tsx';
+import { useMatchClocks, usePlayerRoom } from '../room/useRoom.ts';
+import { Lobby } from './Lobby.tsx';
+import { PlayScreen } from './PlayScreen.tsx';
 import { roomCodeOf } from './route.ts';
+import { keepAwake } from './wakeLock.ts';
+
+const REFUSAL_MS = 3_000;
 
 export function PlayPage() {
   const code = roomCodeOf(location.search);
@@ -93,13 +98,15 @@ function PlayRoom({ code }: { code: string }) {
       return (
         <>
           <div className="cc-dim" inert={lost}>
-            <Seated view={view} />
+            <Seated {...view} room={room} />
           </div>
           <ToastRegion>
             {lost ? (
               <Toast kind="warning" title="Reconnecting...">
                 Keep this page open. You will be put back in.
               </Toast>
+            ) : view.turn.refusal ? (
+              <Refusal reason={view.turn.refusal} onDone={room.dismiss} />
             ) : null}
           </ToastRegion>
         </>
@@ -107,12 +114,31 @@ function PlayRoom({ code }: { code: string }) {
   }
 }
 
-function Seated({ view: { state, receivedAt } }: { view: Extract<PlayerView, { step: 'seated' }> }) {
-  if (state.match?.phase === 'RUNNING') return <MatchClocks match={state.match} receivedAt={receivedAt} />;
-  if (state.match) return <StatusPanel title="Match over">Look at the screen for your score.</StatusPanel>;
+type SeatedProps = Omit<Extract<PlayerView, { step: 'seated' }>, 'step'> & {
+  room: ReturnType<typeof usePlayerRoom>['room'];
+};
+
+function Seated({ state: { match, lobby, seat }, ...rest }: SeatedProps) {
+  useEffect(() => keepAwake(document, navigator.wakeLock), []);
+  if (!match) return <Lobby lobby={lobby} seat={seat} />;
+  if (match.phase === 'OVER') return <StatusPanel title="Match over">Look at the screen for your score.</StatusPanel>;
+  return <Match match={match} {...rest} />;
+}
+
+function Match({ match, receivedAt, turn, room }: Omit<SeatedProps, 'state'> & { match: PlayerMatch }) {
+  const { now, ...clocks } = useMatchClocks(match, receivedAt);
+  return <PlayScreen match={{ ...match, ...clocks }} now={now} turn={turn} onPick={room.pick} onFire={room.fire} />;
+}
+
+function Refusal({ reason, onDone }: { reason: Reason | 'OFFLINE'; onDone: () => void }) {
+  useEffect(() => {
+    const timer = setTimeout(onDone, REFUSAL_MS);
+    return () => clearTimeout(timer);
+  }, [onDone]);
+  const { title, line } = explain(reason);
   return (
-    <StatusPanel busy title={`You are ${state.seat.name}`}>
-      The match starts when the host presses Start.
-    </StatusPanel>
+    <Toast kind="warning" title={title}>
+      {reason === 'STALE_WAVE' || reason === 'LOCKED' ? null : line}
+    </Toast>
   );
 }

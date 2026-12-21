@@ -33,7 +33,7 @@
 
 .cc-zone--play {
   min-height: 4rem;
-  padding: var(--space-2);
+  padding: var(--space-1) var(--space-2);
   font-size: var(--text-phone-clue);
 }
 
@@ -95,6 +95,8 @@
 
 @media (max-height: 40rem) {
   .cc-zone--play {
+    gap: 0;
     min-height: var(--target-play);
+    padding-block: 0;
   }
 }

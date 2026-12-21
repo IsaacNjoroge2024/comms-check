@@ -70,7 +70,7 @@ export function ScreenPage() {
 }
 
 function OpenRoom({ view: { code, state, receivedAt } }: { view: Extract<ScreenView, { step: 'open' }> }) {
-  if (state.match?.phase === 'RUNNING') return <MatchClocks big match={state.match} receivedAt={receivedAt} />;
+  if (state.match?.phase === 'RUNNING') return <MatchClocks match={state.match} receivedAt={receivedAt} />;
   if (state.match)
     return <StatusPanel title="Match over">Score {state.match.score.toLocaleString('en-US')}</StatusPanel>;
   const players = state.lobby.length;

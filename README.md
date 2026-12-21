@@ -1,6 +1,6 @@
 # comms-check
 
-Comms Check: Talk or Lose. A mini game for a shared screen and phones, in development. The game engine and room server work, and phones and the screen connect and recover; the game screens are not built yet. Rules: [docs/GAME_SPEC.md](docs/GAME_SPEC.md).
+Comms Check: Talk or Lose. A mini game for a shared screen and phones, in development. The game engine and room server work, phones and the screen connect and recover, and the phone play screen is built; the crowd screen is still a placeholder. Rules: [docs/GAME_SPEC.md](docs/GAME_SPEC.md).
 
 ## Develop
 

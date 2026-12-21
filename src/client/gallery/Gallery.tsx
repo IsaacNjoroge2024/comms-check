@@ -250,7 +250,7 @@ function Components() {
         </div>
       </Specimen>
       <Specimen title="CounterButton: idle, selected (tap to change), disabled, locked, locked while selected">
-        <div className="gx-counters gx-narrow">
+        <div className="cc-counters gx-narrow">
           {COUNTERS.map((counter) => (
             <CounterButton
               key={counter}
@@ -260,16 +260,17 @@ function Components() {
             />
           ))}
         </div>
-        <div className="gx-counters gx-narrow">
+        <div className="cc-counters gx-narrow">
           <CounterButton counter="WALL" disabled />
           <CounterButton counter="NET" locked />
           <CounterButton counter="FLARE" selected locked />
         </div>
       </Specimen>
-      <Specimen title="ZoneTile play: idle, armed, hit, miss, locked">
-        <div className="gx-zones gx-narrow">
+      <Specimen title="ZoneTile play: idle, armed, sending, hit, miss, locked">
+        <div className="cc-zones gx-narrow">
           <ZoneTile variant="play" zone="BRIDGE" />
           <ZoneTile variant="play" zone="TOWER" armed />
+          <ZoneTile variant="play" zone="CAVE" feedback="sending" />
           <ZoneTile variant="play" zone="MARKET" feedback="hit" />
           <ZoneTile variant="play" zone="CAVE" feedback="miss" />
           <ZoneTile variant="play" zone="BRIDGE" disabled locked />
