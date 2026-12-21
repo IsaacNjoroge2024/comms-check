@@ -1,0 +1,31 @@
+.cc-room-form {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  text-align: left;
+}
+
+.cc-room-form__label {
+  color: var(--color-text-muted);
+  font-size: var(--text-phone-body);
+}
+
+.cc-room-form__input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--target-play);
+  padding: 0 var(--space-4);
+  background: var(--color-surface);
+  border: var(--border-w) solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.cc-room-form__input::placeholder {
+  color: var(--color-text-subtle);
+  opacity: 1;
+}

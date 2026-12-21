@@ -22,7 +22,7 @@ export function roomHandlers({ socket, session, ctx: { io, rooms, now, publish }
     return { ok: true };
   });
 
-  // First join creates a seat. Joining again with the token takes the same seat back.
+  // A join without a token creates a seat. A join with one takes that seat back and never creates another.
   on('room:join', Join, ({ code, token }) => {
     const room = rooms.get(code);
     if (!room) return { ok: false, reason: 'NOT_FOUND' };
@@ -31,6 +31,7 @@ export function roomHandlers({ socket, session, ctx: { io, rooms, now, publish }
     if (!seat) {
       if (room.match?.phase === 'RUNNING') return { ok: false, reason: 'MATCH_IN_PROGRESS' };
       if (room.match) return { ok: false, reason: 'WAIT_FOR_NEXT_TEAM' };
+      if (token) return { ok: false, reason: 'SEAT_GONE' };
       if (room.seats.length >= 5) return { ok: false, reason: 'ROOM_FULL' };
       seat = createSeat(room);
     } else if (seat.socketId) {

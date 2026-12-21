@@ -1,0 +1,44 @@
+.cc-fill {
+  display: grid;
+}
+
+.cc-clocks {
+  display: grid;
+  gap: var(--space-5);
+  width: 100%;
+  max-width: 24rem;
+  margin: auto;
+  padding: var(--space-5);
+}
+
+html[data-surface="screen"] .cc-clocks {
+  max-width: 60rem;
+}
+
+.cc-dim {
+  display: grid;
+  flex: 1;
+}
+
+.cc-dim[inert] {
+  opacity: 0.45;
+}
+
+.cc-link-lost {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  gap: var(--space-5);
+  align-items: center;
+  height: 7rem;
+  padding: 0 var(--space-7);
+  background: var(--color-band);
+  font-family: var(--font-display);
+  font-size: var(--text-screen-secondary);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.cc-link-lost > .cc-icon {
+  font-size: 4rem;
+}

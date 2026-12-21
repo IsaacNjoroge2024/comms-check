@@ -1,0 +1,48 @@
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { io } from 'socket.io-client';
+import { PROTOCOL_VERSION, type PublicMatch } from '../../shared/protocol.ts';
+import { clocksAt } from './clock.ts';
+import type { GameSocket, Snapshot } from './link.ts';
+import { createPlayerRoom } from './player.ts';
+import { createScreenRoom } from './screen.ts';
+import { createRoomStore, createSeatStore } from './storage.ts';
+
+const TICK_MS = 100;
+const seats = createSeatStore(() => localStorage);
+const screenRoom = createRoomStore(() => sessionStorage);
+
+const createSocket = (): GameSocket =>
+  io({
+    autoConnect: false,
+    auth: { version: PROTOCOL_VERSION },
+    ackTimeout: 5_000,
+    reconnectionDelay: 500,
+    reconnectionDelayMax: 3_000,
+  });
+
+interface Room<View> {
+  start: () => () => void;
+  subscribe: (listener: () => void) => () => void;
+  getSnapshot: () => Snapshot<View>;
+}
+
+function useRoom<View, R extends Room<View>>(create: () => R & Room<View>) {
+  const [room] = useState(create);
+  useEffect(() => room.start(), [room]);
+  return { room, ...useSyncExternalStore(room.subscribe, room.getSnapshot) };
+}
+
+export const usePlayerRoom = (code: string) => useRoom(() => createPlayerRoom(createSocket(), code, seats));
+
+export const useScreenRoom = () => useRoom(() => createScreenRoom(createSocket(), screenRoom));
+
+export function useMatchClocks(match: PublicMatch, receivedAt: number) {
+  const [now, setNow] = useState(receivedAt);
+  const running = match.phase === 'RUNNING';
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(() => setNow(performance.now()), TICK_MS);
+    return () => clearInterval(timer);
+  }, [running]);
+  return clocksAt(match, receivedAt, running ? now : receivedAt);
+}

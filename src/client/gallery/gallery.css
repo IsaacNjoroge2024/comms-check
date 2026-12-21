@@ -369,33 +369,6 @@
   justify-content: center;
 }
 
-.gx-field {
-  display: grid;
-  gap: var(--space-2);
-  width: 100%;
-  text-align: left;
-}
-
-.gx-field label {
-  color: var(--color-text-muted);
-  font-size: var(--text-phone-body);
-}
-
-.gx-field input {
-  width: 100%;
-  min-width: 0;
-  min-height: var(--target-play);
-  padding: 0 var(--space-4);
-  background: var(--color-surface);
-  border: var(--border-w) solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  color: var(--color-text);
-  font-family: var(--font-display);
-  font-size: 1.75rem;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-}
-
 .gx-debrief {
   display: grid;
   flex: 1;

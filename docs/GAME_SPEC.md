@@ -54,6 +54,7 @@ Score, shields, clock and wave results. **Never the live answer**: `answer` appe
 ## Recovery
 
 - A phone opened in a second tab takes the seat; the first tab receives `replaced` and is disconnected.
+- A phone whose seat is gone (it was offline for Next team, or away from the lobby for 30 s) gets `SEAT_GONE` and no seat. It joins again without its token only when the player asks.
 - A screen whose room is gone (server restart, removed room) gets `NOT_FOUND` from `room:watch`, `match:start` or `room:next`, and should call `room:create`. A wrong token gets the same reply, but then `room:create` on the same connection answers `ALREADY_CREATED` while its own room still exists.
 - A room that throws in the game loop is logged and removed, and its screens leave its channel; other rooms keep running.
 
