@@ -7,6 +7,7 @@ import { createScreenRoom } from '../src/client/room/screen.ts';
 import { createRoomStore, createSeatStore, type KeyValue } from '../src/client/room/storage.ts';
 import { createTransport, type GameSocket as GameSocketOnServer, listen } from '../src/server/http.ts';
 import { startServer } from '../src/server/server.ts';
+import { ZONES, type Zone } from '../src/shared/game.ts';
 import { PROTOCOL_VERSION } from '../src/shared/protocol.ts';
 
 const staffPin = 'test-pin-4821';
@@ -354,6 +355,107 @@ test('nothing is sent while offline, so a late tap cannot land in a later wave',
       ok: false,
       reason: 'NO_MATCH',
     });
+  }));
+
+type Harness = Awaited<ReturnType<typeof setup>>;
+
+async function startMatch({ server, openScreen, seat }: Harness) {
+  const screen = await openScreen();
+  const phones = [await seat(screen.code), await seat(screen.code)];
+  assert.equal((await screen.room.startMatch()).ok, true);
+  const playing = async (phone: (typeof phones)[number]) => {
+    const { view } = await until(phone.room, ({ view }) => view.step === 'seated' && !!view.state.match, 'the match');
+    assert.ok(view.step === 'seated' && view.state.match);
+    return { ...view, match: view.state.match };
+  };
+  const live = server.rooms.get(screen.code)?.match;
+  assert.ok(live);
+  const { answer } = live.wave;
+  const owner = phones.find((phone) => live.kits[phone.id]?.includes(answer.counter));
+  assert.ok(owner);
+  await Promise.all(phones.map(playing));
+  const turnOf = (phone: (typeof phones)[number]) => {
+    const { view } = phone.room.getSnapshot();
+    assert.ok(view.step === 'seated');
+    return view.turn;
+  };
+  const [first, second] = phones as [(typeof phones)[number], (typeof phones)[number]];
+  return { live, answer, owner, other: owner === first ? second : first, playing, turnOf };
+}
+
+const elsewhere = (zone: Zone) => ZONES.find((other) => other !== zone) ?? zone;
+
+test('a double tap sends one deploy, and a hit clears the turn for the next wave', () =>
+  withServer(async (harness) => {
+    const { live, answer, owner, other, turnOf } = await startMatch(harness);
+    let sent = 0;
+    owner.socket.onAnyOutgoing((event) => {
+      if (event === 'match:deploy') sent += 1;
+    });
+    await owner.room.fire(answer.zone);
+    assert.equal(sent, 0, 'a zone tap without a counter sends nothing');
+    owner.room.pick(answer.counter);
+    const taps = [owner.room.fire(answer.zone), owner.room.fire(answer.zone)];
+    assert.equal(turnOf(owner).sending, answer.zone);
+    owner.room.pick(answer.counter);
+    taps.push(owner.room.fire(answer.zone));
+    await Promise.all(taps);
+    assert.equal(sent, 1);
+    assert.equal(live.results.length, 1);
+    await until(owner.room, ({ view }) => view.step === 'seated' && view.state.match?.waveId === 2, 'wave 2');
+    assert.deepEqual(
+      { ...turnOf(owner), notice: turnOf(owner).notice?.word, result: turnOf(owner).result?.hit },
+      { picked: null, sending: null, refusal: null, notice: 'SOLVED', result: true },
+    );
+    await until(other.room, ({ view }) => view.step === 'seated' && view.turn.notice?.word === 'SOLVED', 'the news');
+  }));
+
+test('a miss locks every phone, says a shield is lost and drops every pick', () =>
+  withServer(async (harness) => {
+    const { answer, owner, other, live, playing, turnOf } = await startMatch(harness);
+    const spare = live.kits[other.id]?.[0];
+    assert.ok(spare);
+    other.room.pick(spare);
+    owner.room.pick(answer.counter);
+    await owner.room.fire(elsewhere(answer.zone));
+    assert.equal(turnOf(owner).result?.hit, false);
+    for (const phone of [owner, other]) {
+      await until(phone.room, ({ view }) => view.step === 'seated' && view.state.match?.shields === 2, 'a lost shield');
+      const { match, turn } = await playing(phone);
+      assert.ok(match.lockMsLeft > 0);
+      assert.equal(turn.picked, null);
+      assert.deepEqual([turn.notice?.label, turn.notice?.word], ['SHIELD', 'LOST']);
+    }
+  }));
+
+test('a tap that arrives after the wave has changed is refused in words, and the next pick clears them', () =>
+  withServer(async (harness) => {
+    const { live, answer, owner, turnOf } = await startMatch(harness);
+    owner.room.pick(answer.counter);
+    live.wave.id += 1;
+    await owner.room.fire(answer.zone);
+    assert.equal(turnOf(owner).refusal, 'STALE_WAVE');
+    assert.equal(live.shields, 3);
+    owner.room.pick(answer.counter);
+    assert.equal(turnOf(owner).refusal, null);
+    owner.room.pick(answer.counter);
+    assert.equal(turnOf(owner).picked, null, 'a second tap on the counter cancels it');
+  }));
+
+test('a tap while offline is refused, and coming back clears the refusal', () =>
+  withServer(async (harness) => {
+    const { answer, owner, turnOf } = await startMatch(harness);
+    owner.room.pick(answer.counter);
+    const lost = until(owner.room, (s) => s.link === 'lost', 'the lost state');
+    owner.socket.io.engine.close();
+    await lost;
+    await owner.room.fire(answer.zone);
+    assert.deepEqual([turnOf(owner).sending, turnOf(owner).refusal], [null, 'OFFLINE']);
+    await until(
+      owner.room,
+      ({ link, view }) => link === 'online' && view.step === 'seated' && view.turn.refusal === null,
+      'the connection to return and the refusal to clear',
+    );
   }));
 
 test('start, stop, start (React strict mode) leaves one seat, one room and one set of listeners', () =>

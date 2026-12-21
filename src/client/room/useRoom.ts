@@ -44,5 +44,5 @@ export function useMatchClocks(match: PublicMatch, receivedAt: number) {
     const timer = setInterval(() => setNow(performance.now()), TICK_MS);
     return () => clearInterval(timer);
   }, [running]);
-  return clocksAt(match, receivedAt, running ? now : receivedAt);
+  return { now, ...clocksAt(match, receivedAt, running ? now : receivedAt) };
 }

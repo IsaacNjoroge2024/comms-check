@@ -28,7 +28,7 @@ Media queries (literals, because custom properties cannot be used in them):
 | Query | Effect |
 |---|---|
 | `(max-height: 40rem)` | Compact phone density: `--target-play` drops from 3.5rem to 3.25rem (52px) and clue cards use smaller type, so the longest clue set fits 360x640 with no scrolling |
-| `(max-width: 19rem)` | Very narrow phone (200% browser zoom or large system text): the clue label stacks above its rows; the mockups put counters in two columns and zones in one |
+| `(max-width: 19rem)` | Very narrow phone (200% browser zoom or large system text): the clue label stacks above its rows; the play screen puts counters in two columns and zones in one |
 | `(prefers-reduced-motion: no-preference)` | Wraps every keyframe animation |
 | `(prefers-reduced-motion: reduce)` | Sets the three motion duration tokens to `0ms` |
 | `(hover: hover)` | Hover styles only, so nothing is hover-only |
@@ -142,7 +142,7 @@ All are presentational: props in, markup out, no timers, no storage, no sockets.
 | `SignalBadge` | `shape`, `size`, `fake` | the one place shape, word and colour meet; `fake` strikes the word |
 | `ClueCard` | `fragment`, or `state` jammed / none / waiting; `hint` | WHERE, WHAT, RULE, FILTER rows; jammed, no clue, waiting; practice hint line |
 | `CounterButton` | `counter`, `selected`, `disabled`, `locked`, `onSelect` | idle, selected (thicker border and check, `aria-pressed`), disabled (hatch), locked (hatch and lock icon) |
-| `ZoneTile` | `variant` play or map; play: `armed`, `disabled`, `locked`, `feedback` hit / miss; map: `closedAnswer` | play: idle, armed (dashed border and TAP), hit, miss, locked. Map: idle, closed-wave answer |
+| `ZoneTile` | `variant` play or map; play: `armed`, `disabled`, `locked`, `feedback` sending / hit / miss; map: `closedAnswer` | play: idle, armed (dashed border and TAP), sending, hit, miss, locked; all the same height, so nothing moves when a word appears. Map: idle, closed-wave answer |
 | `Clock` | `msLeft`, `label` MATCH / WAVE, `size`, `totalMs`, `untimed` | normal, low (10 s or less: icon, the word LOW, striped bar), zero `0:00`, unknown `-:--`, untimed. `role="timer"`, no `aria-live` |
 | `Shields` | `value`, `max` (3), `size`, `muted` | full, partial, none, muted (practice: NO PENALTY). Hidden text "2 of 3 shields". Values are clamped |
 | `Toast`, `ToastRegion` | `kind` info / success / warning / error, `title`, `onDismiss` | each kind has its own icon; error is `role="alert"`; the region shows the last 3 |
@@ -163,11 +163,10 @@ Notes for the next tickets:
 - A `loading` Button is not natively disabled (it keeps focus) but ignores clicks and blocks form submission, so a loading submit button cannot send twice.
 - Keep `ToastRegion` mounted all the time. It is the polite live region, and a toast inserted into it is announced; error toasts use `role="alert"`. A region that is mounted together with its first toast is announced unreliably.
 - `Modal` closes itself on Esc and Close, then calls `onClose`; the parent must set `open` to false there, or the prop and the dialog disagree.
-- `Shields` shakes a lost shield when it renders, so a phone that joins with one shield already lost shakes once. T09 decides whether that matters; the component cannot tell a new loss from a first render.
-
+- `Shields` shakes a lost shield when it renders, so a phone that joins with one shield already lost shakes once. T09 kept this: it is short, and the component cannot tell a new loss from a first render.
 - `Modal` holds no timers and no listeners. It guards `showModal()` with `dialog.open` because React StrictMode runs effects twice in development.
-- `Toast` has an enter animation only. An exit animation needs the caller to delay unmounting; T08/T09 own toast lifetime.
-- The lockout bar is value-driven (T09 sets its width from `lockMsLeft` each tick), so it behaves the same with reduced motion.
+- `Toast` has an enter animation only. An exit animation needs the caller to delay unmounting; the page owns toast lifetime (on the phone a refusal lasts 3 s, or until the next pick).
+- The lockout bar is value-driven (`PlayScreen` sets its width from `lockMsLeft` each tick), so it behaves the same with reduced motion.
 - The low-clock threshold is `LOW_MS` (10 s) in `Clock.tsx`. The shield maximum is a prop (default 3, the `GAME_SPEC.md` value) because the browser must not import `CONFIG` from the engine.
 
 ## 7. Motion
@@ -209,15 +208,17 @@ What the server tells each client limits what the mockups may show (`src/shared/
 
 ### Phone (390x844; must also fit 360x640)
 
-Top bar (clock, wave, shields), clue area, a lock bar when locked out, counters in one row, then the four zones in a 2x2 grid. The longest clue set a phone can receive is 9 lines (a 3-player hand-off: WHERE 2, WHAT 2, FILTER 1, RULE 4); solo mode shows it with four counters. That is the 360x640 stress frame, and it fits without scrolling. On a shorter screen (320x568) the heaviest states do not fit, so the clue area scrolls inside itself instead of covering the buttons; the page itself never scrolls. At 200% zoom the page may scroll vertically but never sideways.
+Top bar (clock, wave, shields), clue area, counters in one row, then the four zones in a 2x2 grid. The lobby and play view are the game's own `Lobby` and `PlayScreen` from `src/client/app/`. During a lockout the lock bar covers the counters, so no state takes space from the clues. News for every phone (`WAVE 3 / SOLVED`, `WAVE 3 / EXPIRED`, `SHIELD / LOST`) replaces the wave number for 1.5 s. The longest clue set a phone can receive is 9 lines (WHERE 2, WHAT 2, FILTER 1, RULE 4). After hand-offs in a match of four or five it arrives as five pieces, so both RULE halves share one card; solo mode shows the set with four counters. That is the 360x640 stress frame, and it fits without scrolling. On a shorter screen (320x568) the heaviest states do not fit, so the clue area scrolls inside itself instead of covering the buttons; the page itself never scrolls. At 200% zoom the page may scroll vertically but never sideways.
 
 | State | What it shows |
 |---|---|
-| `lobby` | Callsign, teammates as seat chips, "Waiting for the screen" |
+| `lobby` | Callsign, teammates as seat chips, "Waiting for the screen" ("Waiting for teammates" until two are online) |
 | `practice` | PRACTICE tag, UNTIMED, muted shields with NO PENALTY, a hint under each clue, Skip |
 | `running` | The layout above, one counter selected and the zones armed |
 | `running-longest` | 9 clue lines, four counters, 360x640 |
-| `locked-out` | Counters and zones hatched and locked, "LOCKED" bar with seconds |
+| `locked-out` | "LOCKED" bar with seconds over the counters, zones hatched and locked, MISS on the tapped zone, SHIELD LOST |
+| `solved` | HIT on the tapped zone, WAVE 3 SOLVED, new clues |
+| `stale-tap` | "Too late" toast over the top bar, clear of the clues |
 | `jammed` | The jammed card; counters and zones stay enabled |
 | `no-clue` | "No clue for you this wave. Listen and talk." |
 | `waiting` | "Waiting for the next wave"; buttons hidden |
@@ -265,7 +266,7 @@ This table fixes the pattern per case; the wording is in `src/client/room/messag
 
 | Pattern | Reason codes |
 |---|---|
-| Toast (soft; play continues) | `SLOW_DOWN`, `STALE_WAVE`, `LOCKED`, `NOT_YOUR_COUNTER`, `NO_MATCH`, `OVER`, `ALREADY_RUNNING`, `NEED_TWO_PLAYERS`, `TRY_LATER`, `BAD_MESSAGE` |
+| Toast (soft; play continues) | `SLOW_DOWN`, `STALE_WAVE`, `LOCKED`, `NOT_YOUR_COUNTER`, `NO_MATCH`, `OVER`, `ALREADY_RUNNING`, `NEED_TWO_PLAYERS`, `TRY_LATER`, `BAD_MESSAGE`. On the phone `STALE_WAVE` and `LOCKED` show their title only, so the clues stay readable |
 | Blocking panel on the join screen | `NOT_FOUND`, `ALREADY_JOINED`, `MATCH_IN_PROGRESS`, `WAIT_FOR_NEXT_TEAM`, `SEAT_GONE`, `ROOM_FULL`, `SERVER_FULL` |
 | Inline field error (staff) | `BAD_PIN` |
 | Screen only, no UI | `ALREADY_CREATED` |

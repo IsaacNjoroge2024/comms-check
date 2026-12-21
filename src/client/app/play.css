@@ -1,0 +1,169 @@
+.cc-play {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 0;
+  padding: 0 var(--space-3) var(--space-3);
+}
+
+.cc-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 calc(var(--space-3) * -1);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface);
+  border-bottom: var(--border-w) solid var(--color-border);
+}
+
+.cc-wave {
+  display: grid;
+  justify-items: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.cc-wave span {
+  color: var(--color-text-muted);
+  font-size: var(--text-phone-body);
+  letter-spacing: 0.08em;
+}
+
+.cc-wave strong {
+  font-size: 2rem;
+}
+
+.cc-clues {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 6rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: manipulation;
+}
+
+.cc-counters {
+  position: relative;
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: var(--space-2);
+}
+
+.cc-zones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.cc-lock {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-warning-tint);
+  border: var(--border-w) solid var(--color-warning);
+  border-radius: var(--radius-md);
+  font-family: var(--font-display);
+  font-size: var(--text-phone-label);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.cc-lock > .cc-icon {
+  color: var(--color-warning);
+  font-size: 1.5rem;
+}
+
+.cc-lock__bar {
+  flex: 1;
+  height: 0.5rem;
+  overflow: hidden;
+  background: var(--color-raised);
+  border-radius: 0.25rem;
+}
+
+.cc-lock__fill {
+  display: block;
+  height: 100%;
+  background: var(--color-warning);
+  transform-origin: left;
+}
+
+.cc-lock__time {
+  font-variant-numeric: tabular-nums;
+}
+
+.cc-lobby {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: var(--space-5) var(--space-4);
+  text-align: center;
+}
+
+.cc-lobby .cc-status {
+  margin: 0;
+}
+
+.cc-lobby__label {
+  color: var(--color-text-muted);
+  font-family: var(--font-display);
+  font-size: var(--text-phone-label);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+
+.cc-lobby__name {
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 24vw, 4.5rem);
+  font-weight: 700;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.cc-lobby__seats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: center;
+  max-width: 100%;
+}
+
+@media (max-height: 40rem) {
+  .cc-topbar {
+    padding-block: var(--space-1);
+  }
+
+  .cc-lobby {
+    gap: var(--space-2);
+    padding-block: 0;
+  }
+
+  .cc-lobby .cc-status {
+    gap: var(--space-2);
+    padding-block: var(--space-3);
+  }
+}
+
+@media (max-width: 19rem) {
+  .cc-counters {
+    grid-template-columns: 1fr 1fr;
+    grid-auto-flow: row;
+  }
+
+  .cc-zones {
+    grid-template-columns: 1fr;
+  }
+}

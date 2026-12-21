@@ -1,5 +1,17 @@
 # Build log
 
+## 2026-12-21 - T09 phone lobby and play screen
+
+Tool: Claude (Claude Code).
+
+Asked for: the T09 phone play screen: clock and shields, clue cards, two-step deploys (counter, then zone), lockout with a countdown, feedback for hit, miss, stale tap, jam and a lost shield, a lobby with teammates, and a screen wake lock.
+
+Got: `src/client/room/turn.ts` holds the turn rules with no React in it, and the player room gains `pick`, `fire` and `dismiss`. `src/client/app/` gains `PlayScreen`, `Lobby`, `play.css` and `wakeLock.ts`. `ZoneTile` gains a SENDING state. The gallery now draws the game's own lobby and play screen, and has two new states, `solved` and `stale-tap`. The end of a match still shows the T08 panel, because the debrief is T14. No server, shared, dependency, token or config change.
+
+What was wrong: four things in the T07 mockups did not hold at 360x640. Picking a counter made the zones taller, so the counters jumped 32px under the thumb; zones now keep one height. The lock bar took 53px from the clues; it now covers the counters, which are locked anyway. The longest clue set is five pieces, not four, after hand-offs in a match of four or five, and did not fit; both RULE halves now share one card. The "Too late" toast covered the first new clue; it now shows its title only. A last run of the visual guide found the lobby page scrolling by 26px at 320x568; it is now tighter on short phones, and five players fit. A final review found two more: the "Locked out" toast, seen when two players miss at once, covered 41px of the clues, so it also shows its title only; and a pick survived a lockout that a phone missed while offline, so a lost shield now drops it. One new test was unreliable, because the server's reply and the state that follows it are two messages; it now waits for both.
+
+How I checked it: `lint` (60 warnings, unchanged, 0 errors), `typecheck`, `test` (123 passing: 114 before plus 9), `build` and `npm audit --audit-level=high` passed. Thirteen deliberate breaks, such as no double-tap guard and a pick that survives a new wave, were each caught by a test. A 38-check Playwright run passed in Chrome, Firefox 159 and WebKit 27.2 on the built app and the real server with two phones: every match state, the longest clue set, double taps, lockout, stale tap, solve, a second match, a stopped server, and viewports from 180x320 to 1280x720. Chrome 109 on an Android 13 emulator (360x640 usable) passed with taps from the operating system: no scrolling, one deploy for a double tap, no zoom, no text selected by a long press, return after lock and unlock, and the screen held awake only once seated. The scripts set clues, kits and clocks on the server to reach rare states. Known limit: on a phone shorter than 640px the longest clue set scrolls inside the clue area. Not checked: a real Android phone, a real iPhone or Safari itself, so that acceptance criterion is still open.
+
 ## 2026-12-21 - T08 client foundation: routes, connection and errors
 
 Tool: Claude (Claude Code).

@@ -11,7 +11,7 @@ export type ZoneTileProps =
       armed?: boolean;
       disabled?: boolean;
       locked?: boolean;
-      feedback?: 'hit' | 'miss';
+      feedback?: 'hit' | 'miss' | 'sending';
       onSelect?: (zone: Zone) => void;
     })
   | (Common & { variant: 'map'; closedAnswer?: boolean });
@@ -34,6 +34,8 @@ function PlayTile({
       <>
         <MissIcon /> MISS
       </>
+    ) : feedback === 'sending' ? (
+      'SENDING'
     ) : locked ? (
       <>
         <LockIcon /> LOCKED

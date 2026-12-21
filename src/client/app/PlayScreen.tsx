@@ -1,0 +1,105 @@
+import { type Counter, ZONES, type Zone } from '../../shared/game.ts';
+import type { PlayerMatch } from '../../shared/protocol.ts';
+import { Clock, ClueCard, CounterButton, Shields, ZoneTile } from '../components/index.ts';
+import { LockIcon } from '../icons/index.ts';
+import { clueCards, type Turn } from '../room/turn.ts';
+import './play.css';
+
+const LOCKOUT_MS = 2_000;
+
+export function Clues({ match, hint }: { match: PlayerMatch; hint?: string }) {
+  if (match.rejoining) return <ClueCard state="waiting" />;
+  if (match.jammed) return <ClueCard state="jammed" />;
+  if (match.fragments.length === 0) return <ClueCard state="none" />;
+  return clueCards(match.fragments).map((fragment) => (
+    <ClueCard key={`${match.waveId}-${fragment.kind}`} fragment={fragment} hint={hint} />
+  ));
+}
+
+export interface ControlsProps {
+  kit: Counter[];
+  turn: Turn;
+  now: number;
+  lockMsLeft?: number;
+  onPick?: (counter: Counter) => void;
+  onFire?: (zone: Zone) => void;
+}
+
+export function Controls({ kit, turn, now, lockMsLeft = 0, onPick, onFire }: ControlsProps) {
+  const locked = lockMsLeft > 0;
+  const { picked, sending, result } = turn;
+
+  const feedback = (zone: Zone) => {
+    if (sending === zone) return 'sending';
+    if (result?.zone === zone && now < result.until) return result.hit ? 'hit' : 'miss';
+  };
+
+  return (
+    <>
+      <div className="cc-counters">
+        {kit.map((counter) => (
+          <CounterButton
+            key={counter}
+            counter={counter}
+            selected={picked === counter}
+            locked={locked}
+            onSelect={onPick}
+          />
+        ))}
+        {locked ? (
+          <div className="cc-lock" role="status">
+            <LockIcon />
+            LOCKED
+            <span className="cc-lock__bar" aria-hidden="true">
+              <span
+                className="cc-lock__fill"
+                style={{ transform: `scaleX(${Math.min(1, lockMsLeft / LOCKOUT_MS)})` }}
+              />
+            </span>
+            <span className="cc-lock__time" aria-hidden="true">
+              {(lockMsLeft / 1000).toFixed(1)} s
+            </span>
+          </div>
+        ) : null}
+      </div>
+      <div className="cc-zones">
+        {ZONES.map((zone) => (
+          <ZoneTile
+            key={zone}
+            variant="play"
+            zone={zone}
+            armed={picked !== null && sending === null}
+            locked={locked}
+            feedback={feedback(zone)}
+            onSelect={onFire}
+          />
+        ))}
+      </div>
+    </>
+  );
+}
+
+export interface PlayScreenProps extends Omit<ControlsProps, 'kit' | 'lockMsLeft'> {
+  match: PlayerMatch;
+}
+
+export function PlayScreen({ match, turn, now, ...controls }: PlayScreenProps) {
+  const notice = turn.notice && now < turn.notice.until ? turn.notice : null;
+  return (
+    <div className="cc-play">
+      <header className="cc-topbar">
+        <Clock label="MATCH" msLeft={match.matchMsLeft} />
+        <p className="cc-wave" role="status">
+          <span>{notice?.label ?? 'WAVE'}</span> <strong>{notice?.word ?? match.waveId}</strong>
+        </p>
+        <Shields value={match.shields} />
+      </header>
+      <div className="cc-clues">
+        <Clues match={match} />
+      </div>
+      {match.kit.length > 0 ? (
+        <Controls kit={match.kit} turn={turn} now={now} lockMsLeft={match.lockMsLeft} {...controls} />
+      ) : null}
+    </div>
+  );
+}

@@ -76,4 +76,4 @@ Credit Spaceteam. Original names, art, audio and presentation only. Follow [Riot
 
 ## Not built yet
 
-Game screens, practice wave, solo bots, pause and the staff console, and the leaderboard.
+The crowd screen, the debrief, practice wave, solo bots, pause and the staff console, and the leaderboard.
