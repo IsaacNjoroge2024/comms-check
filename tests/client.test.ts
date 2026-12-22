@@ -36,7 +36,17 @@ test('the join link opens the room, and an address phones cannot reach is marked
     label: '192.168.1.20:3000/play',
     local: false,
   });
-  for (const host of ['localhost:3000', 'LOCALHOST', 'app.localhost', '127.0.0.1', '127.1', '0.0.0.0', '[::1]:3000']) {
+  for (const host of [
+    'localhost:3000',
+    'localhost.:3000',
+    'LOCALHOST',
+    'app.localhost',
+    'app.localhost.',
+    '127.0.0.1',
+    '127.1',
+    '0.0.0.0',
+    '[::1]:3000',
+  ]) {
     assert.equal(joinLink(`http://${host}`, 'K7QM').local, true, host);
   }
   for (const host of ['play.example', 'localhost.example', '127.0.0.1.example', '10.0.0.5']) {

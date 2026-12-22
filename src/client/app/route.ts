@@ -18,7 +18,7 @@ export function roomCodeOf(search: string) {
   return /^[A-Z0-9]{4}$/.test(code) ? code : null;
 }
 
-const LOOPBACK = /^(?:(?:.+\.)?localhost|127(?:\.\d+){3}|0\.0\.0\.0|\[::1?\])$/;
+const LOOPBACK = /^(?:(?:.+\.)?localhost\.?|127(?:\.\d+){3}|0\.0\.0\.0|\[::1?\])$/;
 
 export interface JoinLink {
   href: string;
