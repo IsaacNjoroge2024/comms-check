@@ -4,14 +4,14 @@ import { MAX_ROOMS, createRoom, createSeat, findScreenRoom, isLive, screenChanne
 import { same } from '../security.ts';
 import type { Connection } from './connection.ts';
 
-export function roomHandlers({ socket, session, ctx: { io, rooms, now, publish }, on }: Connection) {
+export function roomHandlers({ socket, session, ctx: { io, rooms, now, publicUrl, publish }, on }: Connection) {
   on('room:create', Create, () => {
     if (session.created && isLive(rooms, session.created)) return { ok: false, reason: 'ALREADY_CREATED' };
     if (rooms.size >= MAX_ROOMS) return { ok: false, reason: 'SERVER_FULL' };
     const room = createRoom(rooms, now());
     session.created = room;
     socket.join(screenChannel(room.code));
-    return { ok: true, code: room.code, screenToken: room.screenToken };
+    return { ok: true, code: room.code, screenToken: room.screenToken, publicUrl };
   });
 
   on('room:watch', Watch, ({ code, screenToken }) => {
@@ -19,7 +19,7 @@ export function roomHandlers({ socket, session, ctx: { io, rooms, now, publish }
     if (!room) return { ok: false, reason: 'NOT_FOUND' };
     socket.join(screenChannel(code));
     publish(room);
-    return { ok: true };
+    return { ok: true, publicUrl };
   });
 
   // A join without a token creates a seat. A join with one takes that seat back and never creates another.

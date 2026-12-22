@@ -5,12 +5,18 @@ import { loadConfig } from '../src/server/config.ts';
 const pin = 'test-pin-4821';
 
 test('settings fall back to the defaults', () => {
-  assert.deepEqual(loadConfig({ STAFF_PIN: pin }), { STAFF_PIN: pin, PORT: 3000, PAGES_DIR: 'dist' });
+  assert.deepEqual(loadConfig({ STAFF_PIN: pin }), {
+    STAFF_PIN: pin,
+    PORT: 3000,
+    PUBLIC_URL: null,
+    PAGES_DIR: 'dist',
+  });
 });
 
 test('settings are read from the environment', () => {
-  const env = { STAFF_PIN: pin, PORT: '8080', PAGES_DIR: 'public' };
-  assert.deepEqual(loadConfig(env), { STAFF_PIN: pin, PORT: 8080, PAGES_DIR: 'public' });
+  const PUBLIC_URL = 'http://192.168.1.20:3000';
+  const env = { STAFF_PIN: pin, PORT: '8080', PUBLIC_URL, PAGES_DIR: 'public' };
+  assert.deepEqual(loadConfig(env), { STAFF_PIN: pin, PORT: 8080, PUBLIC_URL, PAGES_DIR: 'public' });
 });
 
 test('STAFF_PIN must be present and 10 to 64 characters', () => {
@@ -27,6 +33,22 @@ test('PORT must be a whole number from 1 to 65535', () => {
     assert.throws(() => loadConfig({ STAFF_PIN: pin, PORT }), /PORT: must be a whole number from 1 to 65535/, PORT);
   }
   assert.equal(loadConfig({ STAFF_PIN: pin, PORT: '65535' }).PORT, 65_535);
+});
+
+test('PUBLIC_URL is a bare http or https address, and an empty one counts as not set', () => {
+  const read = (PUBLIC_URL: string) => loadConfig({ STAFF_PIN: pin, PUBLIC_URL }).PUBLIC_URL;
+  assert.equal(read(''), null);
+  assert.equal(read('https://play.example/'), 'https://play.example');
+  for (const bad of [
+    'play.example',
+    'localhost:3000',
+    'ftp://play.example',
+    'http://',
+    'https://a.example/x',
+    'https://a:b@c.example',
+  ]) {
+    assert.throws(() => read(bad), /PUBLIC_URL: must be an http or https address/, bad);
+  }
 });
 
 test('PAGES_DIR must not be empty', () => {

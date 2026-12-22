@@ -3,12 +3,24 @@ import { STAFF_PIN_LENGTH } from '../shared/schemas.ts';
 
 const portError = 'must be a whole number from 1 to 65535';
 
+const publicUrlError = 'must be an http or https address with no path, for example http://192.168.1.20:3000';
+
+function originOf(text: string) {
+  const url = URL.parse(text);
+  return url && /^https?:$/.test(url.protocol) && url.href === `${url.origin}/` ? url.origin : null;
+}
+
 const Env = z.object({
   STAFF_PIN: z
     .string('is required')
     .min(STAFF_PIN_LENGTH.min, `must be at least ${STAFF_PIN_LENGTH.min} characters`)
     .max(STAFF_PIN_LENGTH.max, `must be at most ${STAFF_PIN_LENGTH.max} characters`),
   PORT: z.coerce.number(portError).int(portError).min(1, portError).max(65_535, portError).default(3000),
+  PUBLIC_URL: z
+    .string()
+    .default('')
+    .refine((text) => text === '' || originOf(text) !== null, publicUrlError)
+    .transform(originOf),
   PAGES_DIR: z.string().min(1, 'must not be empty').default('dist'),
 });
 

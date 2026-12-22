@@ -5,16 +5,17 @@ import type { RoomStore } from './storage.ts';
 export type ScreenView =
   | { step: 'opening' }
   | { step: 'replacing' }
-  | { step: 'open'; code: string; state: ScreenState; receivedAt: number };
+  | { step: 'open'; code: string; publicUrl: string | null; state: ScreenState; receivedAt: number };
 
 const EMPTY: ScreenState = { lobby: [], match: null };
 
 export function createScreenRoom(socket: GameSocket, saved: RoomStore) {
   const link = createLink<ScreenView>(socket, { step: 'opening' }, enter);
   let room = saved.read();
+  let publicUrl: string | null = null;
 
   const show = (code: string, state: ScreenState) =>
-    link.set({ view: { step: 'open', code, state, receivedAt: performance.now() } });
+    link.set({ view: { step: 'open', code, publicUrl, state, receivedAt: performance.now() } });
 
   async function create(): Promise<void> {
     const reply = await link.ask('room:create', {});
@@ -25,6 +26,7 @@ export function createScreenRoom(socket: GameSocket, saved: RoomStore) {
     }
     room = { code: reply.code, screenToken: reply.screenToken };
     saved.write(room);
+    publicUrl = reply.publicUrl;
     show(room.code, EMPTY);
     link.set({ link: 'online' });
   }
@@ -40,7 +42,11 @@ export function createScreenRoom(socket: GameSocket, saved: RoomStore) {
     if (!room) return create();
     const reply = await link.ask('room:watch', room);
     if (!reply) return link.renew();
-    if (reply.ok) return link.set({ link: 'online' });
+    if (reply.ok) {
+      publicUrl = reply.publicUrl;
+      const { view } = link.getSnapshot();
+      return link.set({ link: 'online', view: view.step === 'open' ? { ...view, publicUrl } : view });
+    }
     if (reply.reason === 'NOT_FOUND' || reply.reason === 'BAD_MESSAGE') return replace();
     link.set({ link: 'online', view: { step: 'refused', reason: reply.reason } });
   }

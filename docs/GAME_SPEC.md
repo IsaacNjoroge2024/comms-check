@@ -49,7 +49,7 @@ Outcome per wave, time taken, wrong zone / wrong counter / both / decoy hit, and
 
 ## Crowd screen
 
-Score, shields, clock and wave results. **Never the live answer**: `answer` appears only on a closed wave result.
+The lobby has the QR code, room code, join link, callsigns and Start; the screen that created the room can start, with no PIN. A match shows score, shields, clock, wave number and the last wave's result. The end shows the score and Next team. **Never the live answer**: `answer` appears only on a closed wave result.
 
 ## Recovery
 
@@ -76,4 +76,4 @@ Credit Spaceteam. Original names, art, audio and presentation only. Follow [Riot
 
 ## Not built yet
 
-The crowd screen, the debrief, practice wave, solo bots, pause and the staff console, and the leaderboard.
+The debrief, practice wave, solo bots, pause and the staff console, and the leaderboard.

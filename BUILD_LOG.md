@@ -1,5 +1,17 @@
 # Build log
 
+## 2026-12-22 - T10 crowd screen: lobby, match display and map
+
+Tool: Claude (Claude Code).
+
+Asked for: the T10 crowd screen: a lobby with a QR code, room code, join link, callsigns and Start, a match display with a four-zone map, a minimal end screen with Next team, and the first Playwright test.
+
+Got: `src/client/app/CrowdScreen.tsx` and `crowd.css` hold the lobby, match display, map and end screen, built from the T07 components. `QrCode` is a new component. The server now reads and checks `PUBLIC_URL` and sends it to the screen in the replies to `room:create` and `room:watch`; phones never get it. `Refusal` moved out of `PlayPage` so the screen can use the same toast. The gallery draws the game's own crowd screen and has two new states, `lobby-local` and `match-over`. `MatchClocks`, the T08 placeholder, is gone. `npm run e2e` plays a whole match. No engine, dependency, token or CI change.
+
+What was wrong: `PUBLIC_URL` was in `.env.example` but nothing read it. The fallback in the ticket, the page address, is itself `localhost` when the screen is opened on the server's computer, so the lobby then shows a notice instead of a code no phone could open. The mockup's QR code had a margin of 1 module; scanners need 4. The first version told people to scan on that notice, and a toast on the screen had a phone-sized icon; both were seen in screenshots and fixed. A later review found two more, also fixed: a "Not connected" toast that appeared after the connection had come back, and "0 of 1 waves". Beyond the ticket's list, from the T07 design: three short steps in the lobby footer (T12 also lists steps) and a lockout countdown in the match footer. The script grew from 90.7 KB to 100.8 KB in gzip, and phones download it too, because there is one script (T18 splits it).
+
+How I checked it: `lint` (60 warnings, unchanged, 0 errors), `typecheck`, `test` (128 passing: 124 before plus 4), `build` and `npm audit --audit-level=high` passed. The Playwright test passed, also six times in a row with three at once: the page is on `localhost` and the phones join through another address. Eight deliberate breaks, such as ignoring `PUBLIC_URL` or Start enabled with no players, were each caught. A 66-check run passed in Chromium, Firefox and WebKit on the built app and the real server: ten states at 1280x720, 1920x1080, 3840x2160, 1024x768 and 2560x1080, five players, a refused Start, solve, miss, lockout, low clock, refreshes, Next team and a stopped server. The QR code was decoded from screenshots at 720p and 1080p. The map's markup did not change after a solve or a miss, and the screen messages carried an answer only for closed waves, with no seed, clues or tokens. The script set scores, clocks and connections on the server to reach rare states. Not checked: two real phones finishing a match, so that acceptance criterion is still open; a real camera scanning the code; Safari itself; reading the screen from 4 m. The Playwright test is not in CI yet (T23).
+
 ## 2026-12-21 - T09 phone lobby and play screen
 
 Tool: Claude (Claude Code).

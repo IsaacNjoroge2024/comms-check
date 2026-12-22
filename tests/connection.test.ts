@@ -49,8 +49,8 @@ function until<S>(room: Observable<S>, ok: (snapshot: S) => boolean, what: strin
   });
 }
 
-async function setup() {
-  const server = await startServer({ port: 0, staffPin });
+async function setup(publicUrl?: string) {
+  const server = await startServer({ port: 0, staffPin, publicUrl });
   const stops: (() => void)[] = [];
   const socket = (version = PROTOCOL_VERSION): GameSocket =>
     io(`http://127.0.0.1:${server.port}`, {
@@ -95,8 +95,8 @@ async function setup() {
   return { server, screen, phone, openScreen, seat, stop };
 }
 
-async function withServer(run: (harness: Awaited<ReturnType<typeof setup>>) => Promise<void>) {
-  const harness = await setup();
+async function withServer(run: (harness: Awaited<ReturnType<typeof setup>>) => Promise<void>, publicUrl?: string) {
+  const harness = await setup(publicUrl);
   try {
     await run(harness);
   } finally {
@@ -130,6 +130,27 @@ test('refreshing the screen in the lobby shows the same room and its players', (
     const { view } = after.room.getSnapshot();
     assert.ok(view.step === 'open' && view.state.lobby.length === 1);
   }));
+
+test('the screen is told the public address when it opens a room, after a refresh and after a drop', () =>
+  withServer(async ({ openScreen }) => {
+    const kept = memory();
+    const store = createRoomStore(() => kept);
+    const address = ({ room }: Awaited<ReturnType<typeof openScreen>>) => {
+      const { view } = room.getSnapshot();
+      return view.step === 'open' && view.publicUrl;
+    };
+    const before = await openScreen(store);
+    assert.equal(address(before), 'http://192.168.1.20:3000');
+    before.stop();
+    const after = await openScreen(store);
+    assert.equal(after.code, before.code);
+    assert.equal(address(after), 'http://192.168.1.20:3000');
+    const lost = until<{ link: string }>(after.room, (s) => s.link === 'lost', 'the lost state');
+    after.socket.io.engine.close();
+    await lost;
+    await until<{ link: string }>(after.room, (s) => s.link === 'online', 'the connection to return');
+    assert.equal(address(after), 'http://192.168.1.20:3000');
+  }, 'http://192.168.1.20:3000'));
 
 test('a dropped connection rejoins and re-watches by itself, even when storage is blocked', () =>
   withServer(async ({ server, openScreen, seat }) => {

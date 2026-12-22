@@ -4,6 +4,7 @@ export { Clock, type ClockProps, formatClock, LOW_MS } from './Clock.tsx';
 export { CounterButton, type CounterButtonProps } from './CounterButton.tsx';
 export { Modal, type ModalProps } from './Modal.tsx';
 export { OutcomeChip, type OutcomeChipProps } from './OutcomeChip.tsx';
+export { QrCode, type QrCodeProps } from './QrCode.tsx';
 export { RoomCodeForm } from './RoomCodeForm.tsx';
 export { SeatChip, type SeatChipProps } from './SeatChip.tsx';
 export { Shields, type ShieldsProps } from './Shields.tsx';

@@ -15,9 +15,10 @@ import {
   ToastRegion,
 } from '../components/index.ts';
 import { OfflineIcon, PauseIcon } from '../icons/index.ts';
+import { seconds } from '../room/clock.ts';
 import { FRESH_TURN, type Turn } from '../room/turn.ts';
 import { AnswerLine } from './AnswerLine.tsx';
-import { debrief, longestFragments, MISS_WORDS, name, overMatch, playerMatch, seats, seconds } from './fixtures.ts';
+import { debrief, longestFragments, MISS_WORDS, name, overMatch, playerMatch, seats } from './fixtures.ts';
 
 function Phone({ children }: { children: ReactNode }) {
   return <div className="cc-phone gx-phone">{children}</div>;
