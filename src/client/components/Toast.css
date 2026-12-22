@@ -83,6 +83,10 @@ html[data-surface="screen"] .cc-toast-region {
   width: 70rem;
 }
 
+html[data-surface="screen"] .cc-toast__icon {
+  font-size: 4rem;
+}
+
 html[data-surface="screen"] .cc-toast__title {
   font-size: var(--text-screen-primary);
 }

@@ -342,6 +342,7 @@ test('a screen whose room has gone is told NOT_FOUND and can create a new one on
     assert.notEqual(fresh.screenToken, room.screenToken);
     assert.deepEqual(await screen.emitWithAck('room:watch', { code: fresh.code, screenToken: fresh.screenToken }), {
       ok: true,
+      publicUrl: null,
     });
   } finally {
     await harness.stop();

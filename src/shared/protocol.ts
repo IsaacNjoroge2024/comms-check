@@ -34,10 +34,10 @@ export type Ack<T extends object = object> = ({ ok: true } & T) | { ok: false; r
 type Send<Data, Reply extends object = object> = (data: Data, ack: (reply: Ack<Reply>) => void) => void;
 
 export interface ClientToServerEvents {
-  'room:create': Send<z.input<typeof Create>, { code: string; screenToken: string }>;
+  'room:create': Send<z.input<typeof Create>, { code: string; screenToken: string; publicUrl: string | null }>;
   // NOT_FOUND: the room is gone or the token is wrong. If the room is gone, call room:create;
   // the same connection gets ALREADY_CREATED while its own room still exists.
-  'room:watch': Send<z.input<typeof Watch>>;
+  'room:watch': Send<z.input<typeof Watch>, { publicUrl: string | null }>;
   'room:join': Send<z.input<typeof Join>, { token: string }>;
   'match:start': Send<z.input<typeof Watch>>;
   'match:deploy': Send<z.input<typeof Deploy>, { hit: boolean }>;

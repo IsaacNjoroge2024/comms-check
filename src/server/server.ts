@@ -10,6 +10,7 @@ import { createPinCheck } from './security.ts';
 export async function startServer(options: {
   port: number;
   staffPin: string;
+  publicUrl?: string | null;
   now?: () => number;
   scheduler?: Scheduler;
   pages?: RequestListener;
@@ -25,6 +26,7 @@ export async function startServer(options: {
     io,
     rooms,
     now,
+    publicUrl: options.publicUrl ?? null,
     publish: createPublisher(io, now, (room) => loop.arm(room)),
     checkPin: createPinCheck(options.staffPin, now),
   };

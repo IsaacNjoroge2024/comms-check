@@ -109,7 +109,7 @@ Screen type scale (rem on the screen surface; px shown at 1080p):
 | `--text-screen-title` | 6rem (96px) | Headlines, status titles |
 | `--text-screen-primary` | 4rem (64px) | Callsigns, zone names, signal words, anything a player must read from the couch |
 | `--text-screen-secondary` | 3rem (48px) | Hints, wave number, last-wave line |
-| `--text-screen-floor` | 2.5rem (40px) | Nothing on the screen is smaller (measured over all 10 screen states) |
+| `--text-screen-floor` | 2.5rem (40px) | Nothing on the screen is smaller (measured over all 12 screen states) |
 
 **Derivation of the 4 m rule (a calculation, not yet a measurement).** At 4 m, comfortable reading needs capitals about 0.35 degrees tall (about 24 mm). Barlow capitals are about 0.7 em, so a 1080p panel needs a font size of about 70px on a 43 in screen, 55px on 55 in and 46px on 65 in. Essential text is 64px, which meets this from about 43 in up. The acceptance criterion stays open until someone stands 4 m from a real 1080p screen showing `gallery.html?surface=screen&state=running&frame=1` (see section 11).
 
@@ -149,6 +149,7 @@ All are presentational: props in, markup out, no timers, no storage, no sockets.
 | `Modal` | `open`, `title`, `actions`, `onClose`, `dismissible` | native `<dialog>`; `dismissible={false}` blocks Esc and hides Close |
 | `StatusPanel` (helper) | `variant`, `icon`, `title`, `action`, `busy` | info, warning, error, busy (spinner) |
 | `SeatChip` (helper) | `name`, `online`, `you`, `size` | online, offline (dashed, hollow dot, the word), long names end in an ellipsis |
+| `QrCode` | `text`, `label` | one state: dark modules on a light square with the 4-module quiet zone scanners need. It fills the width of its parent |
 | `RoomCodeForm` | none | a plain form that opens `/play?room=CODE`; the browser checks the four characters |
 | `OutcomeChip` (helper) | `outcome`, `size` | SOLVED, EXPIRED, FAILED, TIME UP, ABANDONED: icon and word each |
 
@@ -165,7 +166,7 @@ Notes for the next tickets:
 - `Modal` closes itself on Esc and Close, then calls `onClose`; the parent must set `open` to false there, or the prop and the dialog disagree.
 - `Shields` shakes a lost shield when it renders, so a phone that joins with one shield already lost shakes once. T09 kept this: it is short, and the component cannot tell a new loss from a first render.
 - `Modal` holds no timers and no listeners. It guards `showModal()` with `dialog.open` because React StrictMode runs effects twice in development.
-- `Toast` has an enter animation only. An exit animation needs the caller to delay unmounting; the page owns toast lifetime (on the phone a refusal lasts 3 s, or until the next pick).
+- `Toast` has an enter animation only. An exit animation needs the caller to delay unmounting; the page owns toast lifetime (a refusal lasts 3 s; on the phone the next pick also ends it).
 - The lockout bar is value-driven (`PlayScreen` sets its width from `lockMsLeft` each tick), so it behaves the same with reduced motion.
 - The low-clock threshold is `LOW_MS` (10 s) in `Clock.tsx`. The shield maximum is a prop (default 3, the `GAME_SPEC.md` value) because the browser must not import `CONFIG` from the engine.
 
@@ -233,16 +234,18 @@ Top bar (clock, wave, shields), clue area, counters in one row, then the four zo
 
 ### Screen (1920x1080)
 
-A band (wordmark, wave, score), the permanent four-zone map on the left (plain SVG icons, no WebGL, the fallback if T18 is cut), the clock, shields and wave clock on the right, and a footer band with the last wave. Sizes follow section 4.
+Every state except `practice`, `paused` and `debrief` is the game's own `src/client/app/CrowdScreen.tsx`. A band (wordmark, wave, score), the permanent four-zone map on the left (plain SVG icons, no WebGL, the fallback if T18 is cut), the clock, shields and wave clock on the right, and a footer band with the last wave. Sizes follow section 4.
 
 | State | What changes |
 |---|---|
-| `lobby` | QR placeholder (T10 draws the real code), room code at 8rem, seat chips, Start, three short steps |
+| `lobby` | QR code, join link, room code at 8rem, seat chips, Start (disabled until two players are online), three short steps |
+| `lobby-local` | Empty lobby on `localhost`: a notice instead of a QR code no phone could open |
 | `practice` | PRACTICE, UNTIMED, NO PENALTY |
 | `running` | The layout above |
 | `running-low` | Low clock (icon, word and stripes) and one shield |
 | `locked-out` | Footer: lock icon, LOCKED OUT, seconds |
 | `paused` | Design only (T15) |
+| `match-over` | Score, waves solved, Next team. T14 replaces it with `debrief` |
 | `debrief` | Score, one row per wave with outcome, time and the closed wave's answer, wrong picks by callsign, Next team |
 | `error-connection` | Footer: connection lost, last known state dimmed |
 | `error-room-gone` | "Starting a new room..." |
@@ -316,5 +319,4 @@ Acceptance items that need a person. Nothing below is filled in yet. Fill a row 
 - The full colour-blind pass (T20). Only the simulation in section 3 was done.
 - `<dialog>` needs iOS 15.4 or newer; not tried on a real phone.
 - Sound (T19) and the Pixi map (T18).
-- Real QR code (T10).
-- Browser tests: the repository has no browser suite yet (T10 adds one). Overflow at 360x640 and the real `reduce` behaviour were checked by hand with Playwright against the gallery; see the BUILD_LOG entry.
+- Browser tests: `npm run e2e` plays one match (T10); the full suite is T23. Overflow at 360x640 and the real `reduce` behaviour were checked by hand with Playwright against the gallery; see the BUILD_LOG entry.

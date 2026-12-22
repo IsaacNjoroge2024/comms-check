@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import type { PlayerMatch, Reason } from '../../shared/protocol.ts';
+import type { PlayerMatch } from '../../shared/protocol.ts';
 import { Button, Modal, RoomCodeForm, StatusPanel, Toast, ToastRegion } from '../components/index.ts';
 import { OfflineIcon } from '../icons/index.ts';
 import { explain } from '../room/messages.ts';
@@ -7,10 +7,9 @@ import type { PlayerView } from '../room/player.ts';
 import { useMatchClocks, usePlayerRoom } from '../room/useRoom.ts';
 import { Lobby } from './Lobby.tsx';
 import { PlayScreen } from './PlayScreen.tsx';
+import { Refusal } from './Refusal.tsx';
 import { roomCodeOf } from './route.ts';
 import { keepAwake } from './wakeLock.ts';
-
-const REFUSAL_MS = 3_000;
 
 export function PlayPage() {
   const code = roomCodeOf(location.search);
@@ -128,17 +127,4 @@ function Seated({ state: { match, lobby, seat }, ...rest }: SeatedProps) {
 function Match({ match, receivedAt, turn, room }: Omit<SeatedProps, 'state'> & { match: PlayerMatch }) {
   const { now, ...clocks } = useMatchClocks(match, receivedAt);
   return <PlayScreen match={{ ...match, ...clocks }} now={now} turn={turn} onPick={room.pick} onFire={room.fire} />;
-}
-
-function Refusal({ reason, onDone }: { reason: Reason | 'OFFLINE'; onDone: () => void }) {
-  useEffect(() => {
-    const timer = setTimeout(onDone, REFUSAL_MS);
-    return () => clearTimeout(timer);
-  }, [onDone]);
-  const { title, line } = explain(reason);
-  return (
-    <Toast kind="warning" title={title}>
-      {reason === 'STALE_WAVE' || reason === 'LOCKED' ? null : line}
-    </Toast>
-  );
 }

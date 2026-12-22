@@ -15,6 +15,7 @@ export interface Context {
   io: GameServer;
   rooms: Map<string, Room>;
   now: () => number;
+  publicUrl: string | null;
   publish: (room: Room) => void;
   checkPin: (pin: string) => Reason | null;
 }

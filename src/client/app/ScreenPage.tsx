@@ -1,9 +1,12 @@
-import { Button, StatusPanel } from '../components/index.ts';
-import { OfflineIcon } from '../icons/index.ts';
+import { useCallback, useState } from 'react';
+import type { PublicMatch, Reason } from '../../shared/protocol.ts';
+import { Button, StatusPanel, ToastRegion } from '../components/index.ts';
 import { explain } from '../room/messages.ts';
 import type { ScreenView } from '../room/screen.ts';
-import { useScreenRoom } from '../room/useRoom.ts';
-import { MatchClocks } from './MatchClocks.tsx';
+import { useMatchClocks, useScreenRoom } from '../room/useRoom.ts';
+import { CrowdLobby, CrowdMatch, CrowdOver, LinkLost } from './CrowdScreen.tsx';
+import { Refusal } from './Refusal.tsx';
+import { joinLink } from './route.ts';
 
 export function ScreenPage() {
   const { room, link, view } = useScreenRoom();
@@ -53,30 +56,54 @@ export function ScreenPage() {
         </StatusPanel>
       );
     case 'open':
-      return (
-        <>
-          <div className="cc-dim" inert={lost}>
-            <OpenRoom view={view} />
-          </div>
-          {lost ? (
-            <p className="cc-link-lost" role="status">
-              <OfflineIcon />
-              CONNECTION LOST. RECONNECTING...
-            </p>
-          ) : null}
-        </>
-      );
+      return <OpenRoom view={view} room={room} lost={lost} />;
   }
 }
 
-function OpenRoom({ view: { code, state, receivedAt } }: { view: Extract<ScreenView, { step: 'open' }> }) {
-  if (state.match?.phase === 'RUNNING') return <MatchClocks match={state.match} receivedAt={receivedAt} />;
-  if (state.match)
-    return <StatusPanel title="Match over">Score {state.match.score.toLocaleString('en-US')}</StatusPanel>;
-  const players = state.lobby.length;
+interface OpenRoomProps {
+  view: Extract<ScreenView, { step: 'open' }>;
+  room: ReturnType<typeof useScreenRoom>['room'];
+  lost: boolean;
+}
+
+function OpenRoom({ view: { code, publicUrl, state, receivedAt }, room, lost }: OpenRoomProps) {
+  const [sending, setSending] = useState(false);
+  const [refusal, setRefusal] = useState<Reason | 'OFFLINE' | null>(null);
+  const dismiss = useCallback(() => setRefusal(null), []);
+  const { lobby, match } = state;
+
+  const send = async (ask: typeof room.startMatch) => {
+    setSending(true);
+    setRefusal(null);
+    const reply = await ask();
+    setSending(false);
+    if (!reply.ok && room.getSnapshot().link !== 'lost') setRefusal(reply.reason);
+  };
+
   return (
-    <StatusPanel title={`Room ${code}`}>
-      {players} {players === 1 ? 'player' : 'players'} in. On your phone, open {location.host}/play and type the code.
-    </StatusPanel>
+    <>
+      <div className="cc-dim" inert={lost}>
+        {!match ? (
+          <CrowdLobby
+            code={code}
+            link={joinLink(publicUrl ?? location.origin, code)}
+            lobby={lobby}
+            starting={sending}
+            onStart={() => send(room.startMatch)}
+          />
+        ) : match.phase === 'RUNNING' ? (
+          <Match match={match} receivedAt={receivedAt} />
+        ) : (
+          <CrowdOver match={match} clearing={sending} onNext={() => send(room.nextTeam)} />
+        )}
+      </div>
+      {lost ? <LinkLost /> : null}
+      <ToastRegion>{refusal ? <Refusal reason={refusal} onDone={dismiss} /> : null}</ToastRegion>
+    </>
   );
+}
+
+function Match({ match, receivedAt }: { match: PublicMatch; receivedAt: number }) {
+  const clocks = useMatchClocks(match, receivedAt);
+  return <CrowdMatch match={{ ...match, ...clocks }} />;
 }

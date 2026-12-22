@@ -1,0 +1,8 @@
+.cc-qr {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  background: var(--color-text);
+  border-radius: var(--radius-md);
+  fill: var(--color-on-fill);
+}

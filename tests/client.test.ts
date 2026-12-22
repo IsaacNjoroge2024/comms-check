@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { roomCodeOf, surfaceOf } from '../src/client/app/route.ts';
-import { clocksAt } from '../src/client/room/clock.ts';
+import { joinLink, roomCodeOf, surfaceOf } from '../src/client/app/route.ts';
+import { clocksAt, MATCH_MS, WAVE_MS } from '../src/client/room/clock.ts';
 import { explain } from '../src/client/room/messages.ts';
 import { createRoomStore, createSeatStore } from '../src/client/room/storage.ts';
+import { CONFIG } from '../src/server/engine.ts';
 import { REASONS, type Reason } from '../src/shared/protocol.ts';
 
 const client = new URL('../src/client/', import.meta.url);
@@ -27,6 +28,24 @@ test('a room code is trimmed and upper-cased, and a bad one is ignored', () => {
   for (const search of ['', '?room=', '?room=K7Q', '?room=K7QMX', '?room=%3Cb%3E1', '?code=K7QM']) {
     assert.equal(roomCodeOf(search), null, search);
   }
+});
+
+test('the join link opens the room, and an address phones cannot reach is marked local', () => {
+  assert.deepEqual(joinLink('http://192.168.1.20:3000', 'K7QM'), {
+    href: 'http://192.168.1.20:3000/play?room=K7QM',
+    label: '192.168.1.20:3000/play',
+    local: false,
+  });
+  for (const host of ['localhost:3000', 'LOCALHOST', 'app.localhost', '127.0.0.1', '127.1', '0.0.0.0', '[::1]:3000']) {
+    assert.equal(joinLink(`http://${host}`, 'K7QM').local, true, host);
+  }
+  for (const host of ['play.example', 'localhost.example', '127.0.0.1.example', '10.0.0.5']) {
+    assert.equal(joinLink(`https://${host}`, 'K7QM').local, false, host);
+  }
+});
+
+test('the full length of each clock bar matches the engine', () => {
+  assert.deepEqual([MATCH_MS, WAVE_MS], [CONFIG.matchMs, CONFIG.waveMaxMs]);
 });
 
 test('every reason has its own title and a next step', () => {

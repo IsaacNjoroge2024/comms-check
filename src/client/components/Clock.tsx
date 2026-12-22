@@ -27,6 +27,7 @@ export function Clock({ msLeft, label, size = 'phone', totalMs, untimed = false 
       className={cx('cc-clock', `cc-clock--${size}`, low && 'cc-clock--low')}
       role="timer"
       aria-label={`${label} time`}
+      data-testid={label === 'MATCH' ? 'clock' : 'wave-clock'}
     >
       <div className="cc-clock__head">
         <span>{label}</span>

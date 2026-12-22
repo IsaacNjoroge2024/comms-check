@@ -139,4 +139,3 @@ export const MISS_WORDS = {
 } as const;
 
 export const name = (id: string | null) => (id ? (callsigns[id] ?? id) : '');
-export const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;

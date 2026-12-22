@@ -1,145 +1,45 @@
 import type { ReactNode } from 'react';
-import { ZONES } from '../../shared/game.ts';
-import type { PublicMatch } from '../../shared/protocol.ts';
-import { Button, Clock, OutcomeChip, SeatChip, Shields, StatusPanel, ZoneTile } from '../components/index.ts';
-import { LockIcon, OfflineIcon, PauseIcon } from '../icons/index.ts';
+import type { LobbySeat, PublicMatch } from '../../shared/protocol.ts';
+import { CrowdFrame, CrowdLobby, CrowdMatch, CrowdOver, LinkLost, ZoneMap } from '../app/CrowdScreen.tsx';
+import { Button, Clock, OutcomeChip, Shields, StatusPanel } from '../components/index.ts';
+import { PauseIcon } from '../icons/index.ts';
+import { seconds } from '../room/clock.ts';
 import { AnswerLine } from './AnswerLine.tsx';
-import { debrief, lowMatch, MISS_WORDS, name, overMatch, publicMatch, seats, seconds } from './fixtures.ts';
-
-const MATCH_MS = 75_000;
-const WAVE_MS = 22_000;
+import { debrief, lowMatch, MISS_WORDS, name, overMatch, publicMatch, seats } from './fixtures.ts';
 
 function Stage({ children }: { children: ReactNode }) {
   return <div className="cc-stage gx-stage">{children}</div>;
 }
 
-function Band({ right, middle }: { right: ReactNode; middle: ReactNode }) {
-  return (
-    <header className="gx-sband">
-      <span className="gx-wordmark">COMMS CHECK</span>
-      <p>{middle}</p>
-      <p>{right}</p>
-    </header>
-  );
-}
-
-function qrCells() {
-  const cells: { x: number; y: number }[] = [];
-  let seed = 7;
-  for (let y = 0; y < 25; y += 1) {
-    for (let x = 0; x < 25; x += 1) {
-      const finder = (x < 8 && y < 8) || (x > 16 && y < 8) || (x < 8 && y > 16);
-      seed = (seed * 48271) % 2147483647;
-      if (!finder && seed % 2 === 0) cells.push({ x, y });
-    }
-  }
-  return cells;
-}
-
-const QR_CELLS = qrCells();
-const FINDERS = [
-  { x: 0, y: 0 },
-  { x: 18, y: 0 },
-  { x: 0, y: 18 },
-];
-
-function QrPlaceholder() {
-  return (
-    <svg className="gx-qr" viewBox="-1 -1 27 27" role="img" aria-label="QR code placeholder">
-      <rect x="-1" y="-1" width="27" height="27" fill="#f4f8ff" />
-      {FINDERS.map(({ x, y }) => (
-        <g key={`${x}-${y}`} fill="#060b19">
-          <rect x={x} y={y} width="7" height="7" />
-          <rect x={x + 1} y={y + 1} width="5" height="5" fill="#f4f8ff" />
-          <rect x={x + 2} y={y + 2} width="3" height="3" />
-        </g>
-      ))}
-      {QR_CELLS.map(({ x, y }) => (
-        <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill="#060b19" />
-      ))}
-    </svg>
-  );
-}
-
-function LastWave({ match }: { match: PublicMatch }) {
-  const last = match.lastResult;
-  if (!last) return <p className="gx-sfoot-line">FIRST WAVE. TALK FAST.</p>;
-  return (
-    <p className="gx-sfoot-line">
-      <span>LAST WAVE</span>
-      <OutcomeChip outcome={last.outcome} size="screen" />
-      {last.solvedBy ? <span>by {name(last.solvedBy)}</span> : null}
-      <span>{seconds(last.tookMs)}</span>
-    </p>
-  );
-}
-
-function Running({
-  match,
-  practice = false,
-  footer,
-  dim = false,
-}: {
-  match: PublicMatch;
-  practice?: boolean;
-  footer?: ReactNode;
-  dim?: boolean;
-}) {
+function Lobby({ host, lobby }: { host: string; lobby: LobbySeat[] }) {
+  const link = { href: '/play?room=K7QM', label: `${host}/play`, local: host.startsWith('localhost') };
   return (
     <Stage>
-      <div className="gx-srun">
-        <Band
-          middle={practice ? 'PRACTICE' : `WAVE ${match.waveId}`}
-          right={practice ? 'NO PENALTY' : `SCORE ${match.score.toLocaleString('en-US')}`}
-        />
-        <div className={dim ? 'gx-smain gx-dim' : 'gx-smain'}>
-          <div className="gx-map">
-            {ZONES.map((zone) => (
-              <ZoneTile key={zone} variant="map" zone={zone} />
-            ))}
-          </div>
-          <aside className="gx-hud">
-            <Clock size="screen" label="MATCH" msLeft={match.matchMsLeft} totalMs={MATCH_MS} untimed={practice} />
-            <Shields size="screen" value={match.shields} muted={practice} />
-            <Clock size="screen-sm" label="WAVE" msLeft={match.waveMsLeft} totalMs={WAVE_MS} untimed={practice} />
-          </aside>
-        </div>
-        <footer className="gx-sfoot">{footer ?? <LastWave match={match} />}</footer>
-      </div>
+      <CrowdLobby code="K7QM" link={link} lobby={lobby} />
     </Stage>
   );
 }
 
-function Lobby() {
+function Running({ match }: { match: PublicMatch }) {
   return (
     <Stage>
-      <div className="gx-srun">
-        <Band middle="LOBBY" right={`${seats.length} PLAYERS`} />
-        <div className="gx-lobby">
-          <div className="gx-qrbox">
-            <QrPlaceholder />
-            <p>QR code goes here</p>
-          </div>
-          <div className="gx-codebox">
-            <p className="gx-eyebrow">ROOM CODE</p>
-            <p className="gx-room">K7QM</p>
-            <ul className="gx-sseats">
-              {seats.map((seat) => (
-                <li key={seat.id}>
-                  <SeatChip size="screen" name={seat.name} online={seat.online} />
-                </li>
-              ))}
-            </ul>
-            <Button size="lg">Start</Button>
-          </div>
-        </div>
-        <footer className="gx-sfoot gx-steps">
-          <p>1 Read your clues aloud</p>
-          <p>2 Never show your phone</p>
-          <p>3 Pick a counter, tap a zone</p>
-        </footer>
-      </div>
+      <CrowdMatch match={match} />
     </Stage>
+  );
+}
+
+function Practice() {
+  return (
+    <CrowdFrame middle="PRACTICE" right="NO PENALTY" footer={<p>FIRST WAVE. TALK FAST.</p>}>
+      <div className="cc-crowd__match">
+        <ZoneMap />
+        <div className="cc-crowd__hud">
+          <Clock size="screen" label="MATCH" msLeft={null} untimed />
+          <Shields size="screen" value={3} muted />
+          <Clock size="screen-sm" label="WAVE" msLeft={null} untimed />
+        </div>
+      </div>
+    </CrowdFrame>
   );
 }
 
@@ -193,11 +93,13 @@ function Full({ children }: { children: ReactNode }) {
 
 export const SCREEN_STATES = [
   'lobby',
+  'lobby-local',
   'practice',
   'running',
   'running-low',
   'locked-out',
   'paused',
+  'match-over',
   'debrief',
   'error-connection',
   'error-room-gone',
@@ -207,24 +109,24 @@ export const SCREEN_STATES = [
 export type ScreenState = (typeof SCREEN_STATES)[number];
 
 export const SCREEN: Record<ScreenState, { title: string; render: () => ReactNode }> = {
-  lobby: { title: 'Lobby', render: () => <Lobby /> },
-  practice: { title: 'Practice', render: () => <Running match={{ ...publicMatch, lastResult: null }} practice /> },
+  lobby: { title: 'Lobby', render: () => <Lobby host="192.168.1.20:3000" lobby={seats} /> },
+  'lobby-local': {
+    title: 'Lobby, empty, on an address phones cannot reach',
+    render: () => <Lobby host="localhost:3000" lobby={[]} />,
+  },
+  practice: {
+    title: 'Practice',
+    render: () => (
+      <Stage>
+        <Practice />
+      </Stage>
+    ),
+  },
   running: { title: 'Running', render: () => <Running match={publicMatch} /> },
   'running-low': { title: 'Running, clock low and one shield', render: () => <Running match={lowMatch} /> },
   'locked-out': {
     title: 'Locked out',
-    render: () => (
-      <Running
-        match={{ ...publicMatch, lockMsLeft: 1400, shields: 2 }}
-        footer={
-          <p className="gx-sfoot-line">
-            <LockIcon />
-            <span>LOCKED OUT</span>
-            <span>{seconds(1400)}</span>
-          </p>
-        }
-      />
-    ),
+    render: () => <Running match={{ ...publicMatch, lockMsLeft: 1400, shields: 2 }} />,
   },
   paused: {
     title: 'Paused (design only, T15)',
@@ -236,20 +138,26 @@ export const SCREEN: Record<ScreenState, { title: string; render: () => ReactNod
       </Full>
     ),
   },
+  'match-over': {
+    title: 'Match over',
+    render: () => (
+      <Stage>
+        <div className="gx-srun">
+          <CrowdOver match={overMatch} />
+        </div>
+      </Stage>
+    ),
+  },
   debrief: { title: 'Debrief', render: () => <Debrief /> },
   'error-connection': {
     title: 'Error: connection lost',
     render: () => (
-      <Running
-        match={publicMatch}
-        dim
-        footer={
-          <p className="gx-sfoot-line">
-            <OfflineIcon />
-            <span>CONNECTION LOST. RECONNECTING...</span>
-          </p>
-        }
-      />
+      <Stage>
+        <div className="gx-dim">
+          <CrowdMatch match={publicMatch} />
+        </div>
+        <LinkLost />
+      </Stage>
     ),
   },
   'error-room-gone': {

@@ -8,7 +8,7 @@ Every font and asset in the repository is listed here. Add a row before adding a
 | Barlow 400 and 600 | Same as above | SIL Open Font License 1.1 | `src/client/fonts/barlow-latin-400-normal.woff2`, `src/client/fonts/barlow-latin-600-normal.woff2` | 2026-12-18 |
 | Icons (23) | Drawn for this project, traced from nothing | AGPL-3.0-only, same as the repository | `src/client/icons/` | 2026-12-18 |
 | Mockup captures | Made from this project's own components | AGPL-3.0-only | `docs/design/` | 2026-12-18 |
-| QR placeholder | Drawn for this project; it is not a valid QR code | AGPL-3.0-only | `src/client/gallery/ScreenMockups.tsx` | 2026-12-18 |
+| QR code | Drawn when the page runs, from the `qrcode` 1.5.4 package | MIT (the package) | `src/client/components/QrCode.tsx` | 2026-12-22 |
 | Spaceteam | Inspiration for the idea of players relaying information by voice | None used | None | 2026-12-18 |
 
 ## Fonts
