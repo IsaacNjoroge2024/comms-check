@@ -50,6 +50,7 @@ export interface ServerToClientEvents {
   player: (state: PlayerState) => void;
   released: () => void;
   replaced: () => void;
+  restarting: () => void;
 }
 
 export type EventName = keyof ClientToServerEvents;

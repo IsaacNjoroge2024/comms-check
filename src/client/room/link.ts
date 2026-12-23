@@ -12,19 +12,20 @@ import {
 export type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 type LinkStatus = 'connecting' | 'online' | 'lost';
 type SharedView = { step: 'refused'; reason: Reason } | { step: 'outdated' };
-export type Snapshot<View> = { link: LinkStatus; view: View | SharedView };
+export type Snapshot<View> = { link: LinkStatus; restarting: boolean; view: View | SharedView };
 export type SendResult<E extends EventName> = EventReply<E> | { ok: false; reason: 'OFFLINE' };
 
 export const OFFLINE = { ok: false, reason: 'OFFLINE' } as const;
 const RETRY_MS = 1_000;
 
 export function createLink<View>(socket: GameSocket, first: View, enter: () => Promise<void>) {
-  let snapshot: Snapshot<View> = { link: 'connecting', view: first };
+  let snapshot: Snapshot<View> = { link: 'connecting', restarting: false, view: first };
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
   const listeners = new Set<() => void>();
 
   const set = (change: Partial<Snapshot<View>>) => {
     snapshot = { ...snapshot, ...change };
+    if (change.link === 'online') snapshot.restarting = false;
     for (const listener of listeners) listener();
   };
 
@@ -65,6 +66,7 @@ export function createLink<View>(socket: GameSocket, first: View, enter: () => P
 
     open() {
       socket.on('connect', () => void enter());
+      socket.on('restarting', () => set({ restarting: true }));
       socket.on('disconnect', (reason) => {
         set({ link: 'lost' });
         if (reason === 'io server disconnect') retryLater();

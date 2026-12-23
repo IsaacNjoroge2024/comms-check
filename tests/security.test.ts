@@ -1,6 +1,27 @@
 import assert from 'node:assert/strict';
+import type { IncomingMessage } from 'node:http';
 import { test, type TestContext } from 'node:test';
-import { createRateLimit } from '../src/server/security.ts';
+import { allowOrigin, createRateLimit } from '../src/server/security.ts';
+
+test('behind an HTTPS proxy only the page on the same host may connect', () => {
+  const allowed = (origin: string | undefined) => {
+    let answer: boolean | undefined;
+    const request = { headers: { host: 'demo.example', origin } } as IncomingMessage;
+    allowOrigin(request, (_error, ok) => {
+      answer = ok;
+    });
+    return answer;
+  };
+  assert.equal(allowed('https://demo.example'), true);
+  assert.equal(allowed(undefined), true, 'tools that are not browsers send no Origin');
+  for (const origin of [
+    'https://other.example',
+    'https://demo.example.other.example',
+    'https://demo.example:8443',
+    'null',
+  ])
+    assert.equal(allowed(origin), false, origin);
+});
 
 test('the rate limit allows a burst, then refills with time, and starts no timer', (t: TestContext) => {
   const intervals = t.mock.method(globalThis, 'setInterval');

@@ -9,7 +9,7 @@ import { Refusal } from './Refusal.tsx';
 import { joinLink } from './route.ts';
 
 export function ScreenPage() {
-  const { room, link, view } = useScreenRoom();
+  const { room, link, restarting, view } = useScreenRoom();
   const lost = link === 'lost';
 
   switch (view.step) {
@@ -56,7 +56,7 @@ export function ScreenPage() {
         </StatusPanel>
       );
     case 'open':
-      return <OpenRoom view={view} room={room} lost={lost} />;
+      return <OpenRoom view={view} room={room} lost={lost} restarting={restarting} />;
   }
 }
 
@@ -64,9 +64,10 @@ interface OpenRoomProps {
   view: Extract<ScreenView, { step: 'open' }>;
   room: ReturnType<typeof useScreenRoom>['room'];
   lost: boolean;
+  restarting: boolean;
 }
 
-function OpenRoom({ view: { code, publicUrl, state, receivedAt }, room, lost }: OpenRoomProps) {
+function OpenRoom({ view: { code, publicUrl, state, receivedAt }, room, lost, restarting }: OpenRoomProps) {
   const [sending, setSending] = useState(false);
   const [refusal, setRefusal] = useState<Reason | 'OFFLINE' | null>(null);
   const dismiss = useCallback(() => setRefusal(null), []);
@@ -97,7 +98,7 @@ function OpenRoom({ view: { code, publicUrl, state, receivedAt }, room, lost }: 
           <CrowdOver match={match} clearing={sending} onNext={() => send(room.nextTeam)} />
         )}
       </div>
-      {lost ? <LinkLost /> : null}
+      {lost ? <LinkLost restarting={restarting} /> : null}
       <ToastRegion>{refusal ? <Refusal reason={refusal} onDone={dismiss} /> : null}</ToastRegion>
     </>
   );
