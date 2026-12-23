@@ -33,7 +33,7 @@ Checked on 23 December 2026 against [Render pricing](https://render.com/pricing)
 | Branch | `main` |
 | Auto-Deploy | After CI Checks Pass |
 
-Do not set `PORT`: Render does. `PUBLIC_URL` is the address at the top of the service's page, such as `https://comms-check.onrender.com`, without a `/` at the end. If it is wrong, the QR code and the join link open the wrong address.
+Do not set `PORT`: Render does. `PUBLIC_URL` is the address at the top of the service's page, such as `https://comms-check-14rh.onrender.com`, without a `/` at the end. If it is wrong, the QR code and the join link open the wrong address.
 
 Render passes environment variables to the image build as build arguments. Never add `ARG STAFF_PIN` to the `Dockerfile`, or the PIN ends up in the image.
 
@@ -47,7 +47,9 @@ Render passes environment variables to the image build as build arguments. Never
 
 ## Every deployment
 
-A push to `main` runs CI. If it passes, Render builds the image, starts the new version and moves new visitors to it once `/healthz` answers. About 60 seconds later it stops the old version, so **running matches are lost**. Phones and screens are told that the game is restarting; the screen then opens a new room and players scan the new code. During those 60 seconds a new phone cannot join an old room, so do not merge while people play.
+A push to `main` runs CI. If it passes, Render builds the image, starts the new version and moves visitors to it once `/healthz` answers. A few seconds later it cuts every open connection to the old version, so **running matches are lost**: do not merge while people play.
+
+Render cuts the connections before the server can send its `restarting` notice, so phones and screens show "connection lost" for about a second. The screen then opens a new room, and phones ask for the new code.
 
 If the build or the health check fails, the old version keeps running.
 
@@ -56,9 +58,9 @@ If the build or the health check fails, the old version keeps running.
 In PowerShell type `curl.exe`, because `curl` is another command there.
 
 ```
-curl -i https://comms-check.onrender.com/healthz
-curl -i -H "Origin: https://comms-check.onrender.com" "https://comms-check.onrender.com/socket.io/?EIO=4&transport=polling"
-curl -i -H "Origin: https://other.example" "https://comms-check.onrender.com/socket.io/?EIO=4&transport=polling"
+curl -i https://comms-check-14rh.onrender.com/healthz
+curl -i -H "Origin: https://comms-check-14rh.onrender.com" "https://comms-check-14rh.onrender.com/socket.io/?EIO=4&transport=polling"
+curl -i -H "Origin: https://other.example" "https://comms-check-14rh.onrender.com/socket.io/?EIO=4&transport=polling"
 ```
 
 Expected: `200` with `ok`, `200`, `403`.
@@ -78,5 +80,5 @@ Later work is merged as usual and tried on a computer (`npm start`, or the image
 
 ```
 docker build -t comms-check .
-docker run --rm -p 3000:3000 -e STAFF_PIN=<10 to 64 characters> comms-check
+docker run --rm -p 3000:3000 -e STAFF_PIN='replace-with-your-own-pin' comms-check
 ```
