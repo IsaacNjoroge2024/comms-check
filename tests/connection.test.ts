@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { connect } from 'node:net';
 import { test } from 'node:test';
 import { io } from 'socket.io-client';
 import type { GameSocket } from '../src/client/room/link.ts';
@@ -151,6 +152,55 @@ test('the screen is told the public address when it opens a room, after a refres
     await until<{ link: string }>(after.room, (s) => s.link === 'online', 'the connection to return');
     assert.equal(address(after), 'http://192.168.1.20:3000');
   }, 'http://192.168.1.20:3000'));
+
+test('a server that stops tells the screen and the phone, and the notice ends when they are back', async () => {
+  const harness = await setup();
+  let next: Awaited<ReturnType<typeof startServer>> | undefined;
+  try {
+    const screen = await harness.openScreen();
+    const phone = await harness.seat(screen.code);
+    const stopped = [screen.room, phone.room].map((room) =>
+      until<{ link: string; restarting: boolean }>(room, (s) => s.link === 'lost' && s.restarting, 'the notice'),
+    );
+    await harness.server.close();
+    await Promise.all(stopped);
+    next = await startServer({ port: harness.server.port, staffPin });
+    const back = await until(screen.room, (s) => s.link === 'online', 'the screen to return');
+    assert.equal(back.restarting, false);
+    assert.ok(back.view.step === 'open' && back.view.code !== screen.code);
+    const refused = await until(phone.room, (s) => s.link === 'online', 'the phone to return');
+    assert.equal(refused.restarting, false);
+    assert.deepEqual(refused.view, { step: 'refused', reason: 'NOT_FOUND' });
+  } finally {
+    await harness.stop();
+    await next?.close();
+  }
+});
+
+test('a client that never answers cannot hold up a stop', async () => {
+  const server = await startServer({ port: 0, staffPin });
+  const silent = connect(server.port, '127.0.0.1');
+  try {
+    silent.write(
+      [
+        'GET /socket.io/?EIO=4&transport=websocket HTTP/1.1',
+        'Host: test',
+        'Connection: Upgrade',
+        'Upgrade: websocket',
+        'Sec-WebSocket-Version: 13',
+        'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==',
+        '\r\n',
+      ].join('\r\n'),
+    );
+    await new Promise((resolve) => silent.once('data', resolve));
+    silent.pause();
+    const started = performance.now();
+    await server.close();
+    assert.ok(performance.now() - started < 5_000);
+  } finally {
+    silent.destroy();
+  }
+});
 
 test('a dropped connection rejoins and re-watches by itself, even when storage is blocked', () =>
   withServer(async ({ server, openScreen, seat }) => {

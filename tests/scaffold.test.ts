@@ -11,6 +11,12 @@ test('every dependency is pinned to an exact version', () => {
   for (const [name, version] of versions) assert.match(String(version), /^\d+\.\d+\.\d+$/, name);
 });
 
+test('the image uses the Node version in .nvmrc and starts from an empty list of files', () => {
+  const bases = read('Dockerfile').match(/^FROM \S+/gm);
+  assert.deepEqual(bases, Array(2).fill(`FROM node:${read('.nvmrc').trim()}-slim`));
+  assert.equal(read('.dockerignore').split(/\r?\n/)[0], '*');
+});
+
 test('.env.example lists the settings and keeps STAFF_PIN empty', () => {
   const lines = read('.env.example').split(/\r?\n/);
   const pins = lines.filter((line) => line.startsWith('STAFF_PIN='));

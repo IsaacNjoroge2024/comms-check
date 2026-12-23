@@ -28,11 +28,11 @@ export function CrowdFrame({ middle, right, footer, children }: CrowdFrameProps)
   );
 }
 
-export function LinkLost() {
+export function LinkLost({ restarting = false }: { restarting?: boolean }) {
   return (
     <p className="cc-link-lost" role="status">
       <OfflineIcon />
-      CONNECTION LOST. RECONNECTING...
+      {restarting ? 'THE GAME IS RESTARTING. A NEW ROOM WILL OPEN.' : 'CONNECTION LOST. RECONNECTING...'}
     </p>
   );
 }

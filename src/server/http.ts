@@ -10,8 +10,13 @@ export type GameSocket = Socket<ClientToServerEvents, ServerToClientEvents>;
 const PING_INTERVAL_MS = 4_000;
 const PING_TIMEOUT_MS = 4_000;
 
-export function createTransport(pages?: RequestListener) {
-  const http = createServer(pages ?? ((_req, res) => res.writeHead(404).end()));
+const notFound: RequestListener = (_req, res) => res.writeHead(404).end();
+
+export function createTransport(pages: RequestListener = notFound) {
+  const http = createServer((req, res) => {
+    if (req.url !== '/healthz') return pages(req, res);
+    res.writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }).end('ok');
+  });
   const io: GameServer = new Server(http, {
     serveClient: false,
     maxHttpBufferSize: 4_000,

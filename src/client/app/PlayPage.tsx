@@ -22,7 +22,7 @@ export function PlayPage() {
 }
 
 function PlayRoom({ code }: { code: string }) {
-  const { room, link, view } = usePlayerRoom(code);
+  const { room, link, restarting, view } = usePlayerRoom(code);
   const lost = link === 'lost';
 
   // A released phone that reloads by itself must not take a seat from the next team.
@@ -101,8 +101,10 @@ function PlayRoom({ code }: { code: string }) {
           </div>
           <ToastRegion>
             {lost ? (
-              <Toast kind="warning" title="Reconnecting...">
-                Keep this page open. You will be put back in.
+              <Toast kind="warning" title={restarting ? 'The game is restarting' : 'Reconnecting...'}>
+                {restarting
+                  ? 'Soon the screen shows a new code. Scan it.'
+                  : 'Keep this page open. You will be put back in.'}
               </Toast>
             ) : view.turn.refusal ? (
               <Refusal reason={view.turn.refusal} onDone={room.dismiss} />

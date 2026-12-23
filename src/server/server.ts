@@ -7,6 +7,9 @@ import { realScheduler, startLoop, type Scheduler } from './loop.ts';
 import { createPublisher, type Context, type Room } from './rooms.ts';
 import { createPinCheck } from './security.ts';
 
+// A phone that is asleep never answers the close, so stop waiting for it.
+const CLOSE_WAIT_MS = 2_000;
+
 export async function startServer(options: {
   port: number;
   staffPin: string;
@@ -34,5 +37,15 @@ export async function startServer(options: {
   io.on('connection', (socket) => registerHandlers(socket, ctx));
 
   const port = await listen(http, options.port);
-  return { port, rooms, close: () => new Promise<void>((done) => { loop.stop(); io.close(() => done()); }) };
+  const close = () =>
+    new Promise<void>((done) => {
+      loop.stop();
+      io.emit('restarting');
+      const deadline = setTimeout(done, CLOSE_WAIT_MS);
+      io.close(() => {
+        clearTimeout(deadline);
+        done();
+      });
+    });
+  return { port, rooms, close };
 }

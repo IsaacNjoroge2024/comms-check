@@ -23,6 +23,18 @@ test('the server does not serve the Socket.IO client script', async () => {
   }
 });
 
+test('/healthz answers ok and nothing else, before the pages can', async () => {
+  const server = await startServer({ port: 0, staffPin, pages: (_req, res) => res.end('a page') });
+  try {
+    const response = await fetch(`http://127.0.0.1:${server.port}/healthz`);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.equal(await response.text(), 'ok');
+  } finally {
+    await server.close();
+  }
+});
+
 const script = 'export const greeting = "hello from the game";\n'.repeat(400);
 const page = '<!doctype html><title>Comms Check</title><p>Hello</p>\n'.repeat(40);
 

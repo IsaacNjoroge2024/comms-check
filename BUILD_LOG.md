@@ -1,5 +1,19 @@
 # Build log
 
+## 2026-12-23 - T11 container, health check and deployment to Render
+
+Tool: Claude (Claude Code).
+
+Asked for: the T11 public demo: a container, a health check, a clean stop with a notice to players, one always-on instance, and deployment from `main` after CI passes.
+
+Got: a two-stage `Dockerfile` that runs as `node`, a `.dockerignore` that allows only the files the build needs, and `docs/DEPLOY.md` with limits, settings, checks and the freeze for judging. `/healthz` answers `ok` and nothing else. A server that stops sends the new `restarting` event, and the screen and phones say so. No dependency or game rule changed.
+
+Changed from the ticket: the host is Render, not Fly.io, because Fly.io needs a payment card and the demo should not. So there is no `fly.toml`, deploy token or volume. Render itself waits for CI before it deploys `main`, so `ci.yml` is unchanged. The free plan sleeps after 15 minutes without traffic, which an uptime monitor is meant to prevent, and it has no lasting storage for the leaderboard in T16.
+
+What was wrong: `/healthz` already answered 200 with the game's page, so a health check would have tested nothing. A client that never answers, such as a sleeping phone, kept the server from closing until it was killed; it now waits 2 s at most. Phones promised "You will be put back in" during a restart, which is false because rooms are lost. The first image build failed because `.dockerignore` left out `tsconfig.json`.
+
+How I checked it: `lint` (60 warnings, unchanged, 0 errors), `typecheck`, `test` (133 passing: 128 before plus 5), `build`, `e2e` and `npm audit --audit-level=high` passed. The image was run like a small Render instance (port 10000, 512 MB, a tenth of a CPU): the e2e match passed against it, it used 52 MB, `docker stop` ended with exit code 0, and a PIN given as a build argument was not in the image. Behind a local HTTPS proxy, its own origin connected, others were refused and a match ran over `wss`; with 50 rooms and 297 clients it used about 55 MB, and every load-test client got the notice. Not checked yet: the Render service itself, its real address, mobile data, the uptime monitor and a deployment while people play.
+
 ## 2026-12-22 - T10 crowd screen: lobby, match display and map
 
 Tool: Claude (Claude Code).
