@@ -78,6 +78,8 @@ Later work is merged as usual and tried on a computer (`npm start`, or the image
 
 ## Run the image on a computer
 
+Replace the PIN with your own, 10 to 64 characters long.
+
 ```
 docker build -t comms-check .
 docker run --rm -p 3000:3000 -e STAFF_PIN='replace-with-your-own-pin' comms-check
