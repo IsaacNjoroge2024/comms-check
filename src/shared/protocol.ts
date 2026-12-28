@@ -1,9 +1,9 @@
 // The message contract between the server and the browser. Never import from src/server here.
 import type { z } from 'zod';
-import type { Counter, Fragment, WaveResult } from './game.ts';
-import type { Create, Deploy, Join, Reset, Watch } from './schemas.ts';
+import type { Counter, Fragment, PracticeMiss, WaveResult } from './game.ts';
+import type { Create, Deploy, Join, Reset, Skip, Try, Watch } from './schemas.ts';
 
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 export const PROTOCOL_MISMATCH = 'PROTOCOL_MISMATCH';
 
 export const REASONS = [
@@ -39,6 +39,9 @@ export interface ClientToServerEvents {
   // the same connection gets ALREADY_CREATED while its own room still exists.
   'room:watch': Send<z.input<typeof Watch>, { publicUrl: string | null }>;
   'room:join': Send<z.input<typeof Join>, { token: string }>;
+  'match:practice': Send<z.input<typeof Watch>>;
+  'practice:deploy': Send<z.input<typeof Try>, { hit: boolean }>;
+  'practice:skip': Send<z.input<typeof Skip>>;
   'match:start': Send<z.input<typeof Watch>>;
   'match:deploy': Send<z.input<typeof Deploy>, { hit: boolean }>;
   'room:next': Send<z.input<typeof Watch>>;
@@ -80,5 +83,19 @@ export type PlayerMatch = PublicMatch & {
   rejoining: boolean;
 };
 
-export type ScreenState = { lobby: LobbySeat[]; match: PublicMatch | null };
-export type PlayerState = { lobby: LobbySeat[]; seat: Pick<LobbySeat, 'id' | 'name'>; match: PlayerMatch | null };
+export type PublicPractice = {
+  id: string;
+  lastMiss: { by: string; kind: PracticeMiss } | null;
+  solvedBy: string | null;
+  callsigns: Record<string, string>;
+};
+
+export type PlayerPractice = PublicPractice & Pick<PlayerMatch, 'kit' | 'fragments'>;
+
+export type ScreenState = { lobby: LobbySeat[]; match: PublicMatch | null; practice: PublicPractice | null };
+export type PlayerState = {
+  lobby: LobbySeat[];
+  seat: Pick<LobbySeat, 'id' | 'name'>;
+  match: PlayerMatch | null;
+  practice: PlayerPractice | null;
+};

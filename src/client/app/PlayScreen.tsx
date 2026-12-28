@@ -7,12 +7,12 @@ import './play.css';
 
 const LOCKOUT_MS = 2_000;
 
-export function Clues({ match, hint }: { match: PlayerMatch; hint?: string }) {
+function Clues({ match }: { match: PlayerMatch }) {
   if (match.rejoining) return <ClueCard state="waiting" />;
   if (match.jammed) return <ClueCard state="jammed" />;
   if (match.fragments.length === 0) return <ClueCard state="none" />;
   return clueCards(match.fragments).map((fragment) => (
-    <ClueCard key={`${match.waveId}-${fragment.kind}`} fragment={fragment} hint={hint} />
+    <ClueCard key={`${match.waveId}-${fragment.kind}`} fragment={fragment} />
   ));
 }
 

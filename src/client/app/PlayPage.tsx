@@ -7,6 +7,7 @@ import type { PlayerView } from '../room/player.ts';
 import { useMatchClocks, usePlayerRoom } from '../room/useRoom.ts';
 import { Lobby } from './Lobby.tsx';
 import { PlayScreen } from './PlayScreen.tsx';
+import { PracticeScreen } from './PracticeScreen.tsx';
 import { Refusal } from './Refusal.tsx';
 import { roomCodeOf } from './route.ts';
 import { keepAwake } from './wakeLock.ts';
@@ -119,8 +120,20 @@ type SeatedProps = Omit<Extract<PlayerView, { step: 'seated' }>, 'step'> & {
   room: ReturnType<typeof usePlayerRoom>['room'];
 };
 
-function Seated({ state: { match, lobby, seat }, ...rest }: SeatedProps) {
+function Seated({ state: { match, practice, lobby, seat }, ...rest }: SeatedProps) {
   useEffect(() => keepAwake(document, navigator.wakeLock), []);
+  if (practice) {
+    const { room, turn } = rest;
+    return (
+      <PracticeScreen
+        practice={practice}
+        turn={turn}
+        onPick={room.pick}
+        onFire={room.fire}
+        onSkip={room.skipPractice}
+      />
+    );
+  }
   if (!match) return <Lobby lobby={lobby} seat={seat} />;
   if (match.phase === 'OVER') return <StatusPanel title="Match over">Look at the screen for your score.</StatusPanel>;
   return <Match match={match} {...rest} />;

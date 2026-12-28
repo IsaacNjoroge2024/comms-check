@@ -209,12 +209,14 @@ What the server tells each client limits what the mockups may show (`src/shared/
 
 ### Phone (390x844; must also fit 360x640)
 
-Top bar (clock, wave, shields), clue area, counters in one row, then the four zones in a 2x2 grid. The lobby and play view are the game's own `Lobby` and `PlayScreen` from `src/client/app/`. During a lockout the lock bar covers the counters, so no state takes space from the clues. News for every phone (`WAVE 3 / SOLVED`, `WAVE 3 / EXPIRED`, `SHIELD / LOST`) replaces the wave number for 1.5 s. The longest clue set a phone can receive is 9 lines (WHERE 2, WHAT 2, FILTER 1, RULE 4). After hand-offs in a match of four or five it arrives as five pieces, so both RULE halves share one card; solo mode shows the set with four counters. That is the 360x640 stress frame, and it fits without scrolling. On a shorter screen (320x568) the heaviest states do not fit, so the clue area scrolls inside itself instead of covering the buttons; the page itself never scrolls. At 200% zoom the page may scroll vertically but never sideways.
+Top bar (clock, wave, shields), clue area, counters in one row, then the four zones in a 2x2 grid. The lobby, practice and play view are the game's own `Lobby`, `PracticeScreen` and `PlayScreen` from `src/client/app/`. During a lockout the lock bar covers the counters, so no state takes space from the clues. News for every phone (`WAVE 3 / SOLVED`, `WAVE 3 / EXPIRED`, `SHIELD / LOST`) replaces the wave number for 1.5 s. The longest clue set a phone can receive is 9 lines (WHERE 2, WHAT 2, FILTER 1, RULE 4). After hand-offs in a match of four or five it arrives as five pieces, so both RULE halves share one card; solo mode shows the set with four counters. That is the 360x640 stress frame, and it fits without scrolling. On a shorter screen (320x568) the heaviest states do not fit, so the clue area scrolls inside itself instead of covering the buttons; the page itself never scrolls. At 200% zoom the page may scroll vertically but never sideways.
 
 | State | What it shows |
 |---|---|
-| `lobby` | Callsign, teammates as seat chips, "Waiting for the screen" ("Waiting for teammates" until two are online) |
-| `practice` | PRACTICE tag, UNTIMED, muted shields with NO PENALTY, a hint under each clue, Skip |
+| `lobby` | Callsign, teammates as seat chips, "Waiting for the screen" ("Waiting for teammates" until two are online), the three how-to-play steps |
+| `practice` | PRACTICE tag (a plain word on short phones), UNTIMED, muted shields with NO PENALTY, a hint under each clue, one line that says what to do, Skip |
+| `practice-miss` | The same line says who missed and which part was wrong. MISS stays on the zone until the next pick; nothing is locked |
+| `practice-solved` | "Practice solved", who solved it, and that the host starts the match |
 | `running` | The layout above, one counter selected and the zones armed |
 | `running-longest` | 9 clue lines, four counters, 360x640 |
 | `locked-out` | "LOCKED" bar with seconds over the counters, zones hatched and locked, MISS on the tapped zone, SHIELD LOST |
@@ -234,13 +236,15 @@ Top bar (clock, wave, shields), clue area, counters in one row, then the four zo
 
 ### Screen (1920x1080)
 
-Every state except `practice`, `paused` and `debrief` is the game's own `src/client/app/CrowdScreen.tsx`. A band (wordmark, wave, score), the permanent four-zone map on the left (plain SVG icons, no WebGL, the fallback if T18 is cut), the clock, shields and wave clock on the right, and a footer band with the last wave. Sizes follow section 4.
+Every state except `paused` and `debrief` is the game's own `src/client/app/CrowdScreen.tsx`. A band (wordmark, wave, score), the permanent four-zone map on the left (plain SVG icons, no WebGL, the fallback if T18 is cut), the clock, shields and wave clock on the right, and a footer band with the last wave. Sizes follow section 4.
 
 | State | What changes |
 |---|---|
-| `lobby` | QR code, join link, room code at 8rem, seat chips, Start (disabled until two players are online), three short steps |
+| `lobby` | QR code, join link, room code at 8rem, seat chips, Start and Practice (disabled until two players are online), three short steps |
 | `lobby-local` | Empty lobby on `localhost`: a notice instead of a QR code no phone could open |
-| `practice` | PRACTICE, UNTIMED, NO PENALTY |
+| `practice` | PRACTICE, UNTIMED, NO PENALTY. Start takes the place of the wave clock |
+| `practice-miss` | The footer explains the miss, as on the phones |
+| `practice-solved` | The footer says who solved it and to press Start |
 | `running` | The layout above |
 | `running-low` | Low clock (icon, word and stripes) and one shield |
 | `locked-out` | Footer: lock icon, LOCKED OUT, seconds |
@@ -289,7 +293,7 @@ Checked 2026-12-18.
 
 ## 11. Review log
 
-Acceptance items that need a person. Nothing below is filled in yet. Fill a row only from a real session (no names, same rule as `docs/PLAYTESTS.md`); a review by Claude does not count.
+Acceptance items that need a person, to be done in T28 (#41). Nothing below is filled in yet. Fill a row only from a real session (no names, same rule as `docs/PLAYTESTS.md`); a review by Claude does not count.
 
 **Review by someone who has not seen the game** (5 minutes). Show `docs/design/phone-running.png` for 5 seconds, hide it, ask what shapes they saw and what they think they do. Show `screen-running.png` for 5 seconds: who is winning or losing, how long is left? Show `phone-locked-out.png` and `phone-jammed.png`: what is wrong with this phone? Show `phone-error-room.png` and `phone-error-refresh.png`: what would you do next? Ask whether they could tell the four shapes apart by shape alone, and what was confusing.
 
@@ -311,7 +315,7 @@ Acceptance items that need a person. Nothing below is filled in yet. Fill a row 
 |---|---|---|---|---|
 | | | | | |
 
-**Real phones:** not checked.
+**Real phones:** not checked (T28).
 
 ## 12. Not done, on purpose
 

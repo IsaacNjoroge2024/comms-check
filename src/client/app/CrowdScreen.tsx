@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import { ZONES } from '../../shared/game.ts';
-import type { LobbySeat, PublicMatch } from '../../shared/protocol.ts';
+import type { LobbySeat, PublicMatch, PublicPractice } from '../../shared/protocol.ts';
 import { Button, Clock, OutcomeChip, QrCode, SeatChip, Shields, ZoneTile } from '../components/index.ts';
-import { LockIcon, OfflineIcon } from '../icons/index.ts';
+import { HitIcon, LockIcon, OfflineIcon } from '../icons/index.ts';
 import { MATCH_MS, seconds, WAVE_MS } from '../room/clock.ts';
+import { HOW_TO_PLAY, practiceTip } from '../room/messages.ts';
 import type { JoinLink } from './route.ts';
 import './crowd.css';
 
@@ -37,27 +38,30 @@ export function LinkLost({ restarting = false }: { restarting?: boolean }) {
   );
 }
 
+const onlineIn = (lobby: LobbySeat[]) => lobby.filter((seat) => seat.online).length;
+
 export interface CrowdLobbyProps {
   code: string;
   link: JoinLink;
   lobby: LobbySeat[];
   starting?: boolean;
+  practising?: boolean;
   onStart?: () => void;
+  onPractice?: () => void;
 }
 
-export function CrowdLobby({ code, link, lobby, starting = false, onStart }: CrowdLobbyProps) {
-  const online = lobby.filter((seat) => seat.online).length;
+export function CrowdLobby(props: CrowdLobbyProps) {
+  const { code, link, lobby, starting = false, practising = false, onStart, onPractice } = props;
+  const online = onlineIn(lobby);
   return (
     <CrowdFrame
       middle="LOBBY"
       right={`${online} ${online === 1 ? 'PLAYER' : 'PLAYERS'}`}
-      footer={
-        <>
-          <p>1 Read your clues aloud</p>
-          <p>2 Never show your phone</p>
-          <p>3 Pick a counter, tap a zone</p>
-        </>
-      }
+      footer={HOW_TO_PLAY.map((step, i) => (
+        <p key={step}>
+          {i + 1} {step}
+        </p>
+      ))}
     >
       <div className="cc-crowd__lobby">
         <div className="cc-crowd__join">
@@ -87,8 +91,17 @@ export function CrowdLobby({ code, link, lobby, starting = false, onStart }: Cro
             <p className="cc-crowd__label">2 to 5 players can join.</p>
           )}
           <div className="cc-crowd__start">
-            <Button size="lg" disabled={online < 2} loading={starting} onClick={onStart}>
+            <Button size="lg" disabled={online < 2 || practising} loading={starting} onClick={onStart}>
               Start
+            </Button>
+            <Button
+              variant="secondary"
+              size="lg"
+              disabled={online < 2 || starting}
+              loading={practising}
+              onClick={onPractice}
+            >
+              Practice
             </Button>
             {online < 2 ? <p className="cc-crowd__label">Needs 2 players</p> : null}
           </div>
@@ -148,6 +161,50 @@ export function CrowdMatch({ match }: { match: PublicMatch }) {
           <Clock size="screen" label="MATCH" msLeft={match.matchMsLeft} totalMs={MATCH_MS} />
           <Shields size="screen" value={match.shields} />
           <Clock size="screen-sm" label="WAVE" msLeft={match.waveMsLeft} totalMs={WAVE_MS} />
+        </div>
+      </div>
+    </CrowdFrame>
+  );
+}
+
+export interface CrowdPracticeProps {
+  practice: PublicPractice;
+  lobby: LobbySeat[];
+  starting?: boolean;
+  onStart?: () => void;
+}
+
+export function CrowdPractice({ practice, lobby, starting = false, onStart }: CrowdPracticeProps) {
+  const { solvedBy, callsigns } = practice;
+  const alone = onlineIn(lobby) < 2;
+  return (
+    <CrowdFrame
+      middle="PRACTICE"
+      right="NO PENALTY"
+      footer={
+        <p className="cc-crowd__news" role="status">
+          {solvedBy ? (
+            <>
+              <HitIcon />
+              <span>{callsigns[solvedBy]} solved it. Press Start for the real match.</span>
+            </>
+          ) : (
+            practiceTip(practice)
+          )}
+        </p>
+      }
+    >
+      <div className="cc-crowd__match">
+        <ZoneMap />
+        <div className="cc-crowd__hud">
+          <Clock size="screen" label="MATCH" msLeft={null} untimed />
+          <Shields size="screen" value={3} muted />
+          <div className="cc-crowd__start">
+            <Button size="lg" disabled={alone} loading={starting} onClick={onStart}>
+              Start
+            </Button>
+            {alone ? <p className="cc-crowd__label">Needs 2 players</p> : null}
+          </div>
         </div>
       </div>
     </CrowdFrame>

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { keepAwake } from '../src/client/app/wakeLock.ts';
-import { clueCards, FRESH_TURN, followMatch, NOTICE_MS, type Turn } from '../src/client/room/turn.ts';
+import { clueCards, FRESH_TURN, followMatch, followPractice, NOTICE_MS, type Turn } from '../src/client/room/turn.ts';
 import { createMatch, deploy, handOff, playerView } from '../src/server/engine.ts';
 import type { Fragment } from '../src/shared/game.ts';
-import type { PlayerMatch } from '../src/shared/protocol.ts';
+import type { PlayerMatch, PlayerPractice } from '../src/shared/protocol.ts';
 
 const before: PlayerMatch = { ...playerView(createMatch(['a', 'b'], 1, 0), 'a', 0), kit: ['WALL', 'NET'] };
 const picked: Turn = { ...FRESH_TURN, picked: 'WALL' };
@@ -20,6 +20,24 @@ test('a pick survives an update in the same wave and nothing else', () => {
   assert.deepEqual(follow({ phase: 'OVER' }), FRESH_TURN);
   assert.deepEqual(followMatch(picked, { ...before, phase: 'OVER' }, before, 0), FRESH_TURN, 'a second match');
   assert.deepEqual(followMatch(picked, before, null, 0), FRESH_TURN);
+});
+
+test('in practice a teammate miss keeps the pick, and starting or solving gives a fresh turn', () => {
+  const start: PlayerPractice = {
+    id: 'first',
+    lastMiss: null,
+    solvedBy: null,
+    callsigns: {},
+    kit: ['WALL'],
+    fragments: [],
+  };
+  const missed: PlayerPractice = { ...start, lastMiss: { by: 'b', kind: 'WRONG_ZONE' } };
+  assert.equal(followPractice(picked, start, missed).picked, 'WALL');
+  assert.equal(followPractice(picked, start, { ...start, kit: ['NET'] }).picked, null, 'the counter moved');
+  assert.equal(followPractice({ ...picked, refusal: 'OFFLINE' }, start, start).refusal, null);
+  assert.deepEqual(followPractice(picked, null, start), FRESH_TURN);
+  assert.deepEqual(followPractice(picked, start, { ...start, id: 'next' }), FRESH_TURN);
+  assert.deepEqual(followPractice(picked, start, { ...start, solvedBy: 'b' }), FRESH_TURN);
 });
 
 test('the notice names a closed wave or a lost shield, and an ordinary update leaves it alone', () => {

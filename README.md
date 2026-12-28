@@ -1,6 +1,6 @@
 # comms-check
 
-Comms Check: Talk or Lose. A mini game for a shared screen and phones, in development. The game engine and room server work, phones and the screen connect and recover, and a team can join by QR code and play a full match. Rules: [docs/GAME_SPEC.md](docs/GAME_SPEC.md).
+Comms Check: Talk or Lose. A mini game for a shared screen and phones, in development. The game engine and room server work, phones and the screen connect and recover, and a team can join by QR code, practise one untimed wave and play a full match. Rules: [docs/GAME_SPEC.md](docs/GAME_SPEC.md).
 
 ## Develop
 
@@ -14,7 +14,7 @@ npm test
 npm run build
 ```
 
-`npm run e2e` builds the game and plays a match in a browser with one screen and two phones. Install its browser once with `npx playwright install chromium`.
+`npm run e2e` builds the game and plays practice and a match in a browser with one screen and two phones. Install its browser once with `npx playwright install chromium`.
 
 ## Run
 

@@ -1,5 +1,5 @@
 import type { Fragment, WaveResult } from '../../shared/game.ts';
-import type { LobbySeat, PlayerMatch, PublicMatch } from '../../shared/protocol.ts';
+import type { LobbySeat, PlayerMatch, PlayerPractice, PublicMatch } from '../../shared/protocol.ts';
 
 export const callsigns: Record<string, string> = { p1: 'Falcon', p2: 'Comet', p3: 'Raven' };
 
@@ -79,6 +79,19 @@ export const playerMatch: PlayerMatch = {
   fragments,
   rejoining: false,
 };
+
+export const practice: PlayerPractice = {
+  id: 'practice',
+  lastMiss: null,
+  solvedBy: null,
+  callsigns,
+  kit: ['WALL', 'NET'],
+  fragments: [whereClue, ...longestFragments.filter(({ kind }) => kind === 'RULE')],
+};
+
+export const missedPractice: PlayerPractice = { ...practice, lastMiss: { by: 'p1', kind: 'WRONG_ZONE' } };
+
+export const solvedPractice: PlayerPractice = { ...practice, solvedBy: 'p1' };
 
 export const lowMatch: PublicMatch = { ...publicMatch, matchMsLeft: 8000, waveMsLeft: 6000, shields: 1, score: 2180 };
 

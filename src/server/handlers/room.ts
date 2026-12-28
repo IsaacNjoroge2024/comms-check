@@ -59,6 +59,7 @@ export function roomHandlers({ socket, session, ctx: { io, rooms, now, publicUrl
     }
     room.seats = [];
     room.match = null;
+    room.practice = null;
     publish(room);
     return { ok: true };
   });

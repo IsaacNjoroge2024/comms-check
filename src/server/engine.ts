@@ -2,9 +2,9 @@
 // The caller passes `now` (ms), which makes every rule testable.
 import {
   COUNTERS, SHAPES, ZONES,
-  type Counter, type Fragment, type Miss, type Shape, type Signal, type WaveResult, type Zone,
+  type Counter, type Fragment, type Miss, type PracticeMiss, type Shape, type Signal, type WaveResult, type Zone,
 } from '../shared/game.ts';
-import type { PlayerMatch, PublicMatch } from '../shared/protocol.ts';
+import type { PlayerMatch, PlayerPractice, PublicMatch, PublicPractice } from '../shared/protocol.ts';
 
 export { COUNTERS, SHAPES, ZONES };
 export type { Counter, Fragment, Miss, Shape, Signal, WaveResult, Zone };
@@ -42,6 +42,16 @@ export interface Match {
   misses: { by: string; kind: Miss }[];
   results: WaveResult[];
   rejoining: string[];
+  callsigns: Record<string, string>;
+}
+
+type Table = Pick<Match, 'players' | 'kits' | 'wave'>;
+
+/** One untimed wave. It has no score, shields, clock or results, so none can reach a match. */
+export interface Practice extends Table {
+  id: string;
+  lastMiss: { by: string; kind: PracticeMiss } | null;
+  solvedBy: string | null;
   callsigns: Record<string, string>;
 }
 
@@ -212,6 +222,13 @@ export function deploy(
   return { reply, changed: ticked || reply.ok };
 }
 
+function wrongPart({ answer }: Wave, pick: { counter: Counter; zone: Zone }): PracticeMiss | null {
+  const zoneOk = pick.zone === answer.zone;
+  const counterOk = pick.counter === answer.counter;
+  if (zoneOk && counterOk) return null;
+  return zoneOk ? 'WRONG_COUNTER' : counterOk ? 'WRONG_ZONE' : 'BOTH_WRONG';
+}
+
 function applyDeploy(
   m: Match,
   playerId: string,
@@ -223,9 +240,8 @@ function applyDeploy(
   if (!m.kits[playerId]?.includes(action.counter)) return { ok: false, reason: 'NOT_YOUR_COUNTER' };
   if (now < m.lockedUntil) return { ok: false, reason: 'LOCKED' };
 
-  const zoneOk = action.zone === m.wave.answer.zone;
-  const counterOk = action.counter === m.wave.answer.counter;
-  if (zoneOk && counterOk) {
+  const wrong = wrongPart(m.wave, action);
+  if (!wrong) {
     const tookMs = now - m.wave.startedAt;
     m.score += 1000 + Math.max(0, Math.round((CONFIG.waveMaxMs - tookMs) / 40));
     closeWave(m, 'SOLVED', now, playerId);
@@ -233,8 +249,7 @@ function applyDeploy(
     return { ok: true, hit: true };
   }
 
-  const kind: Miss =
-    action.zone === m.wave.decoyZone ? 'HIT_DECOY' : zoneOk ? 'WRONG_COUNTER' : counterOk ? 'WRONG_ZONE' : 'BOTH_WRONG';
+  const kind: Miss = action.zone === m.wave.decoyZone ? 'HIT_DECOY' : wrong;
   m.misses.push({ by: playerId, kind });
   m.shields -= 1;
   m.lockedUntil = now + CONFIG.lockoutMs;
@@ -245,26 +260,15 @@ function applyDeploy(
   return { ok: true, hit: false };
 }
 
-/**
- * A player has been gone too long. Their buttons and current clues move to the
- * others, so the wave stays solvable. With fewer than two players the match ends.
- * Returns whether anything changed.
- */
-export function handOff(m: Match, playerId: string, now: number): boolean {
-  const ticked = tick(m, now);
-  if (m.phase !== 'RUNNING' || !(m.players.includes(playerId) || m.rejoining.includes(playerId))) return ticked;
+/** Moves a player's buttons and clues to the others. Returns false when too few are left to play the wave. */
+export function passOn(m: Table, playerId: string): boolean {
   m.players = m.players.filter((p) => p !== playerId);
-  m.rejoining = m.rejoining.filter((p) => p !== playerId);
   const kit = m.kits[playerId] ?? [];
   const clues = m.wave.fragments[playerId] ?? [];
   m.kits[playerId] = [];
   delete m.wave.fragments[playerId];
   if (m.wave.jammed === playerId) m.wave.jammed = null;
-  if (m.players.length < 2 || m.players.every((p) => !m.kits[p]?.length)) {
-    closeWave(m, 'ABANDONED', now, null);
-    m.phase = 'OVER';
-    return true;
-  }
+  if (m.players.length < 2 || m.players.every((p) => !m.kits[p]?.length)) return false;
   const fewest = (count: (p: string) => number, pool: string[]) =>
     pool.reduce((best, p) => (count(p) < count(best) ? p : best));
   for (const counter of kit) {
@@ -274,6 +278,18 @@ export function handOff(m: Match, playerId: string, now: number): boolean {
   const readers = m.players.filter((p) => p !== m.wave.jammed);
   for (const clue of clues) {
     m.wave.fragments[fewest((p) => m.wave.fragments[p]!.length, readers)]!.push(clue);
+  }
+  return true;
+}
+
+/** A player has been gone too long. Returns whether anything changed. */
+export function handOff(m: Match, playerId: string, now: number): boolean {
+  const ticked = tick(m, now);
+  if (m.phase !== 'RUNNING' || !(m.players.includes(playerId) || m.rejoining.includes(playerId))) return ticked;
+  m.rejoining = m.rejoining.filter((p) => p !== playerId);
+  if (!passOn(m, playerId)) {
+    closeWave(m, 'ABANDONED', now, null);
+    m.phase = 'OVER';
   }
   return true;
 }
@@ -313,4 +329,34 @@ export function playerView(m: Match, playerId: string, now: number): PlayerMatch
     fragments: m.phase === 'RUNNING' ? (m.wave.fragments[playerId] ?? []) : [],
     rejoining: m.phase === 'RUNNING' && m.rejoining.includes(playerId),
   };
+}
+
+/** Practice uses the first wave of a match of its own, so it has no fake signal and nobody is jammed. */
+export function createPractice(
+  id: string,
+  players: string[],
+  seed: number,
+  callsigns: Record<string, string> = {},
+): Practice {
+  const { kits, wave, ...match } = createMatch(players, seed, 0, players, callsigns);
+  return { id, players: match.players, kits, wave, lastMiss: null, solvedBy: null, callsigns: match.callsigns };
+}
+
+export function tryPractice(p: Practice, playerId: string, pick: { counter: Counter; zone: Zone }): DeployReply {
+  if (p.solvedBy) return { ok: false, reason: 'STALE_WAVE' };
+  if (!p.kits[playerId]?.includes(pick.counter)) return { ok: false, reason: 'NOT_YOUR_COUNTER' };
+  const wrong = wrongPart(p.wave, pick);
+  if (wrong) p.lastMiss = { by: playerId, kind: wrong };
+  else p.solvedBy = playerId;
+  return { ok: true, hit: !wrong };
+}
+
+export function publicPractice({ id, lastMiss, solvedBy, callsigns }: Practice): PublicPractice {
+  return { id, lastMiss, solvedBy, callsigns };
+}
+
+/** Null for a seat that is not in the practice: it joined late, or was away too long. It waits in the lobby. */
+export function playerPractice(p: Practice, playerId: string): PlayerPractice | null {
+  if (!p.players.includes(playerId)) return null;
+  return { ...publicPractice(p), kit: p.kits[playerId] ?? [], fragments: p.wave.fragments[playerId] ?? [] };
 }

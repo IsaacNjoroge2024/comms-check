@@ -17,4 +17,6 @@ export const Deploy = z.object({
   counter: z.enum(COUNTERS),
   zone: z.enum(ZONES),
 });
+export const Skip = z.object({ practiceId: z.string().max(64) });
+export const Try = Skip.extend(Deploy.omit({ waveId: true }).shape);
 export const Reset = z.object({ pin: z.string().max(STAFF_PIN_LENGTH.max), code: RoomCode });

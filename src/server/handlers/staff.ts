@@ -9,6 +9,7 @@ export function staffHandlers({ ctx: { rooms, publish, checkPin }, on }: Connect
     const room = rooms.get(code);
     if (!room) return { ok: false, reason: 'NOT_FOUND' };
     room.match = null;
+    room.practice = null;
     room.seats = room.seats.filter((s) => s.socketId);
     publish(room);
     return { ok: true };
