@@ -3,9 +3,19 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { isSolo, joinLink, roomCodeOf, surfaceOf } from '../src/client/app/route.ts';
 import { clocksAt, MATCH_MS, WAVE_MS } from '../src/client/room/clock.ts';
-import { explain, HOW_TO_PLAY, HOW_TO_SOLO, practiceTip, sayClue, wavesSolved } from '../src/client/room/messages.ts';
+import {
+  explain,
+  headline,
+  HOW_TO_PLAY,
+  HOW_TO_SOLO,
+  practiceTip,
+  sayClue,
+  wavesSolved,
+  yourPicks,
+} from '../src/client/room/messages.ts';
 import { createRoomStore, createSeatStore } from '../src/client/room/storage.ts';
 import { CONFIG } from '../src/server/engine.ts';
+import type { WaveResult } from '../src/shared/game.ts';
 import { REASONS, type Reason } from '../src/shared/protocol.ts';
 
 const client = new URL('../src/client/', import.meta.url);
@@ -111,6 +121,46 @@ test('the result counts solved waves and uses the singular for one', () => {
     wavesSolved({ debrief: outcomes.map((outcome) => ({ ...wave, misses: [], outcome })) });
   assert.equal(over('FAILED'), '0 of 1 wave solved');
   assert.equal(over('SOLVED', 'SOLVED', 'FAILED'), '2 of 3 waves solved');
+});
+
+const ended = (...waves: Partial<WaveResult>[]): WaveResult[] =>
+  waves.map((change, i) => ({
+    waveId: i + 1,
+    outcome: 'SOLVED',
+    tookMs: 5_000,
+    solvedBy: null,
+    misses: [],
+    answer: { zone: 'CAVE', counter: 'NET' },
+    ...change,
+  }));
+
+test('the headline follows from the recorded outcomes and never explains them', () => {
+  const miss = { by: 'a', kind: 'WRONG_ZONE' } as const;
+  const lines = [
+    [ended({}, { outcome: 'TIME_UP' }), 'Flawless run!'],
+    [ended({ misses: [miss] }, { outcome: 'TIME_UP' }), 'You held out to the end!'],
+    [ended({}, { outcome: 'EXPIRED' }, { outcome: 'TIME_UP' }), 'You held out to the end!'],
+    [ended({}, { outcome: 'TIME_UP', misses: [miss] }), 'You held out to the end!'],
+    [ended({}, { outcome: 'FAILED', misses: [miss, miss, miss] }), 'Good fight. Go again!'],
+    [ended({}, { outcome: 'EXPIRED' }), 'Good fight. Go again!'],
+    [ended({ outcome: 'TIME_UP' }), 'Tough match. Go again!'],
+    [ended({ outcome: 'FAILED' }), 'Tough match. Go again!'],
+    [ended({}, { outcome: 'ABANDONED' }), 'Cut short. Come back soon!'],
+  ] as const;
+  for (const [debrief, line] of lines) {
+    assert.equal(headline({ debrief: [...debrief] }), line);
+    assert.doesNotMatch(line, /talk|speech|said|heard|hand|fast|quick/i);
+  }
+});
+
+test('your picks count only what this phone sent', () => {
+  const debrief = ended(
+    { solvedBy: 'me' },
+    { solvedBy: 'you', misses: [{ by: 'me', kind: 'BOTH_WRONG' }] },
+    { solvedBy: 'me', misses: [{ by: 'you', kind: 'HIT_DECOY' }] },
+  );
+  assert.equal(yourPicks({ debrief, you: 'me' }), 'Your picks: 2 right, 1 wrong.');
+  assert.equal(yourPicks({ debrief, you: 'late' }), 'No picks from this phone.');
 });
 
 test('clocks count down from the last message, stop at zero and never run ahead of the server', () => {

@@ -1,28 +1,27 @@
 import type { ReactNode } from 'react';
 import { COUNTERS } from '../../shared/game.ts';
-import type { ChatPost, PlayerMatch, PlayerPractice } from '../../shared/protocol.ts';
+import type { ChatPost, PlayerMatch, PlayerPractice, PublicMatch } from '../../shared/protocol.ts';
+import { TeamOver } from '../app/Debrief.tsx';
 import { Lobby } from '../app/Lobby.tsx';
 import { PlayScreen } from '../app/PlayScreen.tsx';
 import { PracticeScreen } from '../app/PracticeScreen.tsx';
 import { SoloLink, SoloOver, SoloReady } from '../app/SoloScreen.tsx';
-import { Button, Modal, OutcomeChip, RoomCodeForm, StatusPanel, Toast, ToastRegion } from '../components/index.ts';
+import { Button, Modal, RoomCodeForm, StatusPanel, Toast, ToastRegion } from '../components/index.ts';
 import { OfflineIcon, PauseIcon } from '../icons/index.ts';
-import { seconds } from '../room/clock.ts';
 import { FRESH_TURN, type Turn } from '../room/turn.ts';
-import { AnswerLine } from './AnswerLine.tsx';
 import {
+  abandonedMatch,
   chat,
-  debrief,
   longestChat,
   longestFragments,
-  MISS_WORDS,
+  longestMatch,
   missedPractice,
-  name,
   overMatch,
   playerMatch,
   practice,
   seats,
   soloMatch,
+  soloOver,
   solvedPractice,
 } from './fixtures.ts';
 
@@ -65,40 +64,15 @@ function Panel({ children }: { children: ReactNode }) {
   );
 }
 
-function Debrief() {
-  const solved = debrief.filter((wave) => wave.outcome === 'SOLVED').length;
+const solo: PlayerMatch = { ...playerMatch, kit: [...COUNTERS], fragments: longestFragments };
+
+function Debrief({ match }: { match: PublicMatch }) {
   return (
     <Phone>
-      <main className="gx-debrief">
-        <p className="gx-eyebrow">MATCH OVER</p>
-        <h1 className="gx-headline">
-          {solved} of {debrief.length} waves solved
-        </h1>
-        <p className="gx-score">{overMatch.score.toLocaleString('en-US')}</p>
-        <ul className="gx-waves">
-          {debrief.map((wave) => {
-            return (
-              <li key={wave.waveId} className="gx-wave-row">
-                <span className="gx-wave-no">W{wave.waveId}</span>
-                <OutcomeChip outcome={wave.outcome} />
-                <span>{seconds(wave.tookMs)}</span>
-                <AnswerLine zone={wave.answer.zone} counter={wave.answer.counter} />
-                {wave.misses.map((miss) => (
-                  <span key={`${miss.by}-${miss.kind}`} className="gx-wave-miss">
-                    {name(miss.by)}: {MISS_WORDS[miss.kind]}
-                  </span>
-                ))}
-              </li>
-            );
-          })}
-        </ul>
-        <Button size="lg">Done</Button>
-      </main>
+      <TeamOver match={{ ...playerMatch, ...match }} />
     </Phone>
   );
 }
-
-const solo: PlayerMatch = { ...playerMatch, kit: [...COUNTERS], fragments: longestFragments };
 
 const MISSED: Partial<Turn> = {
   result: { zone: 'TOWER', hit: false, until: 1 },
@@ -125,6 +99,8 @@ export const PHONE_STATES = [
   'waiting',
   'paused',
   'debrief',
+  'debrief-longest',
+  'debrief-abandoned',
   'error-connection',
   'error-room',
   'error-refused',
@@ -173,9 +149,9 @@ export const PHONE: Record<PhoneState, { title: string; render: () => ReactNode 
   'solo-over': {
     title: 'Solo, match over',
     render: () => (
-      <Panel>
-        <SoloOver match={overMatch} />
-      </Panel>
+      <Phone>
+        <SoloOver match={{ ...soloMatch, ...soloOver }} />
+      </Phone>
     ),
   },
   lobby: {
@@ -253,7 +229,9 @@ export const PHONE: Record<PhoneState, { title: string; render: () => ReactNode 
       </Panel>
     ),
   },
-  debrief: { title: 'Debrief', render: () => <Debrief /> },
+  debrief: { title: 'Debrief', render: () => <Debrief match={overMatch} /> },
+  'debrief-longest': { title: 'Debrief, 14 waves', render: () => <Debrief match={longestMatch} /> },
+  'debrief-abandoned': { title: 'Debrief, everyone left', render: () => <Debrief match={abandonedMatch} /> },
   'error-connection': {
     title: 'Error: connection lost',
     render: () => (

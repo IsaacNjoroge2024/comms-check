@@ -1,5 +1,5 @@
-import type { Fragment, PracticeMiss } from '../../shared/game.ts';
-import type { PublicMatch, PublicPractice, Reason } from '../../shared/protocol.ts';
+import type { Fragment, Miss, PracticeMiss } from '../../shared/game.ts';
+import type { PlayerMatch, PublicMatch, PublicPractice, Reason } from '../../shared/protocol.ts';
 
 export const HOW_TO_PLAY = ['Read your clues aloud', 'Never show your phone', 'Pick a counter, tap a zone'];
 
@@ -26,6 +26,30 @@ export function wavesSolved({ debrief }: Pick<PublicMatch, 'debrief'>) {
   const waves = debrief ?? [];
   const solved = waves.filter(({ outcome }) => outcome === 'SOLVED').length;
   return `${solved} of ${waves.length} ${waves.length === 1 ? 'wave' : 'waves'} solved`;
+}
+
+export const MISS_WORDS: Record<Miss, string> = {
+  WRONG_ZONE: 'wrong zone',
+  WRONG_COUNTER: 'wrong counter',
+  BOTH_WRONG: 'both wrong',
+  HIT_DECOY: 'hit the decoy',
+};
+
+export function headline({ debrief }: Pick<PublicMatch, 'debrief'>) {
+  const waves = debrief ?? [];
+  const last = waves.at(-1)?.outcome;
+  if (last === 'ABANDONED') return 'Cut short. Come back soon!';
+  if (!waves.some(({ outcome }) => outcome === 'SOLVED')) return 'Tough match. Go again!';
+  if (last !== 'TIME_UP') return 'Good fight. Go again!';
+  const clean = waves.every(({ outcome, misses }) => outcome !== 'EXPIRED' && misses.length === 0);
+  return clean ? 'Flawless run!' : 'You held out to the end!';
+}
+
+export function yourPicks({ debrief, you }: Pick<PlayerMatch, 'debrief' | 'you'>) {
+  const waves = debrief ?? [];
+  const right = waves.filter(({ solvedBy }) => solvedBy === you).length;
+  const wrong = waves.flatMap(({ misses }) => misses).filter(({ by }) => by === you).length;
+  return right + wrong > 0 ? `Your picks: ${right} right, ${wrong} wrong.` : 'No picks from this phone.';
 }
 
 const MISS_TIPS: Record<PracticeMiss, string> = {
@@ -82,7 +106,7 @@ export function explain(reason: Reason | 'OFFLINE'): Message {
     case 'NO_MATCH':
       return { title: 'No match running', line: 'Wait for the host to press Start.' };
     case 'OVER':
-      return { title: 'The match is over', line: 'Look at the screen for your score.' };
+      return { title: 'The match is over', line: 'That tap came too late to count.' };
     case 'STALE_WAVE':
       return { title: 'Too late', line: 'That wave is over. Read your new clues.' };
     case 'LOCKED':

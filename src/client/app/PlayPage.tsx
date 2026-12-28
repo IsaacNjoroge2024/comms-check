@@ -5,6 +5,7 @@ import { OfflineIcon } from '../icons/index.ts';
 import { explain } from '../room/messages.ts';
 import type { PlayerView } from '../room/player.ts';
 import { useMatchClocks, usePlayerRoom } from '../room/useRoom.ts';
+import { TeamOver } from './Debrief.tsx';
 import { Lobby } from './Lobby.tsx';
 import { PlayScreen } from './PlayScreen.tsx';
 import { PracticeScreen } from './PracticeScreen.tsx';
@@ -160,7 +161,7 @@ function Seated({ state: { match, practice, chat, lobby, seat }, ...rest }: Seat
   }
   if (chat && match?.phase !== 'RUNNING') return <SoloOver match={match} onAgain={rest.room.playAgain} />;
   if (!match) return <Lobby lobby={lobby} seat={seat} />;
-  if (match.phase === 'OVER') return <StatusPanel title="Match over">Look at the screen for your score.</StatusPanel>;
+  if (match.phase === 'OVER') return <TeamOver match={match} />;
   return <Match match={match} chat={chat} {...rest} />;
 }
 

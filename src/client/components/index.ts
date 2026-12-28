@@ -1,3 +1,4 @@
+export { AnswerLine } from './AnswerLine.tsx';
 export { Button, type ButtonProps } from './Button.tsx';
 export { ClueCard, type ClueCardProps, type ClueState } from './ClueCard.tsx';
 export { Clock, type ClockProps, formatClock, LOW_MS } from './Clock.tsx';

@@ -151,9 +151,10 @@ All are presentational: props in, markup out, no timers, no storage, no sockets.
 | `SeatChip` (helper) | `name`, `online`, `you`, `size` | online, offline (dashed, hollow dot, the word), long names end in an ellipsis |
 | `QrCode` | `text`, `label` | one state: dark modules on a light square with the 4-module quiet zone scanners need. It fills the width of its parent |
 | `RoomCodeForm` | none | a plain form that opens `/play?room=CODE`; the browser checks the four characters |
+| `AnswerLine` (helper) | `zone`, `counter` | one state: the word ANSWER, then the zone and counter with their icons. Only for closed waves |
 | `OutcomeChip` (helper) | `outcome`, `size` | SOLVED, EXPIRED, FAILED, TIME UP, ABANDONED: icon and word each |
 
-The three helpers and `OutcomeChip` go beyond the ticket's list of eight. The mockups for errors, paused, waiting, lobby and debrief cannot be drawn from the eight without repeating markup, and T08, T09, T10 and T14 reuse them.
+The helpers go beyond the ticket's list of eight. The mockups for errors, paused, waiting, lobby and debrief cannot be drawn from the eight without repeating markup, and T08, T09, T10 and T14 reuse them.
 
 Shared CSS (in `base.css`): `.cc-control` gives Button, CounterButton and the play ZoneTile the same press, hover and disabled look (hatch); `.cc-icon-button` is the 48px icon-only button used by Toast and Modal. A new pressable control should use `.cc-control` instead of copying those rules.
 
@@ -218,7 +219,7 @@ Top bar (clock, wave, shields), clue area, counters in one row, then the four zo
 | `solo-ready` | What solo is, three steps, Start |
 | `solo` | The play view plus a score and wave-time line, and the team chat under the player's own clues |
 | `solo-longest` | Jammed: every clue comes through the chat, all visible at 360x640 |
-| `solo-over` | Score, waves solved, Play again. It also says if the player was away too long |
+| `solo-over` | The debrief with Play again above the waves. It also says if the player was away too long |
 | `practice` | PRACTICE tag (a plain word on short phones), UNTIMED, muted shields with NO PENALTY, a hint under each clue, one line that says what to do, Skip |
 | `practice-miss` | The same line says who missed and which part was wrong. MISS stays on the zone until the next pick; nothing is locked |
 | `practice-solved` | "Practice solved", who solved it, and that the host starts the match |
@@ -231,7 +232,8 @@ Top bar (clock, wave, shields), clue area, counters in one row, then the four zo
 | `no-clue` | "No clue for you this wave. Listen and talk." |
 | `waiting` | "Waiting for the next wave"; buttons hidden |
 | `paused` | Design only (T15) |
-| `debrief` | Headline from recorded data, score, per-wave outcome, time, the closed wave's answer and the wrong picks as words, Done |
+| `debrief` | Headline from recorded data, score, this phone's right and wrong picks, then one row per wave: outcome, time, answer and wrong picks. The page scrolls |
+| `debrief-longest`, `debrief-abandoned` | The longest list, and a match everyone left |
 | `error-connection` | Reconnecting toast over a dimmed, inert play view |
 | `error-room` | Room not found, with a code field |
 | `error-refused` | Room full (also used for match in progress, wait for the next team, already joined) |
@@ -241,7 +243,7 @@ Top bar (clock, wave, shields), clue area, counters in one row, then the four zo
 
 ### Screen (1920x1080)
 
-Every state except `paused` and `debrief` is the game's own `src/client/app/CrowdScreen.tsx`. A band (wordmark, wave, score), the permanent four-zone map on the left (plain SVG icons, no WebGL, the fallback if T18 is cut), the clock, shields and wave clock on the right, and a footer band with the last wave. Sizes follow section 4.
+Every state except `paused` is the game's own `src/client/app/CrowdScreen.tsx`. A band (wordmark, wave, score), the permanent four-zone map on the left (plain SVG icons, no WebGL, the fallback if T18 is cut), the clock, shields and wave clock on the right, and a footer band with the last wave. Sizes follow section 4.
 
 | State | What changes |
 |---|---|
@@ -254,8 +256,10 @@ Every state except `paused` and `debrief` is the game's own `src/client/app/Crow
 | `running-low` | Low clock (icon, word and stripes) and one shield |
 | `locked-out` | Footer: lock icon, LOCKED OUT, seconds |
 | `paused` | Design only (T15) |
-| `match-over` | Score, waves solved, Next team. T14 replaces it with `debrief` |
-| `debrief` | Score, one row per wave with outcome, time and the closed wave's answer, wrong picks by callsign, Next team |
+| `debrief` | Headline, score, waves solved and Next team on the left. On the right, one row per wave with outcome, time, answer and wrong picks by callsign |
+| `debrief-longest` | 14 waves and three wrong picks, all visible |
+| `debrief-most` | 28 waves: solved waves shrink to one line, where the check stands for the word SOLVED (still read out by screen readers). Text stays at 2.5rem |
+| `debrief-abandoned` | One unsolved wave after everyone left |
 | `error-connection` | Footer: connection lost, last known state dimmed |
 | `error-room-gone` | "Starting a new room..." |
 | `crash` | Error-boundary panel |

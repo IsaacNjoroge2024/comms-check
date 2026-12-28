@@ -45,11 +45,15 @@ Also true of the current code:
 
 ## Debrief
 
-Outcome per wave, time taken, wrong zone / wrong counter / both / decoy hit, and the correct answer of each closed wave. It shows wrong picks, not why they happened. The server cannot hear or time speech. The match keeps every callsign, so names stay correct after a player is handed off.
+Outcome per wave, time taken, wrong zone / wrong counter / both / decoy hit, and the correct answer of each closed wave. It shows wrong picks, not why they happened. The server cannot hear or time speech. The match keeps every callsign, so names stay correct after a player is handed off or leaves.
+
+- The screen shows a headline, the score, waves solved, one row per wave and Next team. Each phone shows the same waves, plus its own right and wrong picks. A solo phone has Play again.
+- The headline depends only on the recorded outcomes and wrong picks: everyone left, nothing solved, shields lost, clean until the clock, or held out until the clock.
+- A match has at most three wrong picks, because each costs a shield. Up to 14 waves, the screen gives every wave its full row. In a longer match a solved wave takes one line: a check, the answer and the time, plus any wrong picks. That holds 28 waves with three wrong picks; a longer list scrolls.
 
 ## Crowd screen
 
-The lobby has the QR code, room code, join link, callsigns and Start; the screen that created the room can start, with no PIN. A match shows score, shields, clock, wave number and the last wave's result. The end shows the score and Next team. **Never the live answer**: `answer` appears only on a closed wave result.
+The lobby has the QR code, room code, join link, callsigns and Start; the screen that created the room can start, with no PIN. A match shows score, shields, clock, wave number and the last wave's result. The end shows the debrief and Next team. **Never the live answer**: `answer` appears only on a closed wave result.
 
 ## Recovery
 
@@ -90,4 +94,4 @@ Credit Spaceteam. Original names, art, audio and presentation only. Follow [Riot
 
 ## Not built yet
 
-The debrief, pause and the staff console, and the leaderboard.
+Pause and the staff console, and the leaderboard.

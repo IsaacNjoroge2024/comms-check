@@ -1,16 +1,14 @@
 import type { ReactNode } from 'react';
 import type { LobbySeat, PublicMatch, PublicPractice } from '../../shared/protocol.ts';
 import { CrowdLobby, CrowdMatch, CrowdOver, CrowdPractice, LinkLost } from '../app/CrowdScreen.tsx';
-import { Button, OutcomeChip, StatusPanel } from '../components/index.ts';
+import { Button, StatusPanel } from '../components/index.ts';
 import { PauseIcon } from '../icons/index.ts';
-import { seconds } from '../room/clock.ts';
-import { AnswerLine } from './AnswerLine.tsx';
 import {
-  debrief,
+  abandonedMatch,
+  longestMatch,
   lowMatch,
-  MISS_WORDS,
   missedPractice,
-  name,
+  mostMatch,
   overMatch,
   practice,
   publicMatch,
@@ -47,42 +45,10 @@ function Practice({ practice }: { practice: PublicPractice }) {
   );
 }
 
-function Debrief() {
-  const solved = debrief.filter((wave) => wave.outcome === 'SOLVED').length;
-  const picks = debrief.flatMap((wave) => wave.misses);
+function Debrief({ match }: { match: PublicMatch }) {
   return (
     <Stage>
-      <div className="gx-sdebrief">
-        <section className="gx-sscore">
-          <p className="gx-eyebrow">MATCH OVER</p>
-          <p className="gx-bigscore">{overMatch.score.toLocaleString('en-US')}</p>
-          <h1 className="gx-sheadline">
-            {solved} of {debrief.length} waves solved
-          </h1>
-          <Button size="lg">Next team</Button>
-        </section>
-        <section className="gx-slist">
-          <ul className="gx-swaves">
-            {debrief.map((wave) => {
-              return (
-                <li key={wave.waveId} className="gx-swave">
-                  <span className="gx-wave-no">W{wave.waveId}</span>
-                  <OutcomeChip outcome={wave.outcome} size="screen" />
-                  <span>{seconds(wave.tookMs)}</span>
-                  <AnswerLine zone={wave.answer.zone} counter={wave.answer.counter} />
-                </li>
-              );
-            })}
-          </ul>
-          <ul className="gx-picks">
-            {picks.map((pick) => (
-              <li key={`${pick.by}-${pick.kind}`}>
-                {name(pick.by)}: {MISS_WORDS[pick.kind]}
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
+      <CrowdOver match={match} />
     </Stage>
   );
 }
@@ -105,8 +71,10 @@ export const SCREEN_STATES = [
   'running-low',
   'locked-out',
   'paused',
-  'match-over',
   'debrief',
+  'debrief-longest',
+  'debrief-most',
+  'debrief-abandoned',
   'error-connection',
   'error-room-gone',
   'crash',
@@ -139,17 +107,10 @@ export const SCREEN: Record<ScreenState, { title: string; render: () => ReactNod
       </Full>
     ),
   },
-  'match-over': {
-    title: 'Match over',
-    render: () => (
-      <Stage>
-        <div className="gx-srun">
-          <CrowdOver match={overMatch} />
-        </div>
-      </Stage>
-    ),
-  },
-  debrief: { title: 'Debrief', render: () => <Debrief /> },
+  debrief: { title: 'Debrief', render: () => <Debrief match={overMatch} /> },
+  'debrief-longest': { title: 'Debrief, 14 waves', render: () => <Debrief match={longestMatch} /> },
+  'debrief-most': { title: 'Debrief, 28 waves', render: () => <Debrief match={mostMatch} /> },
+  'debrief-abandoned': { title: 'Debrief, everyone left', render: () => <Debrief match={abandonedMatch} /> },
   'error-connection': {
     title: 'Error: connection lost',
     render: () => (
