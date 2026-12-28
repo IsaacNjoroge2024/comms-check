@@ -20,7 +20,7 @@ There are no width breakpoints. The game has two surfaces and everything is in `
 | Surface | Route | Root font size | Behaviour |
 |---|---|---|---|
 | Phone | `/play` | 16px (browser default; user zoom and large text are respected) | Mobile first. One column up to `28rem` (`.cc-phone`), centred above that. Portrait only |
-| Screen | `/` | `min(100vw / 120, 100vh / 67.5)` | A 16:9 stage of `120rem x 67.5rem` (`.cc-stage`): 1920x1080 gives 16px, 1280x720 gives 10.67px, 3840x2160 gives 32px. Letterboxed on other ratios. A window up to 40rem wide, or a touch device up to 30rem high, gets the phone page instead |
+| Screen | `/` | `min(100vw / 120, 100vh / 67.5)` | A 16:9 stage of `120rem x 67.5rem` (`.cc-stage`): 1920x1080 gives 16px, 1280x720 gives 10.67px, 3840x2160 gives 32px. Letterboxed on other ratios. A window up to 40rem wide, or up to 30rem high on a device whose primary pointer is coarse (touch), gets the phone page instead |
 | Staff | `/staff` | 16px | Plain centred column up to `40rem` |
 
 Media queries (literals, because custom properties cannot be used in them):
