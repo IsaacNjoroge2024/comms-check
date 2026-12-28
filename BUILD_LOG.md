@@ -1,5 +1,17 @@
 # Build log
 
+## 2026-12-28 - T14 match debrief for screen and phone
+
+Tool: Claude (Claude Code)
+
+Asked for: an implementation guide for the debrief, then the change itself.
+
+Got: `src/client/app/Debrief.tsx` with the wave list and the phone debrief. The screen shows a headline, the score, every wave with outcome, time, answer and wrong picks by callsign, and Next team. Phones show the same waves and their own right and wrong picks; solo adds Play again. `AnswerLine` and the wrong-pick words moved out of the gallery into the game, and the gallery now draws the real components. The server and the protocol did not change: the results and callsigns were already sent.
+
+What was wrong: in the first draft the longest list, 14 waves with three wrong picks, was cut off at the bottom of the screen; one text size for the rows fixed it. The mockup's Done button had nothing to do and was left out. A longer list scrolled on the screen, so above 14 waves the solved waves now take one line; 28 waves with three wrong picks fit. The final review found that the phone debrief was no longer announced to screen readers, as the old panel was, and that a tap landing as the match ended told solo players to look at a screen they do not have; both are fixed.
+
+How I checked it: `lint` (60 warnings, as before), `typecheck`, `test` (175 passing, 4 new), `build`, `npm audit` and `e2e` (4 passing) on Windows. A scripted 75 s match with three browser phones gave 22 waves: each time matched `tookMs`, and a wrong pick kept its callsign after that phone had lost its seat. Scripts reached the TIME_UP, EXPIRED, FAILED and ABANDONED endings in Chromium, Firefox and WebKit with shortened clocks. A lost connection during the debrief, sizes from 320x568 to 2560x1080, and a solo match on an Android 13 emulator with touch input also passed. The compact list was measured with 28 waves from 1024x768 to 2560x1080 in the same three engines, and seen in fast scripted 75 s matches; at 36 waves, faster than people can talk, it scrolls. All of these were simulated. Not checked: real phones, Safari itself, reading the screen from 4 m, and real players (#41).
+
 ## 2026-12-28 - T13 solo mode with two computer teammates
 
 Tool: Claude (Claude Code).

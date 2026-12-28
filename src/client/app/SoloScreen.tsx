@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import type { ChatPost, PublicMatch } from '../../shared/protocol.ts';
+import type { ChatPost, PlayerMatch } from '../../shared/protocol.ts';
 import { Button, StatusPanel } from '../components/index.ts';
-import { HitIcon } from '../icons/index.ts';
-import { HOW_TO_SOLO, sayClue, wavesSolved } from '../room/messages.ts';
+import { HOW_TO_SOLO, sayClue } from '../room/messages.ts';
+import { PhoneDebrief } from './Debrief.tsx';
 import { HowToPlay } from './Lobby.tsx';
 import './play.css';
 
@@ -47,7 +47,7 @@ export function TeamChat({ chat, callsigns }: TeamChatProps) {
   );
 }
 
-export function SoloOver({ match, onAgain }: { match: PublicMatch | null; onAgain?: () => Promise<void> }) {
+export function SoloOver({ match, onAgain }: { match: PlayerMatch | null; onAgain?: () => Promise<void> }) {
   const [asking, setAsking] = useState(false);
   const again = async () => {
     setAsking(true);
@@ -68,9 +68,9 @@ export function SoloOver({ match, onAgain }: { match: PublicMatch | null; onAgai
   }
   const left = match.lastResult?.outcome === 'ABANDONED';
   return (
-    <StatusPanel icon={left ? undefined : HitIcon} title="Match over" action={action}>
-      {left ? 'You were away too long. ' : null}
-      Score {match.score.toLocaleString('en-US')}. {wavesSolved(match)}.
-    </StatusPanel>
+    <PhoneDebrief match={match}>
+      {left ? <p className="cc-debrief__note">You were away too long.</p> : null}
+      {action}
+    </PhoneDebrief>
   );
 }

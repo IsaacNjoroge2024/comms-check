@@ -1,4 +1,4 @@
-import { COUNTERS, type Fragment, type WaveResult } from '../../shared/game.ts';
+import { COUNTERS, type Fragment, type WaveResult, ZONES } from '../../shared/game.ts';
 import type { ChatPost, LobbySeat, PlayerMatch, PlayerPractice, PublicMatch } from '../../shared/protocol.ts';
 
 export const callsigns: Record<string, string> = { p1: 'Falcon', p2: 'Comet', p3: 'Raven' };
@@ -109,60 +109,66 @@ export const longestChat: ChatPost[] = [...says('bot2', 'WHERE'), ...chat];
 
 export const lowMatch: PublicMatch = { ...publicMatch, matchMsLeft: 8000, waveMsLeft: 6000, shields: 1, score: 2180 };
 
-export const debrief: WaveResult[] = [
-  {
-    waveId: 1,
-    outcome: 'SOLVED',
-    tookMs: 6200,
-    solvedBy: 'p1',
-    misses: [],
-    answer: { zone: 'BRIDGE', counter: 'FLARE' },
-  },
-  { waveId: 2, outcome: 'SOLVED', tookMs: 9100, solvedBy: 'p2', misses: [], answer: { zone: 'CAVE', counter: 'WALL' } },
-  {
-    waveId: 3,
-    outcome: 'FAILED',
-    tookMs: 12_400,
-    solvedBy: null,
-    misses: [
-      { by: 'p2', kind: 'WRONG_ZONE' },
-      { by: 'p1', kind: 'WRONG_COUNTER' },
-    ],
-    answer: { zone: 'TOWER', counter: 'NET' },
-  },
-  {
-    waveId: 4,
-    outcome: 'EXPIRED',
-    tookMs: 22_000,
-    solvedBy: null,
-    misses: [],
-    answer: { zone: 'MARKET', counter: 'DRONE' },
-  },
-  {
-    waveId: 5,
-    outcome: 'TIME_UP',
-    tookMs: 8800,
-    solvedBy: null,
-    misses: [{ by: 'p3', kind: 'HIT_DECOY' }],
-    answer: { zone: 'BRIDGE', counter: 'WALL' },
-  },
+const wave = (waveId: number, change: Partial<WaveResult> = {}): WaveResult => ({
+  ...closed,
+  waveId,
+  tookMs: 4_100 + waveId * 70,
+  answer: { zone: ZONES[waveId % 4] ?? 'CAVE', counter: COUNTERS[waveId % 3] ?? 'NET' },
+  ...change,
+});
+
+const debrief: WaveResult[] = [
+  wave(1, { tookMs: 6200 }),
+  wave(2, { tookMs: 9100, solvedBy: 'p2' }),
+  wave(3, { tookMs: 12_400, misses: [{ by: 'p3', kind: 'HIT_DECOY' }] }),
+  wave(4, { tookMs: 22_000, outcome: 'EXPIRED', solvedBy: null }),
+  wave(5, { tookMs: 8800, outcome: 'TIME_UP', solvedBy: null }),
 ];
 
 export const overMatch: PublicMatch = {
   ...publicMatch,
   phase: 'OVER',
   shields: 1,
-  score: 2430,
+  score: 3958,
   matchMsLeft: 0,
   waveMsLeft: 0,
+  lastResult: debrief.at(-1) ?? null,
   debrief,
 };
 
-export const MISS_WORDS = {
-  WRONG_ZONE: 'wrong zone',
-  WRONG_COUNTER: 'wrong counter',
-  BOTH_WRONG: 'both wrong',
-  HIT_DECOY: 'hit the decoy',
-} as const;
+const longest = Array.from({ length: 14 }, (_, i) => wave(i + 1));
+longest[13] = wave(14, {
+  outcome: 'FAILED',
+  solvedBy: null,
+  misses: [
+    { by: 'p2', kind: 'WRONG_COUNTER' },
+    { by: 'p2', kind: 'WRONG_COUNTER' },
+    { by: 'p3', kind: 'WRONG_COUNTER' },
+  ],
+});
 
-export const name = (id: string | null) => (id ? (callsigns[id] ?? id) : '');
+export const longestMatch: PublicMatch = { ...overMatch, shields: 0, score: 18_732, debrief: longest };
+
+const most = Array.from({ length: 28 }, (_, i) => wave(i + 1, { tookMs: 2_400 + i * 10 }));
+most[4] = wave(5, { misses: [{ by: 'p2', kind: 'WRONG_COUNTER' }] });
+most[11] = wave(12, { misses: [{ by: 'p3', kind: 'HIT_DECOY' }] });
+most[27] = wave(28, { outcome: 'FAILED', solvedBy: null, misses: [{ by: 'p1', kind: 'WRONG_COUNTER' }] });
+
+export const mostMatch: PublicMatch = { ...overMatch, shields: 0, score: 40_270, debrief: most };
+
+export const abandonedMatch: PublicMatch = {
+  ...overMatch,
+  score: 0,
+  debrief: [wave(1, { tookMs: 9400, outcome: 'ABANDONED', solvedBy: null })],
+};
+
+export const soloOver: PublicMatch = {
+  ...overMatch,
+  score: 2718,
+  callsigns: { p1: 'Falcon', bot1: 'Radar', bot2: 'Relay' },
+  debrief: [
+    wave(1, { tookMs: 6200 }),
+    wave(2, { tookMs: 9100, misses: [{ by: 'p1', kind: 'WRONG_ZONE' }] }),
+    wave(3, { tookMs: 8800, outcome: 'TIME_UP', solvedBy: null }),
+  ],
+};

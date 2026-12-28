@@ -22,7 +22,7 @@ export function OutcomeChip({ outcome, size = 'md' }: OutcomeChipProps) {
   return (
     <span className={cx('cc-outcome', `cc-outcome--${outcome.toLowerCase().replace('_', '-')}`, `cc-outcome--${size}`)}>
       <Icon className="cc-outcome__icon" />
-      {word}
+      <span className="cc-outcome__word">{word}</span>
     </span>
   );
 }

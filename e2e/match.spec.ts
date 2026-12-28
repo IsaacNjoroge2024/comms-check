@@ -76,12 +76,26 @@ test('a screen and two phones start a match, finish it and make room for the nex
     for (const phone of phones) await guess(phone);
     throw new Error('still playing');
   }).toPass({ timeout: 90_000 });
-  await expect(page.getByText(/\d of \d+ waves? solved/)).toBeVisible();
+  const result = (await page.getByText(/\d+ of \d+ waves? solved/).textContent()) ?? '';
+  const waves = Number(/of (\d+)/.exec(result)?.[1]);
+  const rows = page.getByRole('list', { name: 'Waves' }).getByRole('listitem');
+  await expect(rows).toHaveCount(waves);
+  await expect(rows.last()).toContainText(/ANSWER.*(WALL|NET|FLARE|DRONE)/);
+  const last = (await rows.last().textContent()) ?? '';
+  for (const phone of phones) {
+    await expect(phone.getByRole('list', { name: 'Waves' }).getByRole('listitem')).toHaveCount(waves);
+    await expect(phone.getByText(result)).toBeVisible();
+  }
+  const [stayed, left] = phones as [Page, Page];
+  await left.close();
+  await expect(rows.last()).toHaveText(last);
 
   await nextTeam.click();
-  for (const phone of phones) await expect(phone.getByText('The next team is up')).toBeVisible();
+  await expect(stayed.getByText('The next team is up')).toBeVisible();
   await expect(page.getByText('0 PLAYERS', { exact: true })).toBeVisible();
   await expect(joinLink).toHaveAttribute('href', link);
+  await join(browser, link);
+  await expect(page.getByText('1 PLAYER', { exact: true })).toBeVisible();
 });
 
 test('a short laptop window gets the crowd screen, a phone on its side the phone page', async ({ browser }) => {

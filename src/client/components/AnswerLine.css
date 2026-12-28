@@ -1,0 +1,15 @@
+.cc-answer {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) 0.4em;
+  align-items: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+}
+
+.cc-answer__label {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
