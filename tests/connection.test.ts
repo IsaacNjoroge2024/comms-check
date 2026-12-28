@@ -622,6 +622,33 @@ test('a practice tap that is still travelling when the match starts changes noth
     assert.deepEqual(seated().turn, FRESH_TURN);
   }));
 
+test('a Skip and a tap held up by the network until the next practice change nothing there', () =>
+  withServer(async (harness) => {
+    const { screen, room, phones, answer, owner, seated } = await startPractice(harness);
+    const other = phones.find((phone) => phone !== owner);
+    assert.ok(other);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const emit = owner.socket.emitWithAck.bind(owner.socket) as (...args: unknown[]) => Promise<unknown>;
+    Object.assign(owner.socket, { emitWithAck: (...args: unknown[]) => held.then(() => emit(...args)) });
+    owner.room.pick(answer.counter);
+    const late = [owner.room.fire(answer.zone), owner.room.skipPractice()];
+
+    await other.room.skipPractice();
+    await until(owner.room, ({ view }) => view.step === 'seated' && !view.state.practice, 'the lobby');
+    assert.equal((await screen.room.startPractice()).ok, true);
+    const next = room.practice;
+    assert.ok(next);
+    await until(owner.room, ({ view }) => view.step === 'seated' && !!view.state.practice, 'the next practice');
+    release();
+    await Promise.all(late);
+    assert.equal(room.practice, next);
+    assert.deepEqual([next.lastMiss, next.solvedBy], [null, null]);
+    assert.deepEqual(seated().turn, FRESH_TURN);
+  }));
+
 test('either phone can skip practice, both at once is fine, and everyone is back in the lobby', () =>
   withServer(async (harness) => {
     const { room, phones } = await startPractice(harness);

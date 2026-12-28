@@ -81,6 +81,7 @@ export const playerMatch: PlayerMatch = {
 };
 
 export const practice: PlayerPractice = {
+  id: 'practice',
   lastMiss: null,
   solvedBy: null,
   callsigns,

@@ -17,7 +17,7 @@ const kinds = (p: Practice) =>
 
 test('practice is one plain wave, solvable by the team, for every team size', () => {
   for (let seed = 0; seed < 2_000; seed += 1) {
-    const p = createPractice(names(2 + (seed % 4)), seed);
+    const p = createPractice('p', names(2 + (seed % 4)), seed);
     assert.ok(!kinds(p).includes('FILTER') && p.wave.jammed === null && p.wave.decoyZone === null);
     for (const counter of COUNTERS) assert.ok(owner(p, counter), `${counter} has an owner`);
     const { answer } = p.wave;
@@ -27,12 +27,12 @@ test('practice is one plain wave, solvable by the team, for every team size', ()
 });
 
 test('practice holds no score, shields, clock or results that could reach a match', () => {
-  const p = createPractice(names(3), 7);
-  assert.deepEqual(Object.keys(p).sort(), ['callsigns', 'kits', 'lastMiss', 'players', 'solvedBy', 'wave']);
+  const p = createPractice('p', names(3), 7);
+  assert.deepEqual(Object.keys(p).sort(), ['callsigns', 'id', 'kits', 'lastMiss', 'players', 'solvedBy', 'wave']);
 });
 
 test('a wrong try says which part was wrong and costs nothing, however often', () => {
-  const p = createPractice(names(2), 3);
+  const p = createPractice('p', names(2), 3);
   const { zone, counter } = p.wave.answer;
   const badZone = ZONES.find((z) => z !== zone) ?? zone;
   const badCounter = COUNTERS.find((c) => c !== counter) ?? counter;
@@ -52,7 +52,7 @@ test('a wrong try says which part was wrong and costs nothing, however often', (
 });
 
 test('a try with a button the player does not hold, or after the solve, is refused and changes nothing', () => {
-  const p = createPractice(names(4), 11);
+  const p = createPractice('p', names(4), 11);
   const { answer } = p.wave;
   const other = p.players.find((id) => id !== owner(p, answer.counter)) ?? '';
   assert.deepEqual(tryPractice(p, other, answer), { ok: false, reason: 'NOT_YOUR_COUNTER' });
@@ -63,8 +63,8 @@ test('a try with a button the player does not hold, or after the solve, is refus
 });
 
 test('practice views hold no answer or seed, and only your own clues', () => {
-  const p = createPractice(names(4), 42);
-  assert.deepEqual(Object.keys(publicPractice(p)).sort(), ['callsigns', 'lastMiss', 'solvedBy']);
+  const p = createPractice('p', names(4), 42);
+  assert.deepEqual(Object.keys(publicPractice(p)).sort(), ['callsigns', 'id', 'lastMiss', 'solvedBy']);
   for (const id of p.players) {
     const view = playerPractice(p, id);
     assert.deepEqual(view, { ...publicPractice(p), kit: p.kits[id], fragments: p.wave.fragments[id] });
@@ -74,7 +74,7 @@ test('practice views hold no answer or seed, and only your own clues', () => {
 
 test('when players leave practice it stays solvable, until one is left', () => {
   for (let seed = 0; seed < 1_000; seed += 1) {
-    const p = createPractice(names(3 + (seed % 3)), seed);
+    const p = createPractice('p', names(3 + (seed % 3)), seed);
     const clues = kinds(p).sort();
     while (p.players.length > 2) {
       assert.equal(passOn(p, p.players[seed % p.players.length] ?? ''), true);
@@ -153,8 +153,8 @@ test('Start works at any point of practice and gives a whole new match', () =>
   practising(2, async ({ time, room, live, phones, start, practise }) => {
     const [a] = phones;
     assert.ok(a);
-    const counter = live.kits[a.id]?.[0];
-    await a.socket.emitWithAck('practice:deploy', { counter, zone: 'CAVE' });
+    const tap = { practiceId: live.id, counter: live.kits[a.id]?.[0], zone: 'CAVE' };
+    await a.socket.emitWithAck('practice:deploy', tap);
     time.advance(500_000);
     assert.deepEqual(await start(), { ok: true });
     assert.equal(room.practice, null);
@@ -165,14 +165,26 @@ test('Start works at any point of practice and gives a whole new match', () =>
       [match.shields, match.score, match.results, match.misses, match.wave.id, match.endsAt - time.now()],
       [3, 0, [], [], 1, 75_000],
     );
-    assert.deepEqual(await a.socket.emitWithAck('practice:deploy', { counter, zone: 'CAVE' }), {
-      ok: false,
-      reason: 'NO_MATCH',
-    });
-    assert.deepEqual(await a.socket.emitWithAck('practice:skip', {}), { ok: true });
+    assert.deepEqual(await a.socket.emitWithAck('practice:deploy', tap), { ok: false, reason: 'NO_MATCH' });
+    assert.deepEqual(await a.socket.emitWithAck('practice:skip', { practiceId: live.id }), { ok: true });
     assert.equal(room.match, match, 'a late Skip leaves the match alone');
     assert.equal(match.shields, 3);
     assert.deepEqual(await practise(), { ok: false, reason: 'ALREADY_RUNNING' });
+  }));
+
+test('a Skip or a tap meant for an earlier practice leaves the next one alone', () =>
+  practising(2, async ({ room, live, phones: [a, b], practise }) => {
+    assert.ok(a && b);
+    assert.deepEqual(await b.socket.emitWithAck('practice:skip', { practiceId: live.id }), { ok: true });
+    assert.deepEqual(await practise(), { ok: true });
+    const next = practiceOf(room);
+    assert.notEqual(next.id, live.id);
+
+    assert.deepEqual(await a.socket.emitWithAck('practice:skip', { practiceId: live.id }), { ok: true });
+    assert.equal(room.practice, next);
+    const tap = { practiceId: live.id, counter: next.kits[a.id]?.[0], zone: 'CAVE' };
+    assert.deepEqual(await a.socket.emitWithAck('practice:deploy', tap), { ok: false, reason: 'STALE_WAVE' });
+    assert.deepEqual([next.lastMiss, next.solvedBy], [null, null]);
   }));
 
 test('match:deploy does nothing in practice', () =>
@@ -187,7 +199,7 @@ test('a dropped player blocks neither Start nor Skip, before or after 8 s', () =
     assert.ok(a && b && c);
     c.socket.disconnect();
     await pause();
-    assert.deepEqual(await a.socket.emitWithAck('practice:skip', {}), { ok: true });
+    assert.deepEqual(await a.socket.emitWithAck('practice:skip', { practiceId: live.id }), { ok: true });
     assert.equal(room.practice, null);
 
     assert.deepEqual(await practise(), { ok: true });

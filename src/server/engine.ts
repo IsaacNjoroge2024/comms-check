@@ -49,6 +49,7 @@ type Table = Pick<Match, 'players' | 'kits' | 'wave'>;
 
 /** One untimed wave. It has no score, shields, clock or results, so none can reach a match. */
 export interface Practice extends Table {
+  id: string;
   lastMiss: { by: string; kind: PracticeMiss } | null;
   solvedBy: string | null;
   callsigns: Record<string, string>;
@@ -331,9 +332,14 @@ export function playerView(m: Match, playerId: string, now: number): PlayerMatch
 }
 
 /** Practice uses the first wave of a match of its own, so it has no fake signal and nobody is jammed. */
-export function createPractice(players: string[], seed: number, callsigns: Record<string, string> = {}): Practice {
+export function createPractice(
+  id: string,
+  players: string[],
+  seed: number,
+  callsigns: Record<string, string> = {},
+): Practice {
   const { kits, wave, ...match } = createMatch(players, seed, 0, players, callsigns);
-  return { players: match.players, kits, wave, lastMiss: null, solvedBy: null, callsigns: match.callsigns };
+  return { id, players: match.players, kits, wave, lastMiss: null, solvedBy: null, callsigns: match.callsigns };
 }
 
 export function tryPractice(p: Practice, playerId: string, pick: { counter: Counter; zone: Zone }): DeployReply {
@@ -345,8 +351,8 @@ export function tryPractice(p: Practice, playerId: string, pick: { counter: Coun
   return { ok: true, hit: !wrong };
 }
 
-export function publicPractice({ lastMiss, solvedBy, callsigns }: Practice): PublicPractice {
-  return { lastMiss, solvedBy, callsigns };
+export function publicPractice({ id, lastMiss, solvedBy, callsigns }: Practice): PublicPractice {
+  return { id, lastMiss, solvedBy, callsigns };
 }
 
 /** Null for a seat that is not in the practice: it joined late, or was away too long. It waits in the lobby. */

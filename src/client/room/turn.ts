@@ -36,7 +36,7 @@ export function followMatch(turn: Turn, before: PlayerMatch | null, after: Playe
 
 /** Practice has no lockout, so a teammate's miss leaves this phone's pick alone. */
 export function followPractice(turn: Turn, before: PlayerPractice | null, after: PlayerPractice): Turn {
-  if (!before || after.solvedBy) return FRESH_TURN;
+  if (before?.id !== after.id || after.solvedBy) return FRESH_TURN;
   const { picked, refusal } = turn;
   return {
     ...turn,

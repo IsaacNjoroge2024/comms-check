@@ -84,6 +84,7 @@ export type PlayerMatch = PublicMatch & {
 };
 
 export type PublicPractice = {
+  id: string;
   lastMiss: { by: string; kind: PracticeMiss } | null;
   solvedBy: string | null;
   callsigns: Record<string, string>;

@@ -73,7 +73,7 @@ test('the lobby has three short steps, and each practice miss is named and expla
   assert.equal(HOW_TO_PLAY.length, 3);
   const callsigns = { p1: 'Falcon' };
   const tips = ([null, 'WRONG_ZONE', 'WRONG_COUNTER', 'BOTH_WRONG'] as const).map((kind) =>
-    practiceTip({ lastMiss: kind && { by: 'p1', kind }, solvedBy: null, callsigns }),
+    practiceTip({ id: 'p', lastMiss: kind && { by: 'p1', kind }, solvedBy: null, callsigns }),
   );
   assert.equal(new Set(tips).size, 4);
   for (const tip of tips.slice(1)) assert.match(tip, /^Falcon: .*wrong/i);

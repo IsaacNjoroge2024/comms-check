@@ -23,12 +23,20 @@ test('a pick survives an update in the same wave and nothing else', () => {
 });
 
 test('in practice a teammate miss keeps the pick, and starting or solving gives a fresh turn', () => {
-  const start: PlayerPractice = { lastMiss: null, solvedBy: null, callsigns: {}, kit: ['WALL'], fragments: [] };
+  const start: PlayerPractice = {
+    id: 'first',
+    lastMiss: null,
+    solvedBy: null,
+    callsigns: {},
+    kit: ['WALL'],
+    fragments: [],
+  };
   const missed: PlayerPractice = { ...start, lastMiss: { by: 'b', kind: 'WRONG_ZONE' } };
   assert.equal(followPractice(picked, start, missed).picked, 'WALL');
   assert.equal(followPractice(picked, start, { ...start, kit: ['NET'] }).picked, null, 'the counter moved');
   assert.equal(followPractice({ ...picked, refusal: 'OFFLINE' }, start, start).refusal, null);
   assert.deepEqual(followPractice(picked, null, start), FRESH_TURN);
+  assert.deepEqual(followPractice(picked, start, { ...start, id: 'next' }), FRESH_TURN);
   assert.deepEqual(followPractice(picked, start, { ...start, solvedBy: 'b' }), FRESH_TURN);
 });
 

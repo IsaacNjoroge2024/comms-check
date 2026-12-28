@@ -62,15 +62,16 @@ export function createPlayerRoom(socket: GameSocket, code: string, seats: SeatSt
 
   const deploy = (action: EventData<'match:deploy'>) => send('match:deploy', action);
 
-  const practising = () => {
+  const unsolved = (practiceId: string) => {
     const { view } = link.getSnapshot();
-    return view.step === 'seated' && view.state.practice?.solvedBy === null;
+    const practice = view.step === 'seated' ? view.state.practice : null;
+    return practice?.id === practiceId && !practice.solvedBy;
   };
 
-  async function tryPractice(counter: Counter, zone: Zone) {
+  async function tryPractice(practiceId: string, counter: Counter, zone: Zone) {
     setTurn({ picked: null, sending: zone, result: null, refusal: null });
-    const reply = await send('practice:deploy', { counter, zone });
-    if (!practising()) return; // a late answer must not show on the solved panel or in the match
+    const reply = await send('practice:deploy', { practiceId, counter, zone });
+    if (!unsolved(practiceId)) return; // a late answer must not show after the solve, or in what comes next
     if (!reply.ok) return setTurn({ sending: null, refusal: reply.reason });
     setTurn({ sending: null, result: { zone, hit: reply.hit, until: Number.POSITIVE_INFINITY } });
   }
@@ -103,7 +104,7 @@ export function createPlayerRoom(socket: GameSocket, code: string, seats: SeatSt
     async fire(zone: Zone) {
       const { view } = link.getSnapshot();
       if (view.step !== 'seated' || !view.turn.picked || view.turn.sending) return;
-      if (view.state.practice) return tryPractice(view.turn.picked, zone);
+      if (view.state.practice) return tryPractice(view.state.practice.id, view.turn.picked, zone);
       if (!view.state.match) return;
       const action = { waveId: view.state.match.waveId, counter: view.turn.picked, zone };
       setTurn({ picked: null, sending: zone, result: null, refusal: null });
@@ -112,8 +113,11 @@ export function createPlayerRoom(socket: GameSocket, code: string, seats: SeatSt
       setTurn({ sending: null, result: { zone, hit: reply.hit, until: performance.now() + NOTICE_MS } });
     },
     async skipPractice() {
-      const reply = await send('practice:skip', {});
-      if (!reply.ok && practising()) setTurn({ refusal: reply.reason });
+      const { view } = link.getSnapshot();
+      if (view.step !== 'seated' || !view.state.practice) return;
+      const practiceId = view.state.practice.id;
+      const reply = await send('practice:skip', { practiceId });
+      if (!reply.ok && unsolved(practiceId)) setTurn({ refusal: reply.reason });
     },
     dismiss: () => setTurn({ refusal: null }),
   };
