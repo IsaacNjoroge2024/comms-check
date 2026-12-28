@@ -1,11 +1,22 @@
 import type { ReactNode } from 'react';
-import type { LobbySeat, PublicMatch } from '../../shared/protocol.ts';
-import { CrowdFrame, CrowdLobby, CrowdMatch, CrowdOver, LinkLost, ZoneMap } from '../app/CrowdScreen.tsx';
-import { Button, Clock, OutcomeChip, Shields, StatusPanel } from '../components/index.ts';
+import type { LobbySeat, PublicMatch, PublicPractice } from '../../shared/protocol.ts';
+import { CrowdLobby, CrowdMatch, CrowdOver, CrowdPractice, LinkLost } from '../app/CrowdScreen.tsx';
+import { Button, OutcomeChip, StatusPanel } from '../components/index.ts';
 import { PauseIcon } from '../icons/index.ts';
 import { seconds } from '../room/clock.ts';
 import { AnswerLine } from './AnswerLine.tsx';
-import { debrief, lowMatch, MISS_WORDS, name, overMatch, publicMatch, seats } from './fixtures.ts';
+import {
+  debrief,
+  lowMatch,
+  MISS_WORDS,
+  missedPractice,
+  name,
+  overMatch,
+  practice,
+  publicMatch,
+  seats,
+  solvedPractice,
+} from './fixtures.ts';
 
 function Stage({ children }: { children: ReactNode }) {
   return <div className="cc-stage gx-stage">{children}</div>;
@@ -28,18 +39,11 @@ function Running({ match }: { match: PublicMatch }) {
   );
 }
 
-function Practice() {
+function Practice({ practice }: { practice: PublicPractice }) {
   return (
-    <CrowdFrame middle="PRACTICE" right="NO PENALTY" footer={<p>FIRST WAVE. TALK FAST.</p>}>
-      <div className="cc-crowd__match">
-        <ZoneMap />
-        <div className="cc-crowd__hud">
-          <Clock size="screen" label="MATCH" msLeft={null} untimed />
-          <Shields size="screen" value={3} muted />
-          <Clock size="screen-sm" label="WAVE" msLeft={null} untimed />
-        </div>
-      </div>
-    </CrowdFrame>
+    <Stage>
+      <CrowdPractice practice={practice} lobby={seats} />
+    </Stage>
   );
 }
 
@@ -95,6 +99,8 @@ export const SCREEN_STATES = [
   'lobby',
   'lobby-local',
   'practice',
+  'practice-miss',
+  'practice-solved',
   'running',
   'running-low',
   'locked-out',
@@ -114,14 +120,9 @@ export const SCREEN: Record<ScreenState, { title: string; render: () => ReactNod
     title: 'Lobby, empty, on an address phones cannot reach',
     render: () => <Lobby host="localhost:3000" lobby={[]} />,
   },
-  practice: {
-    title: 'Practice',
-    render: () => (
-      <Stage>
-        <Practice />
-      </Stage>
-    ),
-  },
+  practice: { title: 'Practice', render: () => <Practice practice={practice} /> },
+  'practice-miss': { title: 'Practice, wrong zone', render: () => <Practice practice={missedPractice} /> },
+  'practice-solved': { title: 'Practice, solved', render: () => <Practice practice={solvedPractice} /> },
   running: { title: 'Running', render: () => <Running match={publicMatch} /> },
   'running-low': { title: 'Running, clock low and one shield', render: () => <Running match={lowMatch} /> },
   'locked-out': {

@@ -2,9 +2,9 @@
 
 Record only real results. Do not record participants' names.
 
-## First playtest (moved from T01 to T12)
+## First playtest (T28)
 
-**Status: not run with people.** On 2026-12-03 the owner moved this test to the first playable build: run it after T10, as the first item of T12. The pass criteria still apply. The paper setup, cards and script below are only needed if it is run on paper. A simulated dry run and a walkthrough are recorded at the end; neither counts.
+**Status: not run with people.** The owner moved it from T01 to T12 on 2026-12-03, and on 2026-12-28 to T28 (#41), which collects every test that needs real players or real phones. T12 to T26 are built without it. The pass criteria still apply. The paper setup, cards and script below are only needed if it is run on paper. A simulated dry run and a walkthrough are recorded at the end; neither counts.
 
 ### Setup
 
@@ -97,7 +97,7 @@ Fixed before testing. All three must pass.
 | Understood within a minute | A correct placement within 60 s of the script ending, with no extra help |
 | Asked to play again | At least one player asks without being prompted |
 
-If any criterion fails, simplify the design and test again before T13.
+If any criterion fails, simplify the design and test again.
 
 ### Result
 
@@ -140,7 +140,7 @@ Results were the same for all three group sizes.
 
 - These word counts are not a minimum. Players can be far briefer ("circle, bridge"), which would leave more thinking time.
 - Under these assumptions, the speaking load roughly doubles when fake signals start at wave 3.
-- Under these assumptions, a team that needs 15 s of thinking per wave solves nothing. Watch the practice wave (T12) and wave length (T25).
+- Under these assumptions, a team that needs 15 s of thinking per wave solves nothing. Watch the practice wave (T12) and wave length in T28.
 - It cannot show whether people talk, understand within a minute or ask to play again.
 
 ### Walkthrough of the decks
@@ -150,4 +150,4 @@ Date: 2026-12-03. Claude played all 18 waves, seeing every card, so this says no
 - In wave 1 of every deck, one player can solve their part without speaking. The "players talked" criterion was changed from wave 1 to waves 1 and 2, by which point every player has had to speak.
 - The player holding the right button never needs to speak. With 2 players, only one person has to talk in each of the 6 waves.
 - With 4 players, wave 5 can be solved with one person talking.
-- Whether the quiet waves feel dull is a question for real players (T25).
+- Whether the quiet waves feel dull is a question for real players (T28).

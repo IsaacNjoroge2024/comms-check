@@ -1,8 +1,8 @@
 import type { Counter, Zone } from '../../shared/game.ts';
-import type { EventData, PlayerState } from '../../shared/protocol.ts';
+import type { EventData, EventName, PlayerState } from '../../shared/protocol.ts';
 import { createLink, type GameSocket, OFFLINE, type SendResult } from './link.ts';
 import type { SeatStore } from './storage.ts';
-import { FRESH_TURN, followMatch, NOTICE_MS, type Turn } from './turn.ts';
+import { FRESH_TURN, followMatch, followPractice, NOTICE_MS, type Turn } from './turn.ts';
 
 export type PlayerView =
   | { step: 'joining' }
@@ -38,10 +38,15 @@ export function createPlayerRoom(socket: GameSocket, code: string, seats: SeatSt
     link.set({ view: { step } });
   };
 
+  const follow = ({ turn, state: before }: Extract<PlayerView, { step: 'seated' }>, state: PlayerState, now: number) =>
+    state.practice
+      ? followPractice(turn, before.practice, state.practice)
+      : followMatch(turn, before.match, state.match, now);
+
   const show = (state: PlayerState) => {
     const { view } = link.getSnapshot();
     const now = performance.now();
-    const turn = view.step === 'seated' ? followMatch(view.turn, view.state.match, state.match, now) : FRESH_TURN;
+    const turn = view.step === 'seated' ? follow(view, state, now) : FRESH_TURN;
     link.set({ view: { step: 'seated', state, receivedAt: now, turn } });
   };
 
@@ -50,9 +55,24 @@ export function createPlayerRoom(socket: GameSocket, code: string, seats: SeatSt
     if (view.step === 'seated') link.set({ view: { ...view, turn: { ...view.turn, ...change } } });
   };
 
-  async function deploy(action: EventData<'match:deploy'>): Promise<SendResult<'match:deploy'>> {
+  async function send<E extends EventName>(event: E, data: EventData<E>): Promise<SendResult<E>> {
     if (link.getSnapshot().link !== 'online') return OFFLINE;
-    return (await link.ask('match:deploy', action)) ?? OFFLINE;
+    return (await link.ask(event, data)) ?? OFFLINE;
+  }
+
+  const deploy = (action: EventData<'match:deploy'>) => send('match:deploy', action);
+
+  const practising = () => {
+    const { view } = link.getSnapshot();
+    return view.step === 'seated' && view.state.practice?.solvedBy === null;
+  };
+
+  async function tryPractice(counter: Counter, zone: Zone) {
+    setTurn({ picked: null, sending: zone, result: null, refusal: null });
+    const reply = await send('practice:deploy', { counter, zone });
+    if (!practising()) return; // a late answer must not show on the solved panel or in the match
+    if (!reply.ok) return setTurn({ sending: null, refusal: reply.reason });
+    setTurn({ sending: null, result: { zone, hit: reply.hit, until: Number.POSITIVE_INFINITY } });
   }
 
   return {
@@ -82,12 +102,18 @@ export function createPlayerRoom(socket: GameSocket, code: string, seats: SeatSt
     },
     async fire(zone: Zone) {
       const { view } = link.getSnapshot();
-      if (view.step !== 'seated' || !view.state.match || !view.turn.picked || view.turn.sending) return;
+      if (view.step !== 'seated' || !view.turn.picked || view.turn.sending) return;
+      if (view.state.practice) return tryPractice(view.turn.picked, zone);
+      if (!view.state.match) return;
       const action = { waveId: view.state.match.waveId, counter: view.turn.picked, zone };
       setTurn({ picked: null, sending: zone, result: null, refusal: null });
       const reply = await deploy(action);
       if (!reply.ok) return setTurn({ sending: null, refusal: reply.reason });
       setTurn({ sending: null, result: { zone, hit: reply.hit, until: performance.now() + NOTICE_MS } });
+    },
+    async skipPractice() {
+      const reply = await send('practice:skip', {});
+      if (!reply.ok && practising()) setTurn({ refusal: reply.reason });
     },
     dismiss: () => setTurn({ refusal: null }),
   };

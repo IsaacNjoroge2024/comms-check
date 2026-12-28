@@ -1,4 +1,4 @@
-import { handOff, tick } from './engine.ts';
+import { handOff, passOn, tick } from './engine.ts';
 import { isLive, screenChannel, type Context, type Room } from './rooms.ts';
 
 const DROP_AFTER_MS = 8_000;
@@ -30,7 +30,10 @@ export function startLoop({ io, rooms, now, publish }: Context, schedule: Schedu
         if (seat.goneAt !== null && playing) due.push(seat.goneAt + DROP_AFTER_MS);
       }
     } else {
-      for (const seat of room.seats) if (seat.goneAt !== null) due.push(seat.goneAt + LOBBY_SEAT_MS);
+      for (const seat of room.seats) {
+        if (seat.goneAt === null) continue;
+        due.push(seat.goneAt + (room.practice?.players.includes(seat.id) ? DROP_AFTER_MS : LOBBY_SEAT_MS));
+      }
     }
     if (!inUse(room)) due.push(room.touchedAt + IDLE_ROOM_MS);
     return due.length ? Math.min(...due) : null;
@@ -81,6 +84,12 @@ export function startLoop({ io, rooms, now, publish }: Context, schedule: Schedu
             changed = handOff(room.match, seat.id, t) || changed;
           }
         }
+      }
+      for (const seat of room.seats) {
+        const away = seat.goneAt !== null && t - seat.goneAt >= DROP_AFTER_MS;
+        if (!away || !room.practice?.players.includes(seat.id)) continue;
+        if (!passOn(room.practice, seat.id)) room.practice = null;
+        changed = true;
       }
       // Outside a match, free the seat of anyone who walked away.
       if (room.match?.phase !== 'RUNNING') {

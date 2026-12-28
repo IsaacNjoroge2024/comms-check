@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { joinLink, roomCodeOf, surfaceOf } from '../src/client/app/route.ts';
 import { clocksAt, MATCH_MS, WAVE_MS } from '../src/client/room/clock.ts';
-import { explain } from '../src/client/room/messages.ts';
+import { explain, HOW_TO_PLAY, practiceTip } from '../src/client/room/messages.ts';
 import { createRoomStore, createSeatStore } from '../src/client/room/storage.ts';
 import { CONFIG } from '../src/server/engine.ts';
 import { REASONS, type Reason } from '../src/shared/protocol.ts';
@@ -67,6 +67,17 @@ test('every reason has its own title and a next step', () => {
   });
   assert.equal(new Set(titles).size, titles.length);
   assert.equal(explain('FROM_A_NEWER_SERVER' as Reason).title, 'Something went wrong');
+});
+
+test('the lobby has three short steps, and each practice miss is named and explained in its own words', () => {
+  assert.equal(HOW_TO_PLAY.length, 3);
+  const callsigns = { p1: 'Falcon' };
+  const tips = ([null, 'WRONG_ZONE', 'WRONG_COUNTER', 'BOTH_WRONG'] as const).map((kind) =>
+    practiceTip({ lastMiss: kind && { by: 'p1', kind }, solvedBy: null, callsigns }),
+  );
+  assert.equal(new Set(tips).size, 4);
+  for (const tip of tips.slice(1)) assert.match(tip, /^Falcon: .*wrong/i);
+  for (const text of [...HOW_TO_PLAY, ...tips]) assert.ok(text.length <= 64, text);
 });
 
 test('clocks count down from the last message, stop at zero and never run ahead of the server', () => {

@@ -1,5 +1,6 @@
 import type { PlayerState } from '../../shared/protocol.ts';
 import { SeatChip, StatusPanel } from '../components/index.ts';
+import { HOW_TO_PLAY } from '../room/messages.ts';
 import './play.css';
 
 export function Lobby({ lobby, seat }: Pick<PlayerState, 'lobby' | 'seat'>) {
@@ -24,6 +25,11 @@ export function Lobby({ lobby, seat }: Pick<PlayerState, 'lobby' | 'seat'>) {
           The match starts when the host presses Start.
         </StatusPanel>
       )}
+      <ol className="cc-lobby__steps" aria-label="How to play">
+        {HOW_TO_PLAY.map((step) => (
+          <li key={step}>{step}</li>
+        ))}
+      </ol>
     </div>
   );
 }

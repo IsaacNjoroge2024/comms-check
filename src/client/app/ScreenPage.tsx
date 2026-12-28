@@ -4,7 +4,7 @@ import { Button, StatusPanel, ToastRegion } from '../components/index.ts';
 import { explain } from '../room/messages.ts';
 import type { ScreenView } from '../room/screen.ts';
 import { useMatchClocks, useScreenRoom } from '../room/useRoom.ts';
-import { CrowdLobby, CrowdMatch, CrowdOver, LinkLost } from './CrowdScreen.tsx';
+import { CrowdLobby, CrowdMatch, CrowdOver, CrowdPractice, LinkLost } from './CrowdScreen.tsx';
 import { Refusal } from './Refusal.tsx';
 import { joinLink } from './route.ts';
 
@@ -60,6 +60,8 @@ export function ScreenPage() {
   }
 }
 
+type Ask = 'startPractice' | 'startMatch' | 'nextTeam';
+
 interface OpenRoomProps {
   view: Extract<ScreenView, { step: 'open' }>;
   room: ReturnType<typeof useScreenRoom>['room'];
@@ -68,34 +70,43 @@ interface OpenRoomProps {
 }
 
 function OpenRoom({ view: { code, publicUrl, state, receivedAt }, room, lost, restarting }: OpenRoomProps) {
-  const [sending, setSending] = useState(false);
+  const [sending, setSending] = useState<Ask | null>(null);
   const [refusal, setRefusal] = useState<Reason | 'OFFLINE' | null>(null);
   const dismiss = useCallback(() => setRefusal(null), []);
-  const { lobby, match } = state;
+  const { lobby, match, practice } = state;
 
-  const send = async (ask: typeof room.startMatch) => {
-    setSending(true);
+  const send = async (ask: Ask) => {
+    setSending(ask);
     setRefusal(null);
-    const reply = await ask();
-    setSending(false);
+    const reply = await room[ask]();
+    setSending(null);
     if (!reply.ok && room.getSnapshot().link !== 'lost') setRefusal(reply.reason);
   };
 
   return (
     <>
       <div className="cc-dim" inert={lost}>
-        {!match ? (
+        {practice ? (
+          <CrowdPractice
+            practice={practice}
+            lobby={lobby}
+            starting={sending === 'startMatch'}
+            onStart={() => send('startMatch')}
+          />
+        ) : !match ? (
           <CrowdLobby
             code={code}
             link={joinLink(publicUrl ?? location.origin, code)}
             lobby={lobby}
-            starting={sending}
-            onStart={() => send(room.startMatch)}
+            starting={sending === 'startMatch'}
+            practising={sending === 'startPractice'}
+            onStart={() => send('startMatch')}
+            onPractice={() => send('startPractice')}
           />
         ) : match.phase === 'RUNNING' ? (
           <Match match={match} receivedAt={receivedAt} />
         ) : (
-          <CrowdOver match={match} clearing={sending} onNext={() => send(room.nextTeam)} />
+          <CrowdOver match={match} clearing={sending === 'nextTeam'} onNext={() => send('nextTeam')} />
         )}
       </div>
       {lost ? <LinkLost restarting={restarting} /> : null}

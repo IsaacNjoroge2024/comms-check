@@ -1,5 +1,21 @@
 # Build log
 
+## 2026-12-28 - T12 practice wave and first-time onboarding
+
+Tool: Claude (Claude Code).
+
+Asked for: the T12 practice wave: untimed, apart from the match, with a hint per clue, a Skip button and a three-step "how to play" in the lobby. The owner also moved every test that needs real players or real phones to a new ticket, T28 (#41).
+
+Got: the screen offers Practice next to Start. `room.practice` is separate from `room.match` and has its own messages (`match:practice`, `practice:deploy`, `practice:skip`), so nothing can carry over. The rules are in `engine.ts`; `passOn` and `wrongPart` were taken out of `handOff` and `applyDeploy` so practice does not copy them. `PracticeScreen` (phone) and `CrowdPractice` (screen) use the T07 components. The three steps now show in the phone lobby too. `PROTOCOL_VERSION` is 2, so a page from before the deployment asks for a refresh. No dependency or token change.
+
+Changed from the T07 picture: on the screen, Start takes the place of the second UNTIMED clock, because the host needs a button there.
+
+What was wrong: the first draft called the button "Start match" while the text said "press Start". At 320px wide the practice top bar wrapped and pushed the clues down; the PRACTICE tag is now a plain word on short phones. A practice tap sent as `match:deploy` could have cost a shield in the match that followed, which is why practice has its own message. The final review found that a tap landing just after a teammate solved practice showed a "Too late" warning over "Practice solved"; it is now ignored, with a test.
+
+How I checked it: `lint` (60 warnings, unchanged, 0 errors), `typecheck`, `test` (153 passing: 133 before plus 20), `build`, `e2e` (2 passing) and `npm audit --audit-level=high` passed. Six deliberate breaks, such as not clearing practice on Start or sending the answer to clients, were each caught. One screen and five phones ran in Chromium, Firefox and WebKit: refreshes, Skip and Start with a player gone, Start by keyboard. Chrome 109 on an Android 13 emulator played with a WebKit iPhone profile, using taps from the operating system, and came back to practice after a lock, an app switch and an incoming call; after the network was cut and restored it was back in the game. A 33-request Bruno collection, kept outside the repository, passed. The CI steps also passed in a clean Linux container, and the 8-step visual guide passed on the dev server, on `npm start` and on the built Docker image.
+
+Known limit: on a 320x568 phone with four or five players the lobby scrolls by up to 66px to reach the steps. Not checked: real phones, Safari itself, the public address and real players (T28).
+
 ## 2026-12-23 - T11 container, health check and deployment to Render
 
 Tool: Claude (Claude Code).

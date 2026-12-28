@@ -1,24 +1,26 @@
 import type { ReactNode } from 'react';
 import { COUNTERS } from '../../shared/game.ts';
-import type { PlayerMatch } from '../../shared/protocol.ts';
+import type { PlayerMatch, PlayerPractice } from '../../shared/protocol.ts';
 import { Lobby } from '../app/Lobby.tsx';
-import { Clues, Controls, PlayScreen } from '../app/PlayScreen.tsx';
-import {
-  Button,
-  Clock,
-  Modal,
-  OutcomeChip,
-  RoomCodeForm,
-  Shields,
-  StatusPanel,
-  Toast,
-  ToastRegion,
-} from '../components/index.ts';
+import { PlayScreen } from '../app/PlayScreen.tsx';
+import { PracticeScreen } from '../app/PracticeScreen.tsx';
+import { Button, Modal, OutcomeChip, RoomCodeForm, StatusPanel, Toast, ToastRegion } from '../components/index.ts';
 import { OfflineIcon, PauseIcon } from '../icons/index.ts';
 import { seconds } from '../room/clock.ts';
 import { FRESH_TURN, type Turn } from '../room/turn.ts';
 import { AnswerLine } from './AnswerLine.tsx';
-import { debrief, longestFragments, MISS_WORDS, name, overMatch, playerMatch, seats } from './fixtures.ts';
+import {
+  debrief,
+  longestFragments,
+  MISS_WORDS,
+  missedPractice,
+  name,
+  overMatch,
+  playerMatch,
+  practice,
+  seats,
+  solvedPractice,
+} from './fixtures.ts';
 
 function Phone({ children }: { children: ReactNode }) {
   return <div className="cc-phone gx-phone">{children}</div>;
@@ -34,24 +36,11 @@ function Play({ match, turn, dim }: { match: PlayerMatch; turn?: Partial<Turn>; 
   );
 }
 
-function Practice() {
+function Practice({ practice, turn }: { practice: PlayerPractice; turn?: Partial<Turn> }) {
   return (
     <Phone>
       <div className="gx-play">
-        <div className="cc-play">
-          <header className="cc-topbar">
-            <Clock label="MATCH" msLeft={null} untimed />
-            <span className="gx-tag">PRACTICE</span>
-            <Shields value={3} muted />
-          </header>
-          <div className="cc-clues">
-            <Clues match={playerMatch} hint="Say it out loud. Do not show your phone." />
-          </div>
-          <Button variant="ghost" className="gx-skip">
-            Skip practice
-          </Button>
-          <Controls kit={playerMatch.kit} turn={{ ...FRESH_TURN, picked: 'WALL' }} now={0} />
-        </div>
+        <PracticeScreen practice={practice} turn={{ ...FRESH_TURN, ...turn }} />
       </div>
     </Phone>
   );
@@ -108,6 +97,8 @@ const MISSED: Partial<Turn> = {
 export const PHONE_STATES = [
   'lobby',
   'practice',
+  'practice-miss',
+  'practice-solved',
   'running',
   'running-longest',
   'locked-out',
@@ -142,8 +133,18 @@ export const PHONE: Record<PhoneState, { title: string; render: () => ReactNode 
   },
   practice: {
     title: 'Practice',
-    render: () => <Practice />,
+    render: () => <Practice practice={practice} turn={{ picked: 'WALL' }} />,
   },
+  'practice-miss': {
+    title: 'Practice, wrong zone',
+    render: () => (
+      <Practice
+        practice={missedPractice}
+        turn={{ result: { zone: 'TOWER', hit: false, until: Number.POSITIVE_INFINITY } }}
+      />
+    ),
+  },
+  'practice-solved': { title: 'Practice, solved', render: () => <Practice practice={solvedPractice} /> },
   running: { title: 'Running', render: () => <Play match={playerMatch} turn={{ picked: 'NET' }} /> },
   'running-longest': {
     title: 'Running, longest clue set (4 counters, 9 lines; open at 360x640)',

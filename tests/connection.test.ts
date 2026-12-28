@@ -6,6 +6,7 @@ import type { GameSocket } from '../src/client/room/link.ts';
 import { createPlayerRoom } from '../src/client/room/player.ts';
 import { createScreenRoom } from '../src/client/room/screen.ts';
 import { createRoomStore, createSeatStore, type KeyValue } from '../src/client/room/storage.ts';
+import { FRESH_TURN } from '../src/client/room/turn.ts';
 import { createTransport, type GameSocket as GameSocketOnServer, listen } from '../src/server/http.ts';
 import { startServer } from '../src/server/server.ts';
 import { ZONES, type Zone } from '../src/shared/game.ts';
@@ -550,4 +551,85 @@ test('start, stop, start (React strict mode) leaves one seat, one room and one s
     assert.equal(socket.listeners('screen').length, 0);
     assert.equal(player.socket.listeners('player').length, 0);
     assert.equal(socket.active, false);
+  }));
+
+async function startPractice({ server, openScreen, seat }: Harness) {
+  const screen = await openScreen();
+  const phones = [await seat(screen.code), await seat(screen.code)];
+  assert.equal((await screen.room.startPractice()).ok, true);
+  const room = server.rooms.get(screen.code);
+  assert.ok(room?.practice);
+  const live = room.practice;
+  const { answer } = live.wave;
+  const owner = phones.find((phone) => live.kits[phone.id]?.includes(answer.counter));
+  assert.ok(owner);
+  for (const phone of phones) {
+    await until(phone.room, ({ view }) => view.step === 'seated' && !!view.state.practice, 'practice');
+  }
+  const seated = () => {
+    const { view } = owner.room.getSnapshot();
+    assert.ok(view.step === 'seated');
+    return view;
+  };
+  return { screen, room, phones, live, answer, owner, seated };
+}
+
+test('a practice miss is explained on the phone and the screen, and the next try can solve it', () =>
+  withServer(async (harness) => {
+    const { screen, answer, owner, seated } = await startPractice(harness);
+    owner.room.pick(answer.counter);
+    await owner.room.fire(elsewhere(answer.zone));
+    assert.equal(seated().turn.result?.hit, false);
+    const miss = { by: owner.id, kind: 'WRONG_ZONE' };
+    await until(owner.room, ({ view }) => view.step === 'seated' && !!view.state.practice?.lastMiss, 'the reason');
+    assert.deepEqual(seated().state.practice?.lastMiss, miss);
+    await until(screen.room, ({ view }) => view.step === 'open' && !!view.state.practice?.lastMiss, 'the reason');
+    owner.room.pick(answer.counter);
+    assert.equal(seated().turn.result, null, 'the next pick clears the MISS mark');
+    await owner.room.fire(answer.zone);
+    await until(
+      screen.room,
+      ({ view }) => view.step === 'open' && view.state.practice?.solvedBy === owner.id,
+      'solved',
+    );
+  }));
+
+test('a tap just after a teammate solves practice shows no warning', () =>
+  withServer(async (harness) => {
+    const { phones, live, answer, owner } = await startPractice(harness);
+    const other = phones.find((phone) => phone !== owner);
+    const counter = live.kits[other?.id ?? '']?.[0];
+    assert.ok(other && counter);
+    owner.room.pick(answer.counter);
+    await owner.room.fire(answer.zone);
+    await until(other.room, ({ view }) => view.step === 'seated' && !!view.state.practice?.solvedBy, 'solved');
+    other.room.pick(counter);
+    await other.room.fire(answer.zone);
+    const { view } = other.room.getSnapshot();
+    assert.ok(view.step === 'seated');
+    assert.equal(view.turn.refusal, null);
+  }));
+
+test('a practice tap that is still travelling when the match starts changes nothing there', () =>
+  withServer(async (harness) => {
+    const { screen, room, answer, owner, seated } = await startPractice(harness);
+    owner.room.pick(answer.counter);
+    const starting = screen.room.startMatch();
+    const tap = owner.room.fire(answer.zone);
+    await Promise.all([starting, tap]);
+    await until(owner.room, ({ view }) => view.step === 'seated' && !!view.state.match, 'the match');
+    assert.deepEqual([room.match?.shields, room.match?.score, room.match?.misses], [3, 0, []]);
+    assert.deepEqual(seated().turn, FRESH_TURN);
+  }));
+
+test('either phone can skip practice, both at once is fine, and everyone is back in the lobby', () =>
+  withServer(async (harness) => {
+    const { room, phones } = await startPractice(harness);
+    await Promise.all(phones.map((phone) => phone.room.skipPractice()));
+    assert.equal(room.practice, null);
+    for (const phone of phones) {
+      const { view } = await until(phone.room, (s) => s.view.step === 'seated' && !s.view.state.practice, 'the lobby');
+      assert.ok(view.step === 'seated');
+      assert.deepEqual([view.state.match, view.turn.refusal], [null, null]);
+    }
   }));

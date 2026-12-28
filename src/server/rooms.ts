@@ -1,6 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import type { Reason } from '../shared/protocol.ts';
-import { playerView, publicView, type Match } from './engine.ts';
+import { playerPractice, playerView, publicPractice, publicView, type Match, type Practice } from './engine.ts';
 import type { GameServer } from './http.ts';
 import { same } from './security.ts';
 
@@ -9,7 +9,14 @@ const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I/L
 const CALLSIGNS = ['Falcon', 'Comet', 'Raven', 'Tiger', 'Nova', 'Orca', 'Lynx', 'Bolt'];
 
 export interface Seat { id: string; token: string; name: string; socketId: string | null; goneAt: number | null }
-export interface Room { code: string; screenToken: string; seats: Seat[]; match: Match | null; touchedAt: number }
+export interface Room {
+  code: string;
+  screenToken: string;
+  seats: Seat[];
+  match: Match | null;
+  practice: Practice | null;
+  touchedAt: number;
+}
 
 export interface Context {
   io: GameServer;
@@ -29,7 +36,14 @@ export function createRoom(rooms: Map<string, Room>, at: number): Room {
   let code = '';
   do code = Array.from({ length: 4 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
   while (rooms.has(code));
-  const room: Room = { code, screenToken: randomBytes(16).toString('hex'), seats: [], match: null, touchedAt: at };
+  const room: Room = {
+    code,
+    screenToken: randomBytes(16).toString('hex'),
+    seats: [],
+    match: null,
+    practice: null,
+    touchedAt: at,
+  };
   rooms.set(code, room);
   return room;
 }
@@ -59,13 +73,18 @@ export function createPublisher(io: GameServer, now: () => number, afterPublish:
     try {
       const t = now();
       const lobby = room.seats.map((s) => ({ id: s.id, name: s.name, online: s.socketId !== null }));
-      io.to(screenChannel(room.code)).emit('screen', { lobby, match: room.match && publicView(room.match, t) });
+      io.to(screenChannel(room.code)).emit('screen', {
+        lobby,
+        match: room.match && publicView(room.match, t),
+        practice: room.practice && publicPractice(room.practice),
+      });
       for (const seat of room.seats) {
         if (!seat.socketId) continue;
         io.to(seat.socketId).emit('player', {
           lobby,
           seat: { id: seat.id, name: seat.name },
           match: room.match && playerView(room.match, seat.id, t),
+          practice: room.practice && playerPractice(room.practice, seat.id),
         });
       }
     } catch (error) {

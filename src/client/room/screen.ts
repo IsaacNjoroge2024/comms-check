@@ -7,7 +7,7 @@ export type ScreenView =
   | { step: 'replacing' }
   | { step: 'open'; code: string; publicUrl: string | null; state: ScreenState; receivedAt: number };
 
-const EMPTY: ScreenState = { lobby: [], match: null };
+const EMPTY: ScreenState = { lobby: [], match: null, practice: null };
 
 export function createScreenRoom(socket: GameSocket, saved: RoomStore) {
   const link = createLink<ScreenView>(socket, { step: 'opening' }, enter);
@@ -51,7 +51,7 @@ export function createScreenRoom(socket: GameSocket, saved: RoomStore) {
     link.set({ link: 'online', view: { step: 'refused', reason: reply.reason } });
   }
 
-  async function send(event: 'match:start' | 'room:next'): Promise<SendResult<typeof event>> {
+  async function send(event: 'match:practice' | 'match:start' | 'room:next'): Promise<SendResult<typeof event>> {
     if (!room || link.getSnapshot().link !== 'online') return OFFLINE;
     const reply = await link.ask(event, room);
     if (reply && !reply.ok && reply.reason === 'NOT_FOUND') void replace();
@@ -68,6 +68,7 @@ export function createScreenRoom(socket: GameSocket, saved: RoomStore) {
       return link.open();
     },
     retry: link.retry,
+    startPractice: () => send('match:practice'),
     startMatch: () => send('match:start'),
     nextTeam: () => send('room:next'),
   };

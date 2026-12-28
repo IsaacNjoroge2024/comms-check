@@ -65,7 +65,13 @@ The human owns all buttons; two bots post their clues as text after 1.5-3 s. If 
 
 ## Practice
 
-One untimed, unscored wave with a one-line hint per clue and a Skip button.
+One untimed wave with a one-line hint per clue. It is optional: the screen offers Practice next to Start.
+
+- It is kept apart from the match (`room.practice`, not `room.match`), with its own messages. It has no score, shields, clock or results, so nothing can carry over or be saved. It is always a plain first wave: no fake signal, no jam.
+- A wrong try says who tried and what was wrong: the zone, the counter or both. There is no penalty and no lockout.
+- Any player can skip. Everyone goes back to the lobby.
+- Start works at any time during practice while two players are online, and deals a new puzzle and new buttons.
+- A player who is silent for 8 s leaves the practice, and their clues and buttons move to the others. With fewer than two left, everyone goes back to the lobby. A player who joins late or comes back after that waits in the lobby and plays in the match.
 
 ## Leaderboard
 
@@ -77,4 +83,4 @@ Credit Spaceteam. Original names, art, audio and presentation only. Follow [Riot
 
 ## Not built yet
 
-The debrief, practice wave, solo bots, pause and the staff console, and the leaderboard.
+The debrief, solo bots, pause and the staff console, and the leaderboard.

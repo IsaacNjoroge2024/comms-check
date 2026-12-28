@@ -1,5 +1,5 @@
 import type { Counter, Fragment, Zone } from '../../shared/game.ts';
-import type { PlayerMatch, Reason } from '../../shared/protocol.ts';
+import type { PlayerMatch, PlayerPractice, Reason } from '../../shared/protocol.ts';
 
 export const NOTICE_MS = 1_500;
 
@@ -30,6 +30,17 @@ export function followMatch(turn: Turn, before: PlayerMatch | null, after: Playe
     ...turn,
     picked: keep ? picked : null,
     notice: notice ? { ...notice, until: now + NOTICE_MS } : turn.notice,
+    refusal: refusal === 'OFFLINE' ? null : refusal,
+  };
+}
+
+/** Practice has no lockout, so a teammate's miss leaves this phone's pick alone. */
+export function followPractice(turn: Turn, before: PlayerPractice | null, after: PlayerPractice): Turn {
+  if (!before || after.solvedBy) return FRESH_TURN;
+  const { picked, refusal } = turn;
+  return {
+    ...turn,
+    picked: picked && after.kit.includes(picked) ? picked : null,
     refusal: refusal === 'OFFLINE' ? null : refusal,
   };
 }

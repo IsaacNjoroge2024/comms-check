@@ -37,6 +37,24 @@
   font-size: 2rem;
 }
 
+.cc-tag {
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-w) solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-size: var(--text-phone-label);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.cc-tip {
+  text-align: center;
+}
+
+.cc-skip {
+  align-self: center;
+}
+
 .cc-clues {
   display: flex;
   flex: 1 1 0;
@@ -141,9 +159,22 @@
   max-width: 100%;
 }
 
+.cc-lobby__steps {
+  margin: 0;
+  padding-left: var(--space-5);
+  color: var(--color-text-muted);
+  text-align: left;
+}
+
 @media (max-height: 40rem) {
   .cc-topbar {
     padding-block: var(--space-1);
+  }
+
+  .cc-tag {
+    padding: 0;
+    border: 0;
+    letter-spacing: 0;
   }
 
   .cc-lobby {

@@ -65,7 +65,8 @@ test('every event answers a malformed message with BAD_MESSAGE', async () => {
   const socket = await open(server.port);
   try {
     const events = [
-      'room:create', 'room:watch', 'room:join', 'match:start', 'match:deploy', 'room:next', 'staff:reset',
+      'room:create', 'room:watch', 'room:join', 'match:practice', 'practice:deploy', 'practice:skip',
+      'match:start', 'match:deploy', 'room:next', 'staff:reset',
     ];
     for (const event of events) {
       const reply = await socket.emitWithAck(event, 'not an object');

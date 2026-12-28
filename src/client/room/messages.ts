@@ -1,4 +1,18 @@
-import type { Reason } from '../../shared/protocol.ts';
+import type { PracticeMiss } from '../../shared/game.ts';
+import type { PublicPractice, Reason } from '../../shared/protocol.ts';
+
+export const HOW_TO_PLAY = ['Read your clues aloud', 'Never show your phone', 'Pick a counter, tap a zone'];
+
+const MISS_TIPS: Record<PracticeMiss, string> = {
+  WRONG_ZONE: 'Right counter, wrong zone. Who has WHERE?',
+  WRONG_COUNTER: 'Right zone, wrong counter. Check WHAT and RULE.',
+  BOTH_WRONG: 'Wrong counter and wrong zone. Say every clue first.',
+};
+
+export function practiceTip({ lastMiss, callsigns }: PublicPractice) {
+  if (!lastMiss) return 'Say your clues. Then pick a counter and tap a zone.';
+  return `${callsigns[lastMiss.by]}: ${MISS_TIPS[lastMiss.kind]}`;
+}
 
 interface Message {
   title: string;

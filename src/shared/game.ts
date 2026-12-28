@@ -14,6 +14,8 @@ export type Fragment =
 
 export type Miss = 'WRONG_ZONE' | 'WRONG_COUNTER' | 'BOTH_WRONG' | 'HIT_DECOY';
 
+export type PracticeMiss = Exclude<Miss, 'HIT_DECOY'>;
+
 export interface WaveResult {
   waveId: number;
   outcome: 'SOLVED' | 'EXPIRED' | 'FAILED' | 'TIME_UP' | 'ABANDONED';
