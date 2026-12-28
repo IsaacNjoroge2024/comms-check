@@ -1,7 +1,32 @@
-import type { PracticeMiss } from '../../shared/game.ts';
-import type { PublicPractice, Reason } from '../../shared/protocol.ts';
+import type { Fragment, PracticeMiss } from '../../shared/game.ts';
+import type { PublicMatch, PublicPractice, Reason } from '../../shared/protocol.ts';
 
 export const HOW_TO_PLAY = ['Read your clues aloud', 'Never show your phone', 'Pick a counter, tap a zone'];
+
+export const HOW_TO_SOLO = [
+  'Read your clue and the team chat',
+  'Match the shape to its counter',
+  'Pick that counter, tap the zone',
+];
+
+export function sayClue(clue: Fragment): string[] {
+  switch (clue.kind) {
+    case 'WHERE':
+      return clue.signals.map(({ id, zone }) => `${id} is at the ${zone}.`);
+    case 'WHAT':
+      return clue.signals.map(({ id, shape }) => `${id} is a ${shape}.`);
+    case 'RULE':
+      return clue.rows.map(({ shape, counter }) => `${shape} needs ${counter}.`);
+    case 'FILTER':
+      return [`${clue.fakeShape} is fake.`, 'Ignore it.'];
+  }
+}
+
+export function wavesSolved({ debrief }: Pick<PublicMatch, 'debrief'>) {
+  const waves = debrief ?? [];
+  const solved = waves.filter(({ outcome }) => outcome === 'SOLVED').length;
+  return `${solved} of ${waves.length} ${waves.length === 1 ? 'wave' : 'waves'} solved`;
+}
 
 const MISS_TIPS: Record<PracticeMiss, string> = {
   WRONG_ZONE: 'Right counter, wrong zone. Who has WHERE?',

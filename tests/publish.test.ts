@@ -207,7 +207,8 @@ test("whatever the mix of taps, joins and drops, every client ends with the serv
       [back, c.id],
     ] as const) {
       const name: string | undefined = stored.seats.find((s) => s.id === id)?.name;
-      const expected: unknown = { lobby, seat: { id, name }, match: playerView(current, id, now()), practice: null };
+      const match = playerView(current, id, now());
+      const expected: unknown = { lobby, seat: { id, name }, match, practice: null, chat: null };
       assert.deepEqual(last.get(socket), wire(expected), name);
     }
   } finally {

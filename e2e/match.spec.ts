@@ -83,3 +83,66 @@ test('a screen and two phones start a match, finish it and make room for the nex
   await expect(page.getByText('0 PLAYERS', { exact: true })).toBeVisible();
   await expect(joinLink).toHaveAttribute('href', link);
 });
+
+test('a short laptop window gets the crowd screen, a phone on its side the phone page', async ({ browser }) => {
+  const laptop = await browser.newPage({ viewport: { width: 1366, height: 400 } });
+  await laptop.goto('/');
+  await expect(laptop.getByText('On your own?')).toBeVisible();
+  const phone = await (await browser.newContext(devices['Pixel 7 landscape'])).newPage();
+  await phone.goto('/');
+  await expect(phone.getByText('Join a game')).toBeVisible();
+});
+
+/** Works out the answer from the words on the phone, as a person would. Null until enough clues have arrived. */
+async function readAnswer(phone: Page) {
+  const text = (await phone.locator('.cc-clues').allInnerTexts()).join(' ').replace(/\s+/g, ' ');
+  const zones = new Map(
+    [...text.matchAll(/\b([A-C]) (?:is at the )?(BRIDGE|TOWER|MARKET|CAVE)\b/g)].map((m) => [m[1], m[2]]),
+  );
+  const shapes = new Map(
+    [...text.matchAll(/\b([A-C]) (?:is a )?(CIRCLE|TRIANGLE|BOX|STAR)\b/g)].map((m) => [m[1], m[2]]),
+  );
+  const rules = new Map(
+    [...text.matchAll(/\b(CIRCLE|TRIANGLE|BOX|STAR) (?:needs )?(WALL|NET|FLARE|DRONE)\b/g)].map((m) => [m[1], m[2]]),
+  );
+  const fake = /\bFAKE (CIRCLE|TRIANGLE|BOX|STAR)\b|\b(CIRCLE|TRIANGLE|BOX|STAR) is fake/.exec(text);
+  const real = [...shapes].filter(([, shape]) => shape !== (fake?.[1] ?? fake?.[2]));
+  const [id, shape] = real[0] ?? [];
+  const zone = zones.get(id);
+  const counter = rules.get(shape);
+  return real.length === 1 && zone && counter ? { zone, counter } : null;
+}
+
+test('one phone starts a solo match in two taps and solves it from what it shows', async ({ browser }) => {
+  const context = await browser.newContext(devices['Pixel 7']);
+  const phone = await context.newPage();
+  await phone.goto('/');
+  await phone.getByRole('link', { name: 'Play solo' }).tap();
+  await phone.getByRole('button', { name: 'Start' }).tap();
+  await expect(phone.getByText('WAVE 1', { exact: true })).toBeVisible();
+
+  const over = phone.getByText('Match over');
+  const clues = phone.locator('.cc-clues');
+  let refreshed = false;
+  await expect(async () => {
+    if (await over.isVisible()) return;
+    const before = (await clues.textContent({ timeout: 1_000 })) ?? '';
+    const answer = await readAnswer(phone);
+    if (answer) {
+      const tap = { timeout: 1_000 };
+      await phone.getByRole('button', { name: answer.counter }).tap(tap);
+      await phone.getByRole('button', { name: answer.zone }).tap(tap);
+      await expect(clues).not.toHaveText(before, { timeout: 2_000 });
+      if (!refreshed) await phone.reload();
+      refreshed = true;
+    }
+    throw new Error('still playing');
+  }).toPass({ timeout: 90_000, intervals: [200] });
+
+  const result = (await phone.getByText(/\d+ of \d+ waves solved/).textContent()) ?? '';
+  const [solved = 0, waves = 0] = (/(\d+) of (\d+) waves/.exec(result) ?? []).slice(1).map(Number);
+  expect(solved, result).toBeGreaterThan(10);
+  expect(waves - solved, 'only the wave cut off by the clock may be unsolved').toBeLessThanOrEqual(1);
+  await phone.getByRole('button', { name: 'Play again' }).tap();
+  await expect(phone.getByText('WAVE 1', { exact: true })).toBeVisible();
+});

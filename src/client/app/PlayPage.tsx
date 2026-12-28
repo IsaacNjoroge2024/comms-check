@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import type { PlayerMatch } from '../../shared/protocol.ts';
+import { useEffect, useState } from 'react';
+import type { ChatPost, PlayerMatch } from '../../shared/protocol.ts';
 import { Button, Modal, RoomCodeForm, StatusPanel, Toast, ToastRegion } from '../components/index.ts';
 import { OfflineIcon } from '../icons/index.ts';
 import { explain } from '../room/messages.ts';
@@ -9,22 +9,41 @@ import { Lobby } from './Lobby.tsx';
 import { PlayScreen } from './PlayScreen.tsx';
 import { PracticeScreen } from './PracticeScreen.tsx';
 import { Refusal } from './Refusal.tsx';
-import { roomCodeOf } from './route.ts';
+import { isSolo, roomCodeOf } from './route.ts';
+import { SoloLink, SoloOver, SoloReady } from './SoloScreen.tsx';
 import { keepAwake } from './wakeLock.ts';
 
 export function PlayPage() {
+  if (isSolo(location.search)) return <SoloPage />;
   const code = roomCodeOf(location.search);
   if (code) return <PlayRoom key={code} code={code} />;
   return (
-    <StatusPanel title="Join a game" action={<RoomCodeForm />}>
+    <StatusPanel
+      title="Join a game"
+      action={
+        <>
+          <RoomCodeForm />
+          <SoloLink>Play solo</SoloLink>
+        </>
+      }
+    >
       Scan the code on the screen, or type it here.
     </StatusPanel>
   );
 }
 
-function PlayRoom({ code }: { code: string }) {
+function SoloPage() {
+  const [code] = useState(() => roomCodeOf(location.search, 'solo'));
+  const [started, setStarted] = useState(code !== null);
+  return started ? <PlayRoom code={code} solo /> : <SoloReady onStart={() => setStarted(true)} />;
+}
+
+function PlayRoom({ code, solo = false }: { code: string | null; solo?: boolean }) {
   const { room, link, restarting, view } = usePlayerRoom(code);
   const lost = link === 'lost';
+  const afterRestart = solo
+    ? 'This match cannot continue. You can start a new one soon.'
+    : 'Soon the screen shows a new code. Scan it.';
 
   // A released phone that reloads by itself must not take a seat from the next team.
   useEffect(() => {
@@ -34,13 +53,20 @@ function PlayRoom({ code }: { code: string }) {
   switch (view.step) {
     case 'joining':
       return (
-        <StatusPanel busy title={lost ? 'Cannot reach the game' : 'Joining...'}>
-          {lost ? 'Check that this phone is online. Trying again...' : `Room ${code}`}
+        <StatusPanel busy title={lost ? 'Cannot reach the game' : solo ? 'Starting...' : 'Joining...'}>
+          {lost ? 'Check that this phone is online. Trying again...' : solo ? null : `Room ${code}`}
         </StatusPanel>
       );
     case 'refused': {
       const { title, line } = explain(view.reason);
       const missing = view.reason === 'NOT_FOUND';
+      if (solo && missing) {
+        return (
+          <StatusPanel variant="warning" title="This match is over" action={<SoloLink>Play again</SoloLink>}>
+            You were away too long, or the game restarted.
+          </StatusPanel>
+        );
+      }
       return (
         <StatusPanel
           variant={missing || view.reason === 'SERVER_ERROR' ? 'error' : 'warning'}
@@ -103,9 +129,7 @@ function PlayRoom({ code }: { code: string }) {
           <ToastRegion>
             {lost ? (
               <Toast kind="warning" title={restarting ? 'The game is restarting' : 'Reconnecting...'}>
-                {restarting
-                  ? 'Soon the screen shows a new code. Scan it.'
-                  : 'Keep this page open. You will be put back in.'}
+                {restarting ? afterRestart : 'Keep this page open. You will be put back in.'}
               </Toast>
             ) : view.turn.refusal ? (
               <Refusal reason={view.turn.refusal} onDone={room.dismiss} />
@@ -120,7 +144,7 @@ type SeatedProps = Omit<Extract<PlayerView, { step: 'seated' }>, 'step'> & {
   room: ReturnType<typeof usePlayerRoom>['room'];
 };
 
-function Seated({ state: { match, practice, lobby, seat }, ...rest }: SeatedProps) {
+function Seated({ state: { match, practice, chat, lobby, seat }, ...rest }: SeatedProps) {
   useEffect(() => keepAwake(document, navigator.wakeLock), []);
   if (practice) {
     const { room, turn } = rest;
@@ -134,12 +158,24 @@ function Seated({ state: { match, practice, lobby, seat }, ...rest }: SeatedProp
       />
     );
   }
+  if (chat && match?.phase !== 'RUNNING') return <SoloOver match={match} onAgain={rest.room.playAgain} />;
   if (!match) return <Lobby lobby={lobby} seat={seat} />;
   if (match.phase === 'OVER') return <StatusPanel title="Match over">Look at the screen for your score.</StatusPanel>;
-  return <Match match={match} {...rest} />;
+  return <Match match={match} chat={chat} {...rest} />;
 }
 
-function Match({ match, receivedAt, turn, room }: Omit<SeatedProps, 'state'> & { match: PlayerMatch }) {
+type MatchProps = Omit<SeatedProps, 'state'> & { match: PlayerMatch; chat: ChatPost[] | null };
+
+function Match({ match, chat, receivedAt, turn, room }: MatchProps) {
   const { now, ...clocks } = useMatchClocks(match, receivedAt);
-  return <PlayScreen match={{ ...match, ...clocks }} now={now} turn={turn} onPick={room.pick} onFire={room.fire} />;
+  return (
+    <PlayScreen
+      match={{ ...match, ...clocks }}
+      chat={chat}
+      now={now}
+      turn={turn}
+      onPick={room.pick}
+      onFire={room.fire}
+    />
+  );
 }

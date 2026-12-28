@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import type { Socket } from 'socket.io-client';
 import {
   REASONS,
-  type Ack, type ClientToServerEvents, type PlayerMatch, type PlayerPractice, type PlayerState, type PublicMatch,
+  type Ack, type ChatPost, type ClientToServerEvents, type PlayerMatch, type PlayerPractice, type PlayerState, type PublicMatch,
   type PublicPractice, type ScreenState,
   type ServerToClientEvents,
 } from '../src/shared/protocol.ts';
@@ -68,7 +68,7 @@ test('a wrong event name or payload type fails typecheck', () => {
 
 test('no public type has a field that could hold the live answer or the seed', () => {
   type Secret = 'answer' | 'decoyZone' | 'rngState' | 'wave' | 'kits' | 'seed';
-  type Views = PublicMatch | PlayerMatch | PublicPractice | PlayerPractice | ScreenState | PlayerState;
+  type Views = PublicMatch | PlayerMatch | PublicPractice | PlayerPractice | ChatPost | ScreenState | PlayerState;
   type Fields = Views extends infer View ? (View extends unknown ? keyof View : never) : never;
   const clean: [Extract<Fields, Secret>] extends [never] ? true : false = true;
   assert.equal(clean, true);

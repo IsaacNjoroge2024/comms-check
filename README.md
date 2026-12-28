@@ -14,7 +14,7 @@ npm test
 npm run build
 ```
 
-`npm run e2e` builds the game and plays practice and a match in a browser with one screen and two phones. Install its browser once with `npx playwright install chromium`.
+`npm run e2e` builds the game and plays practice, a team match and a solo match in a browser. Install its browser once with `npx playwright install chromium`.
 
 ## Run
 

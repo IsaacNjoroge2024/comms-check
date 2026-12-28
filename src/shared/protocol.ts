@@ -1,9 +1,9 @@
 // The message contract between the server and the browser. Never import from src/server here.
 import type { z } from 'zod';
 import type { Counter, Fragment, PracticeMiss, WaveResult } from './game.ts';
-import type { Create, Deploy, Join, Reset, Skip, Try, Watch } from './schemas.ts';
+import type { Create, Deploy, Join, Reset, Skip, Solo, Try, Watch } from './schemas.ts';
 
-export const PROTOCOL_VERSION = 2;
+export const PROTOCOL_VERSION = 3;
 export const PROTOCOL_MISMATCH = 'PROTOCOL_MISMATCH';
 
 export const REASONS = [
@@ -43,6 +43,7 @@ export interface ClientToServerEvents {
   'practice:deploy': Send<z.input<typeof Try>, { hit: boolean }>;
   'practice:skip': Send<z.input<typeof Skip>>;
   'match:start': Send<z.input<typeof Watch>>;
+  'match:solo': Send<z.input<typeof Solo>, { code: string; token: string }>;
   'match:deploy': Send<z.input<typeof Deploy>, { hit: boolean }>;
   'room:next': Send<z.input<typeof Watch>>;
   'staff:reset': Send<z.input<typeof Reset>>;
@@ -92,10 +93,13 @@ export type PublicPractice = {
 
 export type PlayerPractice = PublicPractice & Pick<PlayerMatch, 'kit' | 'fragments'>;
 
+export type ChatPost = { by: string; fragment: Fragment };
+
 export type ScreenState = { lobby: LobbySeat[]; match: PublicMatch | null; practice: PublicPractice | null };
 export type PlayerState = {
   lobby: LobbySeat[];
   seat: Pick<LobbySeat, 'id' | 'name'>;
   match: PlayerMatch | null;
   practice: PlayerPractice | null;
+  chat: ChatPost[] | null; // null outside solo mode
 };

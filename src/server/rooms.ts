@@ -1,5 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import type { Reason } from '../shared/protocol.ts';
+import { chatOf, type Bots } from './bots.ts';
 import { playerPractice, playerView, publicPractice, publicView, type Match, type Practice } from './engine.ts';
 import type { GameServer } from './http.ts';
 import { same } from './security.ts';
@@ -15,6 +16,7 @@ export interface Room {
   seats: Seat[];
   match: Match | null;
   practice: Practice | null;
+  bots: Bots | null;
   touchedAt: number;
 }
 
@@ -42,6 +44,7 @@ export function createRoom(rooms: Map<string, Room>, at: number): Room {
     seats: [],
     match: null,
     practice: null,
+    bots: null,
     touchedAt: at,
   };
   rooms.set(code, room);
@@ -85,6 +88,7 @@ export function createPublisher(io: GameServer, now: () => number, afterPublish:
           seat: { id: seat.id, name: seat.name },
           match: room.match && playerView(room.match, seat.id, t),
           practice: room.practice && playerPractice(room.practice, seat.id),
+          chat: room.bots && chatOf(room.bots, room.match),
         });
       }
     } catch (error) {

@@ -61,7 +61,14 @@ The lobby has the QR code, room code, join link, callsigns and Start; the screen
 
 ## Solo
 
-The human owns all buttons; two bots post their clues as text after 1.5-3 s. If the human drops, the match ends (there is no pause until T15).
+One phone, no login, no shared screen. The human owns all buttons; two bots, Radar and Relay, post their clues as text 1.5-3 s into each wave.
+
+- `match:solo` opens a private room and starts the match. Nobody else can join it. Sent again from the same phone after the match, it deals a new one in the same room.
+- A single phone is self-sufficient: it shows the match clock, wave, shields, score, wave time, its own clues, the team chat, every button and the result.
+- A bot only says clues it was dealt. A jammed bot says nothing. When the human is jammed, the bots still talk.
+- What a bot has not said yet is dropped when the wave or the match ends. Posts have no timers of their own: they use the room's one timer, so none outlives the room.
+- If the human drops, the match ends 8 s after the phone is noticed gone (there is no pause until T15). The bots never take the buttons. The room is removed after 30 s away.
+- At the public address, a phone-sized window gets the phone page with "Play solo"; a larger one gets the crowd screen, with the same link.
 
 ## Practice
 
@@ -83,4 +90,4 @@ Credit Spaceteam. Original names, art, audio and presentation only. Follow [Riot
 
 ## Not built yet
 
-The debrief, solo bots, pause and the staff console, and the leaderboard.
+The debrief, pause and the staff console, and the leaderboard.

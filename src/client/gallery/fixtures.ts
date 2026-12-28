@@ -1,5 +1,5 @@
-import type { Fragment, WaveResult } from '../../shared/game.ts';
-import type { LobbySeat, PlayerMatch, PlayerPractice, PublicMatch } from '../../shared/protocol.ts';
+import { COUNTERS, type Fragment, type WaveResult } from '../../shared/game.ts';
+import type { ChatPost, LobbySeat, PlayerMatch, PlayerPractice, PublicMatch } from '../../shared/protocol.ts';
 
 export const callsigns: Record<string, string> = { p1: 'Falcon', p2: 'Comet', p3: 'Raven' };
 
@@ -92,6 +92,20 @@ export const practice: PlayerPractice = {
 export const missedPractice: PlayerPractice = { ...practice, lastMiss: { by: 'p1', kind: 'WRONG_ZONE' } };
 
 export const solvedPractice: PlayerPractice = { ...practice, solvedBy: 'p1' };
+
+export const soloMatch: PlayerMatch = {
+  ...playerMatch,
+  kit: [...COUNTERS],
+  callsigns: { p1: 'Falcon', bot1: 'Radar', bot2: 'Relay' },
+  fragments: [whereClue],
+};
+
+const says = (by: string, kind: Fragment['kind']): ChatPost[] =>
+  longestFragments.filter((clue) => clue.kind === kind).map((fragment) => ({ by, fragment }));
+
+export const chat: ChatPost[] = [...says('bot2', 'WHAT'), ...says('bot1', 'RULE'), ...says('bot1', 'FILTER')];
+
+export const longestChat: ChatPost[] = [...says('bot2', 'WHERE'), ...chat];
 
 export const lowMatch: PublicMatch = { ...publicMatch, matchMsLeft: 8000, waveMsLeft: 6000, shields: 1, score: 2180 };
 

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { joinLink, roomCodeOf, surfaceOf } from '../src/client/app/route.ts';
+import { isSolo, joinLink, roomCodeOf, surfaceOf } from '../src/client/app/route.ts';
 import { clocksAt, MATCH_MS, WAVE_MS } from '../src/client/room/clock.ts';
-import { explain, HOW_TO_PLAY, practiceTip } from '../src/client/room/messages.ts';
+import { explain, HOW_TO_PLAY, HOW_TO_SOLO, practiceTip, sayClue, wavesSolved } from '../src/client/room/messages.ts';
 import { createRoomStore, createSeatStore } from '../src/client/room/storage.ts';
 import { CONFIG } from '../src/server/engine.ts';
 import { REASONS, type Reason } from '../src/shared/protocol.ts';
@@ -20,6 +20,19 @@ test('each path opens its own surface and anything else opens none', () => {
   assert.equal(surfaceOf('/play/'), 'phone');
   assert.equal(surfaceOf('/staff'), 'staff');
   for (const path of ['/index.html', '/player', '/play/x', '/toString']) assert.equal(surfaceOf(path), null, path);
+});
+
+test('a phone at the public address gets the phone page, and nothing else depends on size', () => {
+  assert.equal(surfaceOf('/', true), 'phone');
+  assert.equal(surfaceOf('/play', true), 'phone');
+  assert.equal(surfaceOf('/staff', true), 'staff');
+  assert.equal(surfaceOf('/nope', true), null);
+});
+
+test('the solo address starts a match, or names the one to go back to', () => {
+  assert.deepEqual([isSolo('?solo'), roomCodeOf('?solo', 'solo')], [true, null]);
+  assert.deepEqual([isSolo('?solo=k7qm'), roomCodeOf('?solo=k7qm', 'solo')], [true, 'K7QM']);
+  assert.deepEqual([isSolo('?room=K7QM'), roomCodeOf('?solo=K7QM')], [false, null]);
 });
 
 test('a room code is trimmed and upper-cased, and a bad one is ignored', () => {
@@ -78,6 +91,26 @@ test('the lobby has three short steps, and each practice miss is named and expla
   assert.equal(new Set(tips).size, 4);
   for (const tip of tips.slice(1)) assert.match(tip, /^Falcon: .*wrong/i);
   for (const text of [...HOW_TO_PLAY, ...tips]) assert.ok(text.length <= 64, text);
+});
+
+test('a bot says every part of a clue in plain words', () => {
+  assert.equal(HOW_TO_SOLO.length, 3);
+  assert.deepEqual(sayClue({ kind: 'FILTER', fakeShape: 'BOX' }), ['BOX is fake.', 'Ignore it.']);
+  const where = [
+    { id: 'A', zone: 'CAVE' },
+    { id: 'B', zone: 'TOWER' },
+  ] as const;
+  assert.deepEqual(sayClue({ kind: 'WHERE', signals: [...where] }), ['A is at the CAVE.', 'B is at the TOWER.']);
+  assert.deepEqual(sayClue({ kind: 'WHAT', signals: [{ id: 'A', shape: 'STAR' }] }), ['A is a STAR.']);
+  assert.deepEqual(sayClue({ kind: 'RULE', rows: [{ shape: 'BOX', counter: 'NET' }] }), ['BOX needs NET.']);
+});
+
+test('the result counts solved waves and uses the singular for one', () => {
+  const wave = { waveId: 1, tookMs: 1, solvedBy: null, misses: [], answer: { zone: 'CAVE', counter: 'NET' } } as const;
+  const over = (...outcomes: ('SOLVED' | 'FAILED')[]) =>
+    wavesSolved({ debrief: outcomes.map((outcome) => ({ ...wave, misses: [], outcome })) });
+  assert.equal(over('FAILED'), '0 of 1 wave solved');
+  assert.equal(over('SOLVED', 'SOLVED', 'FAILED'), '2 of 3 waves solved');
 });
 
 test('clocks count down from the last message, stop at zero and never run ahead of the server', () => {
