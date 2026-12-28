@@ -29,6 +29,7 @@ export function roomHandlers({ socket, session, ctx: { io, rooms, now, publicUrl
     if (session.mine && isLive(rooms, session.mine.room)) return { ok: false, reason: 'ALREADY_JOINED' };
     let seat = token ? room.seats.find((s) => same(s.token, token)) : undefined;
     if (!seat) {
+      if (room.bots) return { ok: false, reason: 'NOT_FOUND' }; // a solo room is private
       if (room.match?.phase === 'RUNNING') return { ok: false, reason: 'MATCH_IN_PROGRESS' };
       if (room.match) return { ok: false, reason: 'WAIT_FOR_NEXT_TEAM' };
       if (token) return { ok: false, reason: 'SEAT_GONE' };

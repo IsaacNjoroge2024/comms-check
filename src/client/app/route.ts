@@ -1,9 +1,10 @@
 export type Surface = 'screen' | 'phone' | 'staff';
 
-export function surfaceOf(pathname: string): Surface | null {
+/** `small`: the crowd screen is unreadable on a phone, so a phone at the public address gets the phone page. */
+export function surfaceOf(pathname: string, small = false): Surface | null {
   switch (pathname.replace(/\/+$/, '')) {
     case '':
-      return 'screen';
+      return small ? 'phone' : 'screen';
     case '/play':
       return 'phone';
     case '/staff':
@@ -13,8 +14,10 @@ export function surfaceOf(pathname: string): Surface | null {
   }
 }
 
-export function roomCodeOf(search: string) {
-  const code = new URLSearchParams(search).get('room')?.trim().toUpperCase() ?? '';
+export const isSolo = (search: string) => new URLSearchParams(search).has('solo');
+
+export function roomCodeOf(search: string, name: 'room' | 'solo' = 'room') {
+  const code = new URLSearchParams(search).get(name)?.trim().toUpperCase() ?? '';
   return /^[A-Z0-9]{4}$/.test(code) ? code : null;
 }
 

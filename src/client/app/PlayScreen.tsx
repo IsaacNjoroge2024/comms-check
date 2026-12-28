@@ -1,8 +1,9 @@
 import { type Counter, ZONES, type Zone } from '../../shared/game.ts';
-import type { PlayerMatch } from '../../shared/protocol.ts';
-import { Clock, ClueCard, CounterButton, Shields, ZoneTile } from '../components/index.ts';
+import type { ChatPost, PlayerMatch } from '../../shared/protocol.ts';
+import { Clock, ClueCard, CounterButton, formatClock, Shields, ZoneTile } from '../components/index.ts';
 import { LockIcon } from '../icons/index.ts';
 import { clueCards, type Turn } from '../room/turn.ts';
+import { TeamChat } from './SoloScreen.tsx';
 import './play.css';
 
 const LOCKOUT_MS = 2_000;
@@ -81,9 +82,10 @@ export function Controls({ kit, turn, now, lockMsLeft = 0, onPick, onFire }: Con
 
 export interface PlayScreenProps extends Omit<ControlsProps, 'kit' | 'lockMsLeft'> {
   match: PlayerMatch;
+  chat?: ChatPost[] | null;
 }
 
-export function PlayScreen({ match, turn, now, ...controls }: PlayScreenProps) {
+export function PlayScreen({ match, chat = null, turn, now, ...controls }: PlayScreenProps) {
   const notice = turn.notice && now < turn.notice.until ? turn.notice : null;
   return (
     <div className="cc-play">
@@ -94,8 +96,15 @@ export function PlayScreen({ match, turn, now, ...controls }: PlayScreenProps) {
         </p>
         <Shields value={match.shields} />
       </header>
+      {chat ? (
+        <p className="cc-hud">
+          <span>SCORE {match.score.toLocaleString('en-US')}</span>
+          <span>WAVE ENDS {formatClock(match.waveMsLeft)}</span>
+        </p>
+      ) : null}
       <div className="cc-clues">
         <Clues match={match} />
+        {chat ? <TeamChat key={match.waveId} chat={chat} callsigns={match.callsigns} /> : null}
       </div>
       {match.kit.length > 0 ? (
         <Controls kit={match.kit} turn={turn} now={now} lockMsLeft={match.lockMsLeft} {...controls} />

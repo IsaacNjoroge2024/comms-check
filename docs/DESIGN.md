@@ -20,7 +20,7 @@ There are no width breakpoints. The game has two surfaces and everything is in `
 | Surface | Route | Root font size | Behaviour |
 |---|---|---|---|
 | Phone | `/play` | 16px (browser default; user zoom and large text are respected) | Mobile first. One column up to `28rem` (`.cc-phone`), centred above that. Portrait only |
-| Screen | `/` | `min(100vw / 120, 100vh / 67.5)` | A 16:9 stage of `120rem x 67.5rem` (`.cc-stage`): 1920x1080 gives 16px, 1280x720 gives 10.67px, 3840x2160 gives 32px. Letterboxed on other ratios |
+| Screen | `/` | `min(100vw / 120, 100vh / 67.5)` | A 16:9 stage of `120rem x 67.5rem` (`.cc-stage`): 1920x1080 gives 16px, 1280x720 gives 10.67px, 3840x2160 gives 32px. Letterboxed on other ratios. A window up to 40rem wide, or a touch device up to 30rem high, gets the phone page instead |
 | Staff | `/staff` | 16px | Plain centred column up to `40rem` |
 
 Media queries (literals, because custom properties cannot be used in them):
@@ -214,6 +214,11 @@ Top bar (clock, wave, shields), clue area, counters in one row, then the four zo
 | State | What it shows |
 |---|---|
 | `lobby` | Callsign, teammates as seat chips, "Waiting for the screen" ("Waiting for teammates" until two are online), the three how-to-play steps |
+| `home` | "Join a game" with the code field, and Play solo. Also what a phone-sized window gets at `/` |
+| `solo-ready` | What solo is, three steps, Start |
+| `solo` | The play view plus a score and wave-time line, and the team chat under the player's own clues |
+| `solo-longest` | Jammed: every clue comes through the chat, all visible at 360x640 |
+| `solo-over` | Score, waves solved, Play again. It also says if the player was away too long |
 | `practice` | PRACTICE tag (a plain word on short phones), UNTIMED, muted shields with NO PENALTY, a hint under each clue, one line that says what to do, Skip |
 | `practice-miss` | The same line says who missed and which part was wrong. MISS stays on the zone until the next pick; nothing is locked |
 | `practice-solved` | "Practice solved", who solved it, and that the host starts the match |

@@ -1,16 +1,19 @@
 import type { ReactNode } from 'react';
 import { COUNTERS } from '../../shared/game.ts';
-import type { PlayerMatch, PlayerPractice } from '../../shared/protocol.ts';
+import type { ChatPost, PlayerMatch, PlayerPractice } from '../../shared/protocol.ts';
 import { Lobby } from '../app/Lobby.tsx';
 import { PlayScreen } from '../app/PlayScreen.tsx';
 import { PracticeScreen } from '../app/PracticeScreen.tsx';
+import { SoloLink, SoloOver, SoloReady } from '../app/SoloScreen.tsx';
 import { Button, Modal, OutcomeChip, RoomCodeForm, StatusPanel, Toast, ToastRegion } from '../components/index.ts';
 import { OfflineIcon, PauseIcon } from '../icons/index.ts';
 import { seconds } from '../room/clock.ts';
 import { FRESH_TURN, type Turn } from '../room/turn.ts';
 import { AnswerLine } from './AnswerLine.tsx';
 import {
+  chat,
   debrief,
+  longestChat,
   longestFragments,
   MISS_WORDS,
   missedPractice,
@@ -19,6 +22,7 @@ import {
   playerMatch,
   practice,
   seats,
+  soloMatch,
   solvedPractice,
 } from './fixtures.ts';
 
@@ -26,11 +30,18 @@ function Phone({ children }: { children: ReactNode }) {
   return <div className="cc-phone gx-phone">{children}</div>;
 }
 
-function Play({ match, turn, dim }: { match: PlayerMatch; turn?: Partial<Turn>; dim?: boolean }) {
+interface PlayProps {
+  match: PlayerMatch;
+  chat?: ChatPost[];
+  turn?: Partial<Turn>;
+  dim?: boolean;
+}
+
+function Play({ match, chat, turn, dim }: PlayProps) {
   return (
     <Phone>
       <div className={dim ? 'gx-play gx-dim' : 'gx-play'} inert={dim}>
-        <PlayScreen match={match} turn={{ ...FRESH_TURN, ...turn }} now={0} />
+        <PlayScreen match={match} chat={chat} turn={{ ...FRESH_TURN, ...turn }} now={0} />
       </div>
     </Phone>
   );
@@ -95,6 +106,11 @@ const MISSED: Partial<Turn> = {
 };
 
 export const PHONE_STATES = [
+  'home',
+  'solo-ready',
+  'solo',
+  'solo-longest',
+  'solo-over',
   'lobby',
   'practice',
   'practice-miss',
@@ -121,6 +137,47 @@ export const PHONE_STATES = [
 export type PhoneState = (typeof PHONE_STATES)[number];
 
 export const PHONE: Record<PhoneState, { title: string; render: () => ReactNode }> = {
+  home: {
+    title: 'Home: the public address on a phone',
+    render: () => (
+      <Panel>
+        <StatusPanel
+          title="Join a game"
+          action={
+            <>
+              <RoomCodeForm />
+              <SoloLink>Play solo</SoloLink>
+            </>
+          }
+        >
+          Scan the code on the screen, or type it here.
+        </StatusPanel>
+      </Panel>
+    ),
+  },
+  'solo-ready': {
+    title: 'Solo, before the match',
+    render: () => (
+      <Phone>
+        <div className="gx-play">
+          <SoloReady />
+        </div>
+      </Phone>
+    ),
+  },
+  solo: { title: 'Solo', render: () => <Play match={soloMatch} chat={chat} turn={{ picked: 'DRONE' }} /> },
+  'solo-longest': {
+    title: 'Solo, jammed: every clue comes through the chat (open at 360x640)',
+    render: () => <Play match={{ ...soloMatch, jammed: true, fragments: [] }} chat={longestChat} />,
+  },
+  'solo-over': {
+    title: 'Solo, match over',
+    render: () => (
+      <Panel>
+        <SoloOver match={overMatch} />
+      </Panel>
+    ),
+  },
   lobby: {
     title: 'Lobby',
     render: () => (

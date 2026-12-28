@@ -3,6 +3,16 @@ import { SeatChip, StatusPanel } from '../components/index.ts';
 import { HOW_TO_PLAY } from '../room/messages.ts';
 import './play.css';
 
+export function HowToPlay({ steps }: { steps: string[] }) {
+  return (
+    <ol className="cc-lobby__steps" aria-label="How to play">
+      {steps.map((step) => (
+        <li key={step}>{step}</li>
+      ))}
+    </ol>
+  );
+}
+
 export function Lobby({ lobby, seat }: Pick<PlayerState, 'lobby' | 'seat'>) {
   const alone = lobby.filter(({ online }) => online).length < 2;
   return (
@@ -25,11 +35,7 @@ export function Lobby({ lobby, seat }: Pick<PlayerState, 'lobby' | 'seat'>) {
           The match starts when the host presses Start.
         </StatusPanel>
       )}
-      <ol className="cc-lobby__steps" aria-label="How to play">
-        {HOW_TO_PLAY.map((step) => (
-          <li key={step}>{step}</li>
-        ))}
-      </ol>
+      <HowToPlay steps={HOW_TO_PLAY} />
     </div>
   );
 }

@@ -1,5 +1,19 @@
 # Build log
 
+## 2026-12-28 - T13 solo mode with two computer teammates
+
+Tool: Claude (Claude Code).
+
+Asked for: the T13 solo mode: one visitor on one device, no login, two bots that post their clues as text after 1.5-3 s, and a "Play solo" entry within two taps of the public address.
+
+Got: `match:solo` opens a private room with one seat and two bots, Radar and Relay, and starts the match. `src/server/bots.ts` plans each wave's posts from the clues those bots were dealt. The bots have no timers: the room's one timer in `loop.ts` also asks when the next post is due, so a new wave, the end of the match or the room's removal cancels them. The chat is part of the state sent to the player only, so a refresh keeps it. `engine.ts` is unchanged. `PROTOCOL_VERSION` is 3. No dependency or token change.
+
+Decided: a single device sees everything on the phone page, which now also shows score, wave time, the team chat and the result in solo mode. A phone-sized window at the public address gets that page instead of the crowd screen, which is unreadable at that size. A short page with three steps comes before the match, so the clock never starts by surprise. The per-wave debrief is left to T14.
+
+What was wrong: at 360x640 a jammed player could not see the line that names the fake signal without scrolling; the chat is now tighter on short phones. After a room failed on the server, Play again opened a new room but the phone did not remember it; fixed, with a test. The first version of the browser test misread the player's own FILTER card and kept its own count of solved waves; it now reads the result the game shows. The final review found that a short laptop window, such as one with DevTools docked at the bottom, got the phone page; the height limit now applies to touch devices only, with a test. It also moved the how-to-play list, written twice, into one component.
+
+How I checked it: `lint` (60 warnings, unchanged), `typecheck`, `test` (171 pass), `build`, `npm audit --audit-level=high` and `e2e` (4 pass) on Windows. In the solo browser test an emulated phone plays a full match using only the text it shows. In 36,000 simulated waves the clues and the chat always led to the right answer. Six deliberate breaks were each caught by a test. The built app was also played in Chromium, Firefox and WebKit, and in Chrome 109 on an Android 13 emulator with system taps, an app switch, a screen lock and 20 s without network. A Bruno collection (16 requests, kept outside the repository) passed three times. Not checked: real phones, Safari itself, the public address, and a new person playing without help (#41).
+
 ## 2026-12-28 - T12 practice wave and first-time onboarding
 
 Tool: Claude (Claude Code).

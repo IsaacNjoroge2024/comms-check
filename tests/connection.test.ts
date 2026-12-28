@@ -71,12 +71,13 @@ async function setup(publicUrl?: string) {
     stops.push(stop);
     return { room, stop, socket: connection };
   };
-  const phone = (code: string, store = createSeatStore(memory), version?: number) => {
+  const phone = (code: string | null, store = createSeatStore(memory), version?: number) => {
     const connection = socket(version);
-    const room = createPlayerRoom(connection, code, store);
+    const solo: string[] = [];
+    const room = createPlayerRoom(connection, code, store, (opened) => solo.push(opened));
     const stop = room.start();
     stops.push(stop);
-    return { room, stop, socket: connection };
+    return { room, stop, socket: connection, solo };
   };
   const openScreen = async (store?: ReturnType<typeof createRoomStore>) => {
     const opened = screen(store);
@@ -84,7 +85,7 @@ async function setup(publicUrl?: string) {
     assert.ok(view.step === 'open');
     return { ...opened, code: view.code };
   };
-  const seat = async (code: string, store?: ReturnType<typeof createSeatStore>) => {
+  const seat = async (code: string | null, store?: ReturnType<typeof createSeatStore>) => {
     const opened = phone(code, store);
     const { view } = await until(opened.room, (s) => s.link === 'online' && s.view.step === 'seated', 'a seat');
     assert.ok(view.step === 'seated');
@@ -221,7 +222,10 @@ test('a dropped connection rejoins and re-watches by itself, even when storage i
     assert.equal(server.rooms.size, 1);
   }));
 
-async function withFaultyServer(onConnection: (socket: GameSocketOnServer, count: number) => void) {
+async function withFaultyServer(
+  onConnection: (socket: GameSocketOnServer, count: number) => void,
+  code: string | null = 'ABCD',
+) {
   const { http, io: transport } = createTransport();
   let count = 0;
   transport.on('connection', (socket) => {
@@ -230,7 +234,7 @@ async function withFaultyServer(onConnection: (socket: GameSocketOnServer, count
   });
   const port = await listen(http, 0);
   const socket: GameSocket = io(`http://127.0.0.1:${port}`, { forceNew: true, autoConnect: false, ackTimeout: 200 });
-  const room = createPlayerRoom(socket, 'ABCD', createSeatStore(memory));
+  const room = createPlayerRoom(socket, code, createSeatStore(memory));
   const stop = room.start();
   try {
     await until(room, (s) => s.link === 'online', 'a joined phone');
@@ -659,4 +663,58 @@ test('either phone can skip practice, both at once is fine, and everyone is back
       assert.ok(view.step === 'seated');
       assert.deepEqual([view.state.match, view.turn.refusal], [null, null]);
     }
+  }));
+
+test('a solo phone opens its own room, comes back to it after a refresh, and can play again there', () =>
+  withServer(async ({ server, seat }) => {
+    const kept = memory();
+    const store = createSeatStore(() => kept);
+    const before = await seat(null, store);
+    const [code = ''] = before.solo;
+    const match = server.rooms.get(code)?.match;
+    assert.ok(match);
+    before.stop();
+    const after = await seat(code, store);
+    assert.equal(after.id, before.id);
+    assert.equal(server.rooms.size, 1);
+    await after.room.playAgain();
+    const { view } = after.room.getSnapshot();
+    assert.ok(view.step === 'seated');
+    assert.equal(view.turn.refusal, 'ALREADY_RUNNING');
+    match.phase = 'OVER';
+    await after.room.playAgain();
+    assert.notEqual(server.rooms.get(code)?.match, match);
+    assert.equal(server.rooms.size, 1);
+    server.rooms.clear();
+    await after.room.playAgain();
+    const moved = after.solo.at(-1) ?? '';
+    assert.notEqual(moved, code);
+    after.stop();
+    assert.ok((await seat(moved, store)).id, 'a refresh finds the new room');
+  }));
+
+test('a solo phone that lost the reply to Start asks again and gets a match', async () => {
+  let asked = 0;
+  const connections = await withFaultyServer((socket, count) => {
+    socket.on('match:solo', (_data, ack) => {
+      asked += 1;
+      if (count > 1) ack({ ok: true, code: 'K7QM', token: 't' });
+    });
+  }, null);
+  assert.deepEqual([connections, asked], [2, 2]);
+});
+
+test('a solo phone whose room is gone is told, and does not get a seat elsewhere', () =>
+  withServer(async ({ server, seat, phone }) => {
+    const kept = memory();
+    const store = createSeatStore(() => kept);
+    const before = await seat(null, store);
+    before.stop();
+    server.rooms.clear();
+    const [code = ''] = before.solo;
+    const { room } = phone(code, store);
+    const { view } = await until(room, (s) => s.view.step === 'refused', 'the refusal');
+    assert.ok(view.step === 'refused');
+    assert.equal(view.reason, 'NOT_FOUND');
+    assert.equal(kept.data.size, 0);
   }));

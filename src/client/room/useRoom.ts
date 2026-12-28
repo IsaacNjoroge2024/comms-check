@@ -32,7 +32,11 @@ function useRoom<View, R extends Room<View>>(create: () => R & Room<View>) {
   return { room, ...useSyncExternalStore(room.subscribe, room.getSnapshot) };
 }
 
-export const usePlayerRoom = (code: string) => useRoom(() => createPlayerRoom(createSocket(), code, seats));
+/** Without a code it starts a solo match, and puts that room in the address so a refresh comes back to it. */
+export const usePlayerRoom = (code: string | null) =>
+  useRoom(() =>
+    createPlayerRoom(createSocket(), code, seats, (solo) => history.replaceState(null, '', `/play?solo=${solo}`)),
+  );
 
 export const useScreenRoom = () => useRoom(() => createScreenRoom(createSocket(), screenRoom));
 

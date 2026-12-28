@@ -4,7 +4,7 @@ import type { LobbySeat, PublicMatch, PublicPractice } from '../../shared/protoc
 import { Button, Clock, OutcomeChip, QrCode, SeatChip, Shields, ZoneTile } from '../components/index.ts';
 import { HitIcon, LockIcon, OfflineIcon } from '../icons/index.ts';
 import { MATCH_MS, seconds, WAVE_MS } from '../room/clock.ts';
-import { HOW_TO_PLAY, practiceTip } from '../room/messages.ts';
+import { HOW_TO_PLAY, practiceTip, wavesSolved } from '../room/messages.ts';
 import type { JoinLink } from './route.ts';
 import './crowd.css';
 
@@ -105,6 +105,12 @@ export function CrowdLobby(props: CrowdLobbyProps) {
             </Button>
             {online < 2 ? <p className="cc-crowd__label">Needs 2 players</p> : null}
           </div>
+          <p className="cc-crowd__label">
+            On your own?{' '}
+            <a className="cc-crowd__solo" href="/play?solo">
+              Play solo
+            </a>
+          </p>
         </div>
       </div>
     </CrowdFrame>
@@ -218,15 +224,11 @@ export interface CrowdOverProps {
 }
 
 export function CrowdOver({ match, clearing = false, onNext }: CrowdOverProps) {
-  const waves = match.debrief ?? [];
-  const solved = waves.filter(({ outcome }) => outcome === 'SOLVED').length;
   return (
     <section className="cc-crowd__over">
       <h2 className="cc-crowd__label">MATCH OVER</h2>
       <p className="cc-crowd__score">{match.score.toLocaleString('en-US')}</p>
-      <p className="cc-crowd__result">
-        {solved} of {waves.length} {waves.length === 1 ? 'wave' : 'waves'} solved
-      </p>
+      <p className="cc-crowd__result">{wavesSolved(match)}</p>
       <Button size="lg" loading={clearing} onClick={onNext}>
         Next team
       </Button>

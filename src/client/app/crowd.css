@@ -107,6 +107,11 @@
   letter-spacing: 0.06em;
 }
 
+.cc-crowd__solo {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
 .cc-crowd__code {
   font-family: var(--font-display);
   font-size: var(--text-screen-display);

@@ -1,3 +1,4 @@
+import { nextPostAt, planPosts, postDue } from './bots.ts';
 import { handOff, passOn, tick } from './engine.ts';
 import { isLive, screenChannel, type Context, type Room } from './rooms.ts';
 
@@ -25,6 +26,8 @@ export function startLoop({ io, rooms, now, publish }: Context, schedule: Schedu
     const match = room.match;
     if (match?.phase === 'RUNNING') {
       due.push(Math.min(match.wave.deadline, match.endsAt));
+      const postAt = room.bots && nextPostAt(room.bots);
+      if (postAt !== null) due.push(postAt);
       for (const seat of room.seats) {
         const playing = match.players.includes(seat.id) || match.rejoining.includes(seat.id);
         if (seat.goneAt !== null && playing) due.push(seat.goneAt + DROP_AFTER_MS);
@@ -60,6 +63,7 @@ export function startLoop({ io, rooms, now, publish }: Context, schedule: Schedu
     cancel(room);
     if (stopped || !isLive(rooms, room)) return;
     try {
+      if (room.bots) planPosts(room.bots, room.match);
       const at = nextEvent(room);
       if (at !== null) {
         timers.set(
@@ -78,6 +82,7 @@ export function startLoop({ io, rooms, now, publish }: Context, schedule: Schedu
     try {
       const t = now();
       let changed = room.match ? tick(room.match, t) : false;
+      if (room.bots) changed = postDue(room.bots, t) || changed;
       if (room.match?.phase === 'RUNNING') {
         for (const seat of room.seats) {
           if (seat.goneAt !== null && t - seat.goneAt >= DROP_AFTER_MS) {
@@ -98,6 +103,7 @@ export function startLoop({ io, rooms, now, publish }: Context, schedule: Schedu
           room.seats = kept;
           changed = true;
         }
+        if (room.bots && !kept.length) return remove(room); // nobody else can join a solo room
       }
       if (changed) publish(room);
       // A watching screen keeps its room alive, however long the booth is quiet.

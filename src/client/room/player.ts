@@ -10,16 +10,37 @@ export type PlayerView =
   | { step: 'released' }
   | { step: 'replaced' };
 
-export function createPlayerRoom(socket: GameSocket, code: string, seats: SeatStore) {
+export function createPlayerRoom(
+  socket: GameSocket,
+  first: string | null,
+  seats: SeatStore,
+  onSolo: (code: string) => void = () => {},
+) {
   const link = createLink<PlayerView>(socket, { step: 'joining' }, join);
-  let token = seats.read(code);
+  let code = first;
+  let token = code && seats.read(code);
 
   const forget = () => {
     token = null;
-    seats.clear(code);
+    if (code) seats.clear(code);
   };
 
+  const keepSolo = (seat: { code: string; token: string }) => {
+    ({ code, token } = seat);
+    seats.write(seat.code, seat.token);
+    onSolo(seat.code);
+  };
+
+  async function startSolo(): Promise<void> {
+    const reply = await link.ask('match:solo', {});
+    if (!reply) return link.renew();
+    if (!reply.ok) return link.set({ link: 'online', view: { step: 'refused', reason: reply.reason } });
+    keepSolo(reply);
+    link.set({ link: 'online' });
+  }
+
   async function join(): Promise<void> {
+    if (!code) return startSolo();
     const reply = await link.ask('room:join', token ? { code, token } : { code });
     if (!reply) return link.renew();
     if (reply.ok) {
@@ -90,7 +111,7 @@ export function createPlayerRoom(socket: GameSocket, code: string, seats: SeatSt
     },
     retry() {
       const { view } = link.getSnapshot();
-      const saved = seats.read(code) ?? token;
+      const saved = (code && seats.read(code)) ?? token;
       if (view.step === 'refused' && view.reason === 'SEAT_GONE' && saved === token) forget();
       else token = saved;
       link.retry();
@@ -118,6 +139,11 @@ export function createPlayerRoom(socket: GameSocket, code: string, seats: SeatSt
       const practiceId = view.state.practice.id;
       const reply = await send('practice:skip', { practiceId });
       if (!reply.ok && unsolved(practiceId)) setTurn({ refusal: reply.reason });
+    },
+    async playAgain() {
+      const reply = await send('match:solo', {});
+      if (reply.ok) keepSolo(reply);
+      else setTurn({ refusal: reply.reason });
     },
     dismiss: () => setTurn({ refusal: null }),
   };
