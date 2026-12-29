@@ -74,7 +74,7 @@ function OpenRoom({ view: { code, publicUrl, state, receivedAt }, room, lost, re
   const [sending, setSending] = useState<Ask | null>(null);
   const [refusal, setRefusal] = useState<Reason | 'OFFLINE' | null>(null);
   const dismiss = useCallback(() => setRefusal(null), []);
-  const { lobby, match, practice } = state;
+  const { lobby, match, practice, board, best } = state;
 
   const send = async (ask: Ask) => {
     setSending(ask);
@@ -99,6 +99,7 @@ function OpenRoom({ view: { code, publicUrl, state, receivedAt }, room, lost, re
             code={code}
             link={joinLink(publicUrl ?? location.origin, code)}
             lobby={lobby}
+            best={best}
             starting={sending === 'startMatch'}
             practising={sending === 'startPractice'}
             onStart={() => send('startMatch')}
@@ -109,7 +110,12 @@ function OpenRoom({ view: { code, publicUrl, state, receivedAt }, room, lost, re
         ) : match.phase === 'RUNNING' ? (
           <Match match={match} receivedAt={receivedAt} />
         ) : (
-          <CrowdOver match={match} clearing={sending === 'nextTeam'} onNext={() => send('nextTeam')} />
+          <CrowdOver
+            match={match}
+            board={board}
+            clearing={sending === 'nextTeam'}
+            onNext={() => send('nextTeam')}
+          />
         )}
       </div>
       {lost ? <LinkLost restarting={restarting} /> : null}

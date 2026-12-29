@@ -3,6 +3,7 @@ import type { RequestListener } from 'node:http';
 import { STAFF_PIN_LENGTH } from '../shared/schemas.ts';
 import { registerHandlers } from './handlers/index.ts';
 import { createTransport, listen } from './http.ts';
+import { openLeaderboard } from './leaderboard.ts';
 import { realScheduler, startLoop, type Scheduler } from './loop.ts';
 import { createPublisher, type Context, type Room } from './rooms.ts';
 import { createPinCheck } from './security.ts';
@@ -15,6 +16,7 @@ export async function startServer(options: {
   staffPin: string;
   staffActions?: boolean;
   publicUrl?: string | null;
+  databasePath?: string;
   now?: () => number;
   scheduler?: Scheduler;
   pages?: RequestListener;
@@ -26,12 +28,14 @@ export async function startServer(options: {
   const now = options.now ?? Date.now;
   const { http, io } = createTransport(options.pages);
   const rooms = new Map<string, Room>();
+  const leaderboard = openLeaderboard(options.databasePath ?? ':memory:', now);
   const ctx: Context = {
     io,
     rooms,
     now,
     publicUrl: options.publicUrl ?? null,
-    publish: createPublisher(io, now, (room) => loop.arm(room)),
+    leaderboard,
+    publish: createPublisher(io, now, rooms, leaderboard, (room) => loop.arm(room)),
     checkPin: options.staffActions === false ? () => 'STAFF_OFF' : createPinCheck(options.staffPin, now),
   };
   const loop = startLoop(ctx, options.scheduler ?? realScheduler);
@@ -47,6 +51,6 @@ export async function startServer(options: {
         clearTimeout(deadline);
         done();
       });
-    });
+    }).then(leaderboard.close);
   return { port, rooms, close };
 }

@@ -17,6 +17,11 @@ test('the image uses the Node version in .nvmrc and starts from an empty list of
   assert.equal(read('.dockerignore').split(/\r?\n/)[0], '*');
 });
 
+test('Git ignores the database and the files SQLite keeps beside it', () => {
+  const ignored = read('.gitignore').split(/\r?\n/);
+  assert.ok(ignored.includes('*.db') && ignored.includes('*.db-*'));
+});
+
 test('.env.example lists the settings and keeps STAFF_PIN empty', () => {
   const lines = read('.env.example').split(/\r?\n/);
   const pins = lines.filter((line) => line.startsWith('STAFF_PIN='));
@@ -24,4 +29,5 @@ test('.env.example lists the settings and keeps STAFF_PIN empty', () => {
   assert.ok(lines.includes('STAFF_ACTIONS=on'));
   assert.ok(lines.includes('PORT=3000'));
   assert.ok(lines.includes('PUBLIC_URL='));
+  assert.ok(lines.includes('DATABASE_PATH=data/comms-check.db'));
 });

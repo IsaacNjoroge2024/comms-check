@@ -25,6 +25,7 @@ const Env = z.object({
     .default('')
     .refine((text) => text === '' || originOf(text) !== null, publicUrlError)
     .transform(originOf),
+  DATABASE_PATH: z.string().min(1, 'must not be empty').default('data/comms-check.db'),
   PAGES_DIR: z.string().min(1, 'must not be empty').default('dist'),
 });
 

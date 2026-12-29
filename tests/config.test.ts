@@ -10,14 +10,16 @@ test('settings fall back to the defaults', () => {
     STAFF_ACTIONS: true,
     PORT: 3000,
     PUBLIC_URL: null,
+    DATABASE_PATH: 'data/comms-check.db',
     PAGES_DIR: 'dist',
   });
 });
 
 test('settings are read from the environment', () => {
   const PUBLIC_URL = 'http://192.168.1.20:3000';
-  const env = { STAFF_PIN: pin, STAFF_ACTIONS: 'off', PORT: '8080', PUBLIC_URL, PAGES_DIR: 'public' };
-  const read = { STAFF_PIN: pin, STAFF_ACTIONS: false, PORT: 8080, PUBLIC_URL, PAGES_DIR: 'public' };
+  const same = { STAFF_PIN: pin, PUBLIC_URL, DATABASE_PATH: '/data/scores.db', PAGES_DIR: 'public' };
+  const env = { ...same, STAFF_ACTIONS: 'off', PORT: '8080' };
+  const read = { ...same, STAFF_ACTIONS: false, PORT: 8080 };
   assert.deepEqual(loadConfig(env), read);
 });
 
@@ -59,7 +61,8 @@ test('STAFF_ACTIONS is on or off, and anything else stops the server', () => {
   }
 });
 
-test('PAGES_DIR must not be empty', () => {
+test('PAGES_DIR and DATABASE_PATH must not be empty', () => {
+  assert.throws(() => loadConfig({ STAFF_PIN: pin, DATABASE_PATH: '' }), /DATABASE_PATH: must not be empty/);
   assert.throws(() => loadConfig({ STAFF_PIN: pin, PAGES_DIR: '' }), /PAGES_DIR: must not be empty/);
 });
 

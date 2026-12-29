@@ -3,7 +3,7 @@ import type { z } from 'zod';
 import type { Counter, Fragment, PracticeMiss, WaveResult } from './game.ts';
 import type { Create, Deploy, Join, Pause, Reset, Skip, Solo, Staff, Try, Watch } from './schemas.ts';
 
-export const PROTOCOL_VERSION = 4;
+export const PROTOCOL_VERSION = 5;
 export const PROTOCOL_MISMATCH = 'PROTOCOL_MISMATCH';
 
 export const REASONS = [
@@ -36,7 +36,10 @@ export type Ack<T extends object = object> = ({ ok: true } & T) | { ok: false; r
 type Send<Data, Reply extends object = object> = (data: Data, ack: (reply: Ack<Reply>) => void) => void;
 
 export interface ClientToServerEvents {
-  'room:create': Send<z.input<typeof Create>, { code: string; screenToken: string; publicUrl: string | null }>;
+  'room:create': Send<
+    z.input<typeof Create>,
+    { code: string; screenToken: string; publicUrl: string | null; best: Board[] | null }
+  >;
   // NOT_FOUND: the room is gone or the token is wrong. If the room is gone, call room:create;
   // the same connection gets ALREADY_CREATED while its own room still exists.
   'room:watch': Send<z.input<typeof Watch>, { publicUrl: string | null }>;
@@ -100,13 +103,24 @@ export type PlayerPractice = PublicPractice & Pick<PlayerMatch, 'kit' | 'fragmen
 
 export type ChatPost = { by: string; fragment: Fragment };
 
-export type ScreenState = { lobby: LobbySeat[]; match: PublicMatch | null; practice: PublicPractice | null };
+export type BoardRow = { place: number; team: string; score: number; you: boolean };
+
+export type Board = { teamSize: number; rows: BoardRow[] }; // teamSize 1 is solo
+
+export type ScreenState = {
+  lobby: LobbySeat[];
+  match: PublicMatch | null;
+  practice: PublicPractice | null;
+  board: Board | null;
+  best: Board[] | null; // before a match: the top row of every table
+};
 export type PlayerState = {
   lobby: LobbySeat[];
   seat: Pick<LobbySeat, 'id' | 'name'>;
   match: PlayerMatch | null;
   practice: PlayerPractice | null;
   chat: ChatPost[] | null; // null outside solo mode
+  board: Board | null;
 };
 
 export type StaffRoom = {

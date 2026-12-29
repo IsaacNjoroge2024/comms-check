@@ -16,6 +16,11 @@ export default defineConfig({
   webServer: {
     command: 'npm run build && node src/server/index.ts',
     url: `http://localhost:${PORT}`,
-    env: { STAFF_PIN: 'e2e-only-pin', PORT: String(PORT), PUBLIC_URL: `http://booth.test:${PORT}` },
+    env: {
+      STAFF_PIN: 'e2e-only-pin',
+      DATABASE_PATH: ':memory:',
+      PORT: String(PORT),
+      PUBLIC_URL: `http://booth.test:${PORT}`,
+    },
   },
 });

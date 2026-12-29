@@ -17,6 +17,7 @@ Checked on 23 December 2026 against [Render pricing](https://render.com/pricing)
 
 - Above the hours, Render suspends the service until the next month. Above the data it does the same, but with a card on the account it charges instead, so do not add one.
 - Render may restart a free service at any time. Running matches are then lost.
+- The leaderboard is a file, so on the free plan it is empty again after every deployment, restart or sleep. Keeping it needs a paid instance with a [disk](https://render.com/docs/disks) mounted at `/app/data`. That was not tried.
 - Fly.io never sleeps and has a volume, but it needs a card.
 - Vercel was rejected: it does not keep every WebSocket on the same instance.
 
@@ -28,7 +29,7 @@ Checked on 23 December 2026 against [Render pricing](https://render.com/pricing)
 | Language | Docker |
 | Region | Frankfurt. It cannot be changed later |
 | Compute plan | Free |
-| Environment variables | `STAFF_PIN` (10 to 64 characters), `PUBLIC_URL` and `STAFF_ACTIONS=off`, so nobody can stop a visitor's match on the public demo. Set them in the Render Dashboard, nowhere else |
+| Environment variables | `STAFF_PIN` (10 to 64 characters), `PUBLIC_URL` and `STAFF_ACTIONS=off`, so nobody can stop a visitor's match on the public demo. Set them in the Render Dashboard, nowhere else. `DATABASE_PATH` can stay unset |
 | Health Check Path | `/healthz` |
 | Branch | `main` |
 | Auto-Deploy | After CI Checks Pass |
@@ -82,5 +83,7 @@ Replace the PIN with your own, 10 to 64 characters long.
 
 ```
 docker build -t comms-check .
-docker run --rm -p 3000:3000 -e STAFF_PIN='replace-with-your-own-pin' comms-check
+docker run --rm -p 3000:3000 -v comms-check-data:/app/data -e STAFF_PIN='replace-with-your-own-pin' comms-check
 ```
+
+The leaderboard is in the `comms-check-data` volume, so it survives a new container and a new image. `docker volume rm comms-check-data` clears it.

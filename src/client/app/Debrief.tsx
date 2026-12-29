@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import type { WaveResult } from '../../shared/game.ts';
-import type { PlayerMatch } from '../../shared/protocol.ts';
+import type { Board, PlayerMatch } from '../../shared/protocol.ts';
 import { cx } from '../components/cx.ts';
 import { AnswerLine, OutcomeChip } from '../components/index.ts';
 import { seconds } from '../room/clock.ts';
 import { headline, MISS_WORDS, wavesSolved, yourPicks } from '../room/messages.ts';
+import { ScoreBoard } from './Leaderboard.tsx';
 import './debrief.css';
 
 const LONG_LIST = 14;
@@ -37,7 +38,13 @@ export function WaveList({ waves, callsigns, you, size = 'md' }: WaveListProps) 
   );
 }
 
-export function PhoneDebrief({ match, children }: { match: PlayerMatch; children: ReactNode }) {
+export interface PhoneDebriefProps {
+  match: PlayerMatch;
+  board: Board | null;
+  children: ReactNode;
+}
+
+export function PhoneDebrief({ match, board, children }: PhoneDebriefProps) {
   return (
     <section className="cc-debrief">
       <div className="cc-debrief__result" role="status">
@@ -49,14 +56,15 @@ export function PhoneDebrief({ match, children }: { match: PlayerMatch; children
         </p>
       </div>
       {children}
+      {board ? <ScoreBoard board={board} /> : null}
       <WaveList waves={match.debrief ?? []} callsigns={match.callsigns} you={match.you} />
     </section>
   );
 }
 
-export function TeamOver({ match }: { match: PlayerMatch }) {
+export function TeamOver({ match, board }: Omit<PhoneDebriefProps, 'children'>) {
   return (
-    <PhoneDebrief match={match}>
+    <PhoneDebrief match={match} board={board}>
       <p className="cc-debrief__note">Play again: wait for the host to press Next team, then scan the code.</p>
     </PhoneDebrief>
   );

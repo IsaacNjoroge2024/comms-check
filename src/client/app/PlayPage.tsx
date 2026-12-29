@@ -146,7 +146,7 @@ type SeatedProps = Omit<Extract<PlayerView, { step: 'seated' }>, 'step'> & {
   room: ReturnType<typeof usePlayerRoom>['room'];
 };
 
-function Seated({ state: { match, practice, chat, lobby, seat }, ...rest }: SeatedProps) {
+function Seated({ state: { match, practice, chat, board, lobby, seat }, ...rest }: SeatedProps) {
   useEffect(() => keepAwake(document, navigator.wakeLock), []);
   if (practice) {
     const { room, turn } = rest;
@@ -160,9 +160,11 @@ function Seated({ state: { match, practice, chat, lobby, seat }, ...rest }: Seat
       />
     );
   }
-  if (chat && match?.phase !== 'RUNNING') return <SoloOver match={match} onAgain={rest.room.playAgain} />;
+  if (chat && match?.phase !== 'RUNNING') {
+    return <SoloOver match={match} board={board} onAgain={rest.room.playAgain} />;
+  }
   if (!match) return <Lobby lobby={lobby} seat={seat} />;
-  if (match.phase === 'OVER') return <TeamOver match={match} />;
+  if (match.phase === 'OVER') return <TeamOver match={match} board={board} />;
   if (match.paused) return <Paused />;
   return <Match match={match} chat={chat} {...rest} />;
 }

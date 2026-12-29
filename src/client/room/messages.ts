@@ -28,6 +28,8 @@ export function wavesSolved({ debrief }: Pick<PublicMatch, 'debrief'>) {
   return `${solved} of ${waves.length} ${waves.length === 1 ? 'wave' : 'waves'} solved`;
 }
 
+export const tableName = (teamSize: number) => (teamSize === 1 ? 'SOLO' : `TEAM OF ${teamSize}`);
+
 export const MISS_WORDS: Record<Miss, string> = {
   WRONG_ZONE: 'wrong zone',
   WRONG_COUNTER: 'wrong counter',

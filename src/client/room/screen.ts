@@ -7,7 +7,7 @@ export type ScreenView =
   | { step: 'replacing' }
   | { step: 'open'; code: string; publicUrl: string | null; state: ScreenState; receivedAt: number };
 
-const EMPTY: ScreenState = { lobby: [], match: null, practice: null };
+const EMPTY: ScreenState = { lobby: [], match: null, practice: null, board: null, best: null };
 
 export function createScreenRoom(socket: GameSocket, saved: RoomStore) {
   const link = createLink<ScreenView>(socket, { step: 'opening' }, enter);
@@ -27,7 +27,7 @@ export function createScreenRoom(socket: GameSocket, saved: RoomStore) {
     room = { code: reply.code, screenToken: reply.screenToken };
     saved.write(room);
     publicUrl = reply.publicUrl;
-    show(room.code, EMPTY);
+    show(room.code, { ...EMPTY, best: reply.best });
     link.set({ link: 'online' });
   }
 
