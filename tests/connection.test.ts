@@ -537,6 +537,7 @@ test('a tap while offline is refused, and coming back clears the refusal', () =>
 test('start, stop, start (React strict mode) leaves one seat, one room and one set of listeners', () =>
   withServer(async ({ server, screen, phone }) => {
     const { room, stop, socket } = screen();
+    assert.equal(socket.active, false, 'the first start is stopped before it connects');
     stop();
     const stopAgain = room.start();
     const open = await until(room, (s) => s.link === 'online' && s.view.step === 'open', 'an open room');

@@ -12,14 +12,27 @@ const TICK_MS = 100;
 const seats = createSeatStore(() => localStorage);
 const screenRoom = createRoomStore(() => sessionStorage);
 
-const createSocket = (): GameSocket =>
-  io({
+const WEBSOCKET_FIRST = ['websocket', 'polling'];
+const POLLING_FIRST = ['polling', 'websocket'];
+
+function createSocket(): GameSocket {
+  const socket: GameSocket = io({
     autoConnect: false,
     auth: { version: PROTOCOL_VERSION },
     ackTimeout: 5_000,
     reconnectionDelay: 500,
     reconnectionDelayMax: 3_000,
+    timeout: 5_000,
+    transports: WEBSOCKET_FIRST,
   });
+  // Polling may reuse a dead connection and hang, so it is only every third try, for networks that block WebSocket.
+  let failed = 0;
+  socket.io.on('error', () => {
+    failed += 1;
+    socket.io.opts.transports = failed % 3 === 2 ? POLLING_FIRST : WEBSOCKET_FIRST;
+  });
+  return socket;
+}
 
 interface Room<View> {
   start: () => () => void;

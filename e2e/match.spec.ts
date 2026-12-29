@@ -1,12 +1,5 @@
-import { type Browser, devices, expect, type Page, test } from '@playwright/test';
-
-async function join(browser: Browser, link: string) {
-  const context = await browser.newContext(devices['Pixel 7']);
-  const phone = await context.newPage();
-  await phone.goto(link);
-  await expect(phone.getByText('YOUR CALLSIGN')).toBeVisible();
-  return phone;
-}
+import { devices, expect, type Page, test } from '@playwright/test';
+import { join } from './join.ts';
 
 async function guess(phone: Page) {
   const tap = { timeout: 1_000 };

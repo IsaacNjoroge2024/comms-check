@@ -76,7 +76,8 @@ export function createLink<View>(socket: GameSocket, first: View, enter: () => P
         set({ link: 'lost' });
         if (!socket.active) retryLater();
       });
-      socket.connect();
+      // Strict mode starts, stops and starts at once: wait a moment, so that only one connection is opened.
+      retryTimer = setTimeout(() => socket.connect());
       return () => {
         clearTimeout(retryTimer);
         socket.off();

@@ -233,7 +233,7 @@ Top bar (clock, wave, shields), clue area, counters in one row, then the four zo
 | `waiting` | "Waiting for the next wave"; buttons hidden |
 | `paused` | A full panel: pause icon, "Paused", "The host paused the game." |
 | `debrief` | Headline from recorded data, score, this phone's right and wrong picks, the same top five as the screen, then one row per wave: outcome, time, answer and wrong picks. The page scrolls |
-| `debrief-longest`, `debrief-abandoned` | The longest list, and a match everyone left |
+| `debrief-longest`, `debrief-abandoned` | The longest list, and a match cut short, with a line that says why |
 | `error-connection` | Reconnecting toast over a dimmed, inert play view |
 | `error-room` | Room not found, with a code field |
 | `error-refused` | Room full (also used for match in progress, wait for the next team, already joined) |
@@ -260,7 +260,7 @@ Every state except `paused` is the game's own `src/client/app/CrowdScreen.tsx`; 
 | `debrief` | Headline, score, waves solved, the top five of this team size and Next team on the left. The team's own row says "(you)". On the right, one row per wave with outcome, time, answer and wrong picks by callsign |
 | `debrief-longest` | 14 waves and three wrong picks, all visible. The team is not in the top five, so it takes the fifth row |
 | `debrief-most` | 28 waves: solved waves shrink to one line, where the check stands for the word SOLVED (still read out by screen readers). Text stays at 2.5rem |
-| `debrief-abandoned` | One unsolved wave after everyone left |
+| `debrief-abandoned` | One unsolved wave after too many players left, and a line that says why |
 | `error-connection` | Footer: connection lost, last known state dimmed |
 | `error-room-gone` | "Starting a new room..." |
 | `crash` | Error-boundary panel |

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { PublicMatch, Reason } from '../../shared/protocol.ts';
 import { Button, StatusPanel, ToastRegion } from '../components/index.ts';
 import { explain } from '../room/messages.ts';
@@ -8,8 +8,10 @@ import { CrowdLobby, CrowdMatch, CrowdOver, CrowdPractice, LinkLost } from './Cr
 import { Paused } from './Paused.tsx';
 import { Refusal } from './Refusal.tsx';
 import { joinLink } from './route.ts';
+import { keepAwake } from './wakeLock.ts';
 
 export function ScreenPage() {
+  useEffect(() => keepAwake(document, navigator.wakeLock), []);
   const { room, link, restarting, view } = useScreenRoom();
   const lost = link === 'lost';
 
@@ -23,7 +25,7 @@ export function ScreenPage() {
     case 'replacing':
       return (
         <StatusPanel busy title="Starting a new room...">
-          The old room is gone.
+          {lost ? 'Check the network. Trying again...' : 'The old room is gone.'}
         </StatusPanel>
       );
     case 'refused': {

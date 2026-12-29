@@ -4,7 +4,7 @@ import type { Board, PlayerMatch } from '../../shared/protocol.ts';
 import { cx } from '../components/cx.ts';
 import { AnswerLine, OutcomeChip } from '../components/index.ts';
 import { seconds } from '../room/clock.ts';
-import { headline, MISS_WORDS, wavesSolved, yourPicks } from '../room/messages.ts';
+import { CUT_SHORT, headline, MISS_WORDS, wasCutShort, wavesSolved, yourPicks } from '../room/messages.ts';
 import { ScoreBoard } from './Leaderboard.tsx';
 import './debrief.css';
 
@@ -65,6 +65,7 @@ export function PhoneDebrief({ match, board, children }: PhoneDebriefProps) {
 export function TeamOver({ match, board }: Omit<PhoneDebriefProps, 'children'>) {
   return (
     <PhoneDebrief match={match} board={board}>
+      {wasCutShort(match) ? <p className="cc-debrief__note">{CUT_SHORT}</p> : null}
       <p className="cc-debrief__note">Play again: wait for the host to press Next team, then scan the code.</p>
     </PhoneDebrief>
   );
