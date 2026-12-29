@@ -37,6 +37,21 @@ test('a phone that cannot open a WebSocket still gets in', async ({ page, browse
   await expect(phone.getByText('YOUR CALLSIGN')).toBeVisible({ timeout: 25_000 });
 });
 
+test('a phone whose WebSocket closes right after the handshake still gets in', async ({ page, browser }) => {
+  await page.goto('/');
+  const link = (await page.getByTestId('join-link').getAttribute('href')) ?? '';
+  const phone = await (await browser.newContext(devices['Pixel 7'])).newPage();
+  await phone.routeWebSocket(/socket\.io/, (socket) => {
+    if (socket.url().includes('sid=')) return void socket.close();
+    socket.connectToServer().onMessage((handshake) => {
+      socket.send(handshake);
+      void socket.close();
+    });
+  });
+  await phone.goto(link);
+  await expect(phone.getByText('YOUR CALLSIGN')).toBeVisible({ timeout: 25_000 });
+});
+
 test('a page whose script does not arrive says what to do', async ({ page }) => {
   await page.route(/\/assets\/.*\.js$/, (route) => route.abort());
   await page.goto('/play');
@@ -68,7 +83,7 @@ test('a match cut short says why, on the screen and on the phone that stayed', a
   await expect(stayed.getByTestId('clock')).toBeVisible();
   await left.close();
   for (const view of [page, stayed]) {
-    await expect(view.getByText('Fewer than two players were still connected.')).toBeVisible({ timeout: 15_000 });
+    await expect(view.getByText('Fewer than two players were still playing.')).toBeVisible({ timeout: 15_000 });
   }
 });
 

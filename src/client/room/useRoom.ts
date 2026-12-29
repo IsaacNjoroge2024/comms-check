@@ -27,9 +27,21 @@ function createSocket(): GameSocket {
   });
   // Polling may reuse a dead connection and hang, so it is only every third try, for networks that block WebSocket.
   let failed = 0;
-  socket.io.on('error', () => {
+  let opened = false;
+  const fail = () => {
     failed += 1;
     socket.io.opts.transports = failed % 3 === 2 ? POLLING_FIRST : WEBSOCKET_FIRST;
+  };
+  socket.io.on('open', () => {
+    opened = true;
+  });
+  socket.io.on('error', () => {
+    if (!opened) fail();
+  });
+  // A connection that opens but closes before the game is connected gives no error, only a close.
+  socket.io.on('close', () => {
+    if (opened && !socket.connected) fail();
+    opened = false;
   });
   return socket;
 }

@@ -39,7 +39,7 @@ export const MISS_WORDS: Record<Miss, string> = {
 
 export const wasCutShort = ({ debrief }: Pick<PublicMatch, 'debrief'>) => debrief?.at(-1)?.outcome === 'ABANDONED';
 
-export const CUT_SHORT = 'Fewer than two players were still connected.';
+export const CUT_SHORT = 'Fewer than two players were still playing.';
 
 export function headline({ debrief }: Pick<PublicMatch, 'debrief'>) {
   const waves = debrief ?? [];
