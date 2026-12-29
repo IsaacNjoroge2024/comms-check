@@ -99,6 +99,19 @@
   justify-items: start;
 }
 
+.cc-crowd__top {
+  display: flex;
+  gap: var(--space-6);
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.cc-crowd__top > div {
+  display: grid;
+  gap: var(--space-4);
+}
+
 .cc-crowd__label {
   color: var(--color-text-muted);
   font-family: var(--font-display);

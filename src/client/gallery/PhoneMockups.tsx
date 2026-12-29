@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { COUNTERS } from '../../shared/game.ts';
-import type { ChatPost, PlayerMatch, PlayerPractice, PublicMatch } from '../../shared/protocol.ts';
+import type { Board, ChatPost, PlayerMatch, PlayerPractice, PublicMatch } from '../../shared/protocol.ts';
 import { TeamOver } from '../app/Debrief.tsx';
 import { Lobby } from '../app/Lobby.tsx';
 import { Paused } from '../app/Paused.tsx';
@@ -12,15 +12,18 @@ import { OfflineIcon } from '../icons/index.ts';
 import { FRESH_TURN, type Turn } from '../room/turn.ts';
 import {
   abandonedMatch,
+  board,
   chat,
   longestChat,
   longestFragments,
   longestMatch,
+  lowBoard,
   missedPractice,
   overMatch,
   playerMatch,
   practice,
   seats,
+  soloBoard,
   soloMatch,
   soloOver,
   solvedPractice,
@@ -67,10 +70,10 @@ function Panel({ children }: { children: ReactNode }) {
 
 const solo: PlayerMatch = { ...playerMatch, kit: [...COUNTERS], fragments: longestFragments };
 
-function Debrief({ match }: { match: PublicMatch }) {
+function Debrief({ match, own }: { match: PublicMatch; own: Board | null }) {
   return (
     <Phone>
-      <TeamOver match={{ ...playerMatch, ...match }} />
+      <TeamOver match={{ ...playerMatch, ...match }} board={own} />
     </Phone>
   );
 }
@@ -151,7 +154,7 @@ export const PHONE: Record<PhoneState, { title: string; render: () => ReactNode 
     title: 'Solo, match over',
     render: () => (
       <Phone>
-        <SoloOver match={{ ...soloMatch, ...soloOver }} />
+        <SoloOver match={{ ...soloMatch, ...soloOver }} board={soloBoard} />
       </Phone>
     ),
   },
@@ -228,9 +231,9 @@ export const PHONE: Record<PhoneState, { title: string; render: () => ReactNode 
       </Panel>
     ),
   },
-  debrief: { title: 'Debrief', render: () => <Debrief match={overMatch} /> },
-  'debrief-longest': { title: 'Debrief, 14 waves', render: () => <Debrief match={longestMatch} /> },
-  'debrief-abandoned': { title: 'Debrief, everyone left', render: () => <Debrief match={abandonedMatch} /> },
+  debrief: { title: 'Debrief', render: () => <Debrief match={overMatch} own={board} /> },
+  'debrief-longest': { title: 'Debrief, 14 waves', render: () => <Debrief match={longestMatch} own={lowBoard} /> },
+  'debrief-abandoned': { title: 'Debrief, everyone left', render: () => <Debrief match={abandonedMatch} own={null} /> },
   'error-connection': {
     title: 'Error: connection lost',
     render: () => (

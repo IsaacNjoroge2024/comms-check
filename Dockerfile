@@ -13,6 +13,7 @@ RUN npm ci --omit=dev && npm cache clean --force
 COPY src/server src/server
 COPY src/shared src/shared
 COPY --from=build /app/dist dist
+RUN mkdir data && chown node:node data
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \

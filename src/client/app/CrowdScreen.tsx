@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
 import { ZONES } from '../../shared/game.ts';
-import type { LobbySeat, PublicMatch, PublicPractice } from '../../shared/protocol.ts';
+import type { Board, LobbySeat, PublicMatch, PublicPractice } from '../../shared/protocol.ts';
 import { Button, Clock, OutcomeChip, QrCode, SeatChip, Shields, ZoneTile } from '../components/index.ts';
 import { HitIcon, LockIcon, OfflineIcon } from '../icons/index.ts';
 import { MATCH_MS, seconds, WAVE_MS } from '../room/clock.ts';
 import { headline, HOW_TO_PLAY, practiceTip, wavesSolved } from '../room/messages.ts';
 import { WaveList } from './Debrief.tsx';
+import { BestScores, ScoreBoard } from './Leaderboard.tsx';
 import type { JoinLink } from './route.ts';
 import './crowd.css';
 
@@ -45,6 +46,7 @@ export interface CrowdLobbyProps {
   code: string;
   link: JoinLink;
   lobby: LobbySeat[];
+  best: Board[] | null;
   starting?: boolean;
   practising?: boolean;
   onStart?: () => void;
@@ -52,7 +54,7 @@ export interface CrowdLobbyProps {
 }
 
 export function CrowdLobby(props: CrowdLobbyProps) {
-  const { code, link, lobby, starting = false, practising = false, onStart, onPractice } = props;
+  const { code, link, lobby, best, starting = false, practising = false, onStart, onPractice } = props;
   const online = onlineIn(lobby);
   return (
     <CrowdFrame
@@ -78,8 +80,13 @@ export function CrowdLobby(props: CrowdLobbyProps) {
           </a>
         </div>
         <div className="cc-crowd__room">
-          <p className="cc-crowd__label">ROOM CODE</p>
-          <p className="cc-crowd__code">{code}</p>
+          <div className="cc-crowd__top">
+            <div>
+              <p className="cc-crowd__label">ROOM CODE</p>
+              <p className="cc-crowd__code">{code}</p>
+            </div>
+            {best ? <BestScores boards={best} /> : null}
+          </div>
           {lobby.length > 0 ? (
             <ul className="cc-crowd__seats">
               {lobby.map((seat) => (
@@ -220,11 +227,12 @@ export function CrowdPractice({ practice, lobby, starting = false, onStart }: Cr
 
 export interface CrowdOverProps {
   match: PublicMatch;
+  board: Board | null;
   clearing?: boolean;
   onNext?: () => void;
 }
 
-export function CrowdOver({ match, clearing = false, onNext }: CrowdOverProps) {
+export function CrowdOver({ match, board, clearing = false, onNext }: CrowdOverProps) {
   return (
     <section className="cc-crowd__over">
       <div className="cc-crowd__result">
@@ -232,6 +240,7 @@ export function CrowdOver({ match, clearing = false, onNext }: CrowdOverProps) {
         <h2 className="cc-crowd__headline">{headline(match)}</h2>
         <p className="cc-crowd__score">{match.score.toLocaleString('en-US')}</p>
         <p className="cc-crowd__label">{wavesSolved(match)}</p>
+        {board ? <ScoreBoard size="screen" board={board} /> : null}
         <Button size="lg" loading={clearing} onClick={onNext}>
           Next team
         </Button>

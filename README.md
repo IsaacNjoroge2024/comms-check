@@ -1,6 +1,6 @@
 # comms-check
 
-Comms Check: Talk or Lose. A mini game for a shared screen and phones, in development. The game engine and room server work, phones and the screen connect and recover, and a team can join by QR code, practise one untimed wave, play a full match and see a debrief of every wave. Rules: [docs/GAME_SPEC.md](docs/GAME_SPEC.md).
+Comms Check: Talk or Lose. A mini game for a shared screen and phones, in development. The game engine and room server work, phones and the screen connect and recover, and a team can join by QR code, practise one untimed wave, play a full match, see a debrief of every wave and get a place on the leaderboard. Rules: [docs/GAME_SPEC.md](docs/GAME_SPEC.md).
 
 ## Develop
 
@@ -36,6 +36,8 @@ npm run dev:server
 ```
 npm run dev:client
 ```
+
+Scores are kept in `data/comms-check.db`, which Git ignores. `DATABASE_PATH` moves it, and `DATABASE_PATH=:memory:` keeps nothing. To clear the leaderboard, stop the server and delete the `data` folder.
 
 The dev proxy expects the server on port 3000.
 

@@ -1,0 +1,47 @@
+.cc-board {
+  font-family: var(--font-display);
+  font-size: var(--text-phone-label);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.cc-board--screen {
+  font-size: var(--text-screen-floor);
+  line-height: 1.1;
+}
+
+.cc-board__title,
+.cc-board__muted {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.cc-board__title {
+  font-size: inherit;
+  letter-spacing: 0.06em;
+}
+
+.cc-board__rows {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  column-gap: var(--space-3);
+}
+
+.cc-board--screen .cc-board__rows {
+  column-gap: var(--space-5);
+}
+
+.cc-board li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+.cc-board__score {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.cc-board__you {
+  color: var(--color-accent);
+}

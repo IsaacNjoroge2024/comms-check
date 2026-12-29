@@ -16,6 +16,7 @@ const server = await startServer({
   staffPin: config.STAFF_PIN,
   staffActions: config.STAFF_ACTIONS,
   publicUrl: config.PUBLIC_URL,
+  databasePath: config.DATABASE_PATH,
   pages: createPages(config.PAGES_DIR),
 });
 console.log(`Comms Check is listening on port ${server.port}`);

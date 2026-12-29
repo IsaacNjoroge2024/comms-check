@@ -6,6 +6,7 @@ import {
   type Match, type Practice,
 } from './engine.ts';
 import type { GameServer } from './http.ts';
+import type { Leaderboard } from './leaderboard.ts';
 import { same } from './security.ts';
 
 export const MAX_ROOMS = 50;
@@ -28,6 +29,7 @@ export interface Context {
   rooms: Map<string, Room>;
   now: () => number;
   publicUrl: string | null;
+  leaderboard: Leaderboard;
   publish: (room: Room) => void;
   checkPin: (pin: string, client: string) => Reason | null;
 }
@@ -97,17 +99,25 @@ export function staffView(room: Room, now: number): StaffRoom {
   };
 }
 
-export function createPublisher(io: GameServer, now: () => number, afterPublish: (room: Room) => void) {
+export function createPublisher(
+  io: GameServer,
+  now: () => number,
+  leaderboard: Leaderboard,
+  afterPublish: (room: Room) => void,
+) {
   const pending = new Set<Room>();
 
   const send = (room: Room) => {
     try {
       const t = now();
+      const board = leaderboard.boardFor(room.match, room.bots !== null);
       const lobby = room.seats.map((s) => ({ id: s.id, name: s.name, online: s.socketId !== null }));
       io.to(screenChannel(room.code)).emit('screen', {
         lobby,
         match: room.match && publicView(room.match, t),
         practice: room.practice && publicPractice(room.practice),
+        board,
+        best: room.match ? null : leaderboard.best(),
       });
       for (const seat of room.seats) {
         if (!seat.socketId) continue;
@@ -117,6 +127,7 @@ export function createPublisher(io: GameServer, now: () => number, afterPublish:
           match: room.match && playerView(room.match, seat.id, t),
           practice: room.practice && playerPractice(room.practice, seat.id),
           chat: room.bots && chatOf(room.bots, room.match),
+          board,
         });
       }
     } catch (error) {

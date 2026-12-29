@@ -219,7 +219,7 @@ Top bar (clock, wave, shields), clue area, counters in one row, then the four zo
 | `solo-ready` | What solo is, three steps, Start |
 | `solo` | The play view plus a score and wave-time line, and the team chat under the player's own clues |
 | `solo-longest` | Jammed: every clue comes through the chat, all visible at 360x640 |
-| `solo-over` | The debrief with Play again above the waves. It also says if the player was away too long |
+| `solo-over` | The debrief with Play again and the solo table above the waves. It also says if the player was away too long |
 | `practice` | PRACTICE tag (a plain word on short phones), UNTIMED, muted shields with NO PENALTY, a hint under each clue, one line that says what to do, Skip |
 | `practice-miss` | The same line says who missed and which part was wrong. MISS stays on the zone until the next pick; nothing is locked |
 | `practice-solved` | "Practice solved", who solved it, and that the host starts the match |
@@ -232,7 +232,7 @@ Top bar (clock, wave, shields), clue area, counters in one row, then the four zo
 | `no-clue` | "No clue for you this wave. Listen and talk." |
 | `waiting` | "Waiting for the next wave"; buttons hidden |
 | `paused` | A full panel: pause icon, "Paused", "The host paused the game." |
-| `debrief` | Headline from recorded data, score, this phone's right and wrong picks, then one row per wave: outcome, time, answer and wrong picks. The page scrolls |
+| `debrief` | Headline from recorded data, score, this phone's right and wrong picks, the same top five as the screen, then one row per wave: outcome, time, answer and wrong picks. The page scrolls |
 | `debrief-longest`, `debrief-abandoned` | The longest list, and a match everyone left |
 | `error-connection` | Reconnecting toast over a dimmed, inert play view |
 | `error-room` | Room not found, with a code field |
@@ -247,8 +247,9 @@ Every state except `paused` is the game's own `src/client/app/CrowdScreen.tsx`; 
 
 | State | What changes |
 |---|---|
-| `lobby` | QR code, join link, room code at 8rem, seat chips, Start and Practice (disabled until two players are online), three short steps |
-| `lobby-local` | Empty lobby on `localhost`: a notice instead of a QR code no phone could open |
+| `lobby` | QR code, join link, room code at 8rem, the best score of each table beside it, seat chips, Start and Practice (disabled until two players are online), three short steps |
+| `lobby-full` | Five players and the public address on two lines: the fullest lobby, and it still fits |
+| `lobby-local` | Empty lobby on `localhost`: a notice instead of a QR code no phone could open, and "No score yet" in every table |
 | `practice` | PRACTICE, UNTIMED, NO PENALTY. Start takes the place of the wave clock |
 | `practice-miss` | The footer explains the miss, as on the phones |
 | `practice-solved` | The footer says who solved it and to press Start |
@@ -256,8 +257,8 @@ Every state except `paused` is the game's own `src/client/app/CrowdScreen.tsx`; 
 | `running-low` | Low clock (icon, word and stripes) and one shield |
 | `locked-out` | Footer: lock icon, LOCKED OUT, seconds |
 | `paused` | A full panel: pause icon, "Paused", "The host paused the game." |
-| `debrief` | Headline, score, waves solved and Next team on the left. On the right, one row per wave with outcome, time, answer and wrong picks by callsign |
-| `debrief-longest` | 14 waves and three wrong picks, all visible |
+| `debrief` | Headline, score, waves solved, the top five of this team size and Next team on the left. The team's own row says "(you)". On the right, one row per wave with outcome, time, answer and wrong picks by callsign |
+| `debrief-longest` | 14 waves and three wrong picks, all visible. The team is not in the top five, so it takes the fifth row |
 | `debrief-most` | 28 waves: solved waves shrink to one line, where the check stands for the word SOLVED (still read out by screen readers). Text stays at 2.5rem |
 | `debrief-abandoned` | One unsolved wave after everyone left |
 | `error-connection` | Footer: connection lost, last known state dimmed |

@@ -56,6 +56,8 @@ test('practice explains a miss, can be skipped or solved, and leads into a full 
 
 test('a screen and two phones start a match, finish it and make room for the next team', async ({ page, browser }) => {
   await page.goto('/');
+  const board = (view: Page) => view.getByRole('list', { name: 'Best scores' }).getByRole('listitem');
+  await expect(board(page)).toHaveCount(5);
   const joinLink = page.getByTestId('join-link');
   await expect(joinLink).toHaveAttribute('href', /^http:\/\/booth\.test:\d+\/play\?room=[A-Z2-9]{4}$/);
   await expect(page.getByRole('img', { name: /QR code/ })).toBeVisible();
@@ -86,6 +88,9 @@ test('a screen and two phones start a match, finish it and make room for the nex
     await expect(phone.getByRole('list', { name: 'Waves' }).getByRole('listitem')).toHaveCount(waves);
     await expect(phone.getByText(result)).toBeVisible();
   }
+  await expect(board(page).filter({ hasText: '(you)' })).toHaveCount(1);
+  const scores = await board(page).allTextContents();
+  for (const phone of phones) await expect(board(phone)).toHaveText(scores);
   const [stayed, left] = phones as [Page, Page];
   await left.close();
   await expect(rows.last()).toHaveText(last);
@@ -93,6 +98,7 @@ test('a screen and two phones start a match, finish it and make room for the nex
   await nextTeam.click();
   await expect(stayed.getByText('The next team is up')).toBeVisible();
   await expect(page.getByText('0 PLAYERS', { exact: true })).toBeVisible();
+  await expect(board(page)).toHaveCount(5);
   await expect(joinLink).toHaveAttribute('href', link);
   await join(browser, link);
   await expect(page.getByText('1 PLAYER', { exact: true })).toBeVisible();

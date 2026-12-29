@@ -4,14 +4,16 @@ import { MAX_ROOMS, createRoom, createSeat, findScreenRoom, isLive, screenChanne
 import { same } from '../security.ts';
 import type { Connection } from './connection.ts';
 
-export function roomHandlers({ socket, session, ctx: { io, rooms, now, publicUrl, publish }, on }: Connection) {
+export function roomHandlers({ socket, session, ctx, on }: Connection) {
+  const { io, rooms, now, publicUrl, leaderboard, publish } = ctx;
+
   on('room:create', Create, () => {
     if (session.created && isLive(rooms, session.created)) return { ok: false, reason: 'ALREADY_CREATED' };
     if (rooms.size >= MAX_ROOMS) return { ok: false, reason: 'SERVER_FULL' };
     const room = createRoom(rooms, now());
     session.created = room;
     socket.join(screenChannel(room.code));
-    return { ok: true, code: room.code, screenToken: room.screenToken, publicUrl };
+    return { ok: true, code: room.code, screenToken: room.screenToken, publicUrl, best: leaderboard.best() };
   });
 
   on('room:watch', Watch, ({ code, screenToken }) => {

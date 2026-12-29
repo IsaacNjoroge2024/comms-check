@@ -1,5 +1,17 @@
 # Build log
 
+## 2026-12-29 - T16 leaderboard with built-in SQLite
+
+Tool: Claude (Claude Code)
+
+Asked for: an implementation guide for the leaderboard, then the change itself.
+
+Got: `src/server/leaderboard.ts` saves every finished match once in a SQLite file, with a generated team name. There are separate tables for 2, 3, 4 and 5 players and solo. The lobby shows the best score of each, and the debrief shows the top five of the team's own table on the screen and on phones. Protocol version 5, a `DATABASE_PATH` setting, and a `data` folder in the image that the `node` user can write to.
+
+What was wrong: closing the server twice threw an error; the existing tests found it. A deliberate mistake in the place of two equal scores below the top five was not caught at first, so a check was added. The lobby has no room for five full tables without shrinking the QR code, so it shows one row of each. The final review found that a new wrapper had removed the space between the ROOM CODE label and the code; it is back.
+
+How I checked it: `lint` (60 warnings, as before), `typecheck`, `test` (200 passing, 9 new), `build`, `npm audit` and `e2e` (5 passing) on Windows. 13 deliberate mistakes in the new server file were caught. In Chromium, Firefox and WebKit, a scripted match with three browser phones showed the same table on every device, and the score was back after a server restart. `node:sqlite` works in the container image (Node 26.14.0, WAL on): a score survived a restart, a kill and a new container from a new image, with a volume. With a database that cannot open or is not a database, the server starts and matches finish. While another program locks the file, a save gives up after about 0.4 s and that result is lost. 23 Bruno requests passed. Not checked: Render, real phones and real players (#41). The free public demo has no disk, so its scores are lost at every deployment, restart or sleep.
+
 ## 2026-12-29 - T15 pause, resume and the staff console
 
 Tool: Claude (Claude Code)

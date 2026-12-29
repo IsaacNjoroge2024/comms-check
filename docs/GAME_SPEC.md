@@ -102,10 +102,13 @@ Staff open `/staff` and enter the staff PIN. They see every room and can pause, 
 
 Separate tables for 2, 3, 4, 5 players and solo. Each team gets a fresh random puzzle.
 
+- A finished match is saved once, with a generated team name such as "Swift Otters". Nobody types a name, and callsigns are not saved.
+- Practice, a running match that staff reset and a match that everyone left are never saved.
+- The team size is the number of players at the start. A solo match counts as one player.
+- The lobby shows the best score of each table. The debrief, on the screen and on phones, shows the top five of the team's own table. A team below that takes the fifth row, with its real place.
+- For equal scores the earlier result is ahead. A score of 0 is saved, but it is never listed as a best score.
+- Results are in one SQLite file, `DATABASE_PATH`. If it cannot be used, the server logs it and the game goes on without a leaderboard.
+
 ## Originality
 
 Credit Spaceteam. Original names, art, audio and presentation only. Follow [Riot Games' developer policies](https://developer.riotgames.com/policies/general). Do not use Cloud9, JetBrains or Riot logos: the official rules grant no such use.
-
-## Not built yet
-
-The leaderboard.

@@ -1,5 +1,5 @@
 import { COUNTERS, type Fragment, type WaveResult, ZONES } from '../../shared/game.ts';
-import type { ChatPost, LobbySeat, PlayerMatch, PlayerPractice, PublicMatch } from '../../shared/protocol.ts';
+import type { Board, ChatPost, LobbySeat, PlayerMatch, PlayerPractice, PublicMatch } from '../../shared/protocol.ts';
 
 export const callsigns: Record<string, string> = { p1: 'Falcon', p2: 'Comet', p3: 'Raven' };
 
@@ -8,6 +8,12 @@ export const seats: LobbySeat[] = [
   { id: 'p2', name: 'Comet', online: true },
   { id: 'p3', name: 'Raven', online: false },
 ];
+
+export const fullLobby: LobbySeat[] = ['Falcon', 'Comet', 'Raven', 'Tiger', 'Orca'].map((name) => ({
+  id: name,
+  name,
+  online: name !== 'Falcon',
+}));
 
 const closed: WaveResult = {
   waveId: 3,
@@ -162,6 +168,28 @@ export const abandonedMatch: PublicMatch = {
   score: 0,
   debrief: [wave(1, { tookMs: 9400, outcome: 'ABANDONED', solvedBy: null })],
 };
+
+const scores = [18_732, 12_406, 9_870, 6_125, 3_958];
+const teams = ['Cosmic Penguins', 'Swift Otters', 'Golden Lanterns', 'Neon Geckos', 'Brave Puffins'];
+
+export const board: Board = {
+  teamSize: 3,
+  rows: teams.map((team, i) => ({ place: i + 1, team, score: scores[i] ?? 0, you: i === 4 })),
+};
+
+export const lowBoard: Board = {
+  ...board,
+  rows: [...board.rows.slice(0, 4), { place: 1204, team: 'Clever Dolphins', score: 0, you: true }],
+};
+
+export const soloBoard: Board = { teamSize: 1, rows: [{ place: 1, team: 'Lucky Magpies', score: 2718, you: true }] };
+
+export const best: Board[] = [2, 3, 4, 5, 1].map((teamSize, i) => ({
+  teamSize,
+  rows: board.rows.slice(i, i + 1).map((row) => ({ ...row, place: 1, you: false })),
+}));
+
+export const noScores: Board[] = best.map(({ teamSize }) => ({ teamSize, rows: [] }));
 
 export const soloOver: PublicMatch = {
   ...overMatch,

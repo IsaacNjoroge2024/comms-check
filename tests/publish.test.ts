@@ -200,7 +200,8 @@ test("whatever the mix of taps, joins and drops, every client ends with the serv
     const current = stored.match;
     const lobby = stored.seats.map((s) => ({ id: s.id, name: s.name, online: s.socketId !== null }));
     const wire = (value: unknown) => JSON.parse(JSON.stringify(value));
-    assert.deepEqual(last.get(screen), wire({ lobby, match: publicView(current, now()), practice: null }));
+    const crowd = { lobby, match: publicView(current, now()), practice: null, board: null, best: null };
+    assert.deepEqual(last.get(screen), wire(crowd));
     for (const [socket, id] of [
       [a.socket, a.id],
       [b.socket, b.id],
@@ -208,7 +209,7 @@ test("whatever the mix of taps, joins and drops, every client ends with the serv
     ] as const) {
       const name: string | undefined = stored.seats.find((s) => s.id === id)?.name;
       const match = playerView(current, id, now());
-      const expected: unknown = { lobby, seat: { id, name }, match, practice: null, chat: null };
+      const expected: unknown = { lobby, seat: { id, name }, match, practice: null, chat: null, board: null };
       assert.deepEqual(last.get(socket), wire(expected), name);
     }
   } finally {
