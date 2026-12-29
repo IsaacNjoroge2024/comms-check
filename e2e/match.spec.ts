@@ -143,7 +143,9 @@ test('staff pause, resume and reset a match with the keyboard, and the clock goe
   await keyboard.press('Enter');
   for (const phone of phones) await expect(phone.getByTestId('clock')).toBeVisible();
   await expect(room).toContainText('RUNNING');
-  expect(before - (await left())).toBeLessThanOrEqual(3);
+  const after = await left();
+  expect(after).toBeLessThanOrEqual(before);
+  expect(before - after).toBeLessThanOrEqual(3);
 
   await keyboard.press('Tab');
   await keyboard.press('Enter');

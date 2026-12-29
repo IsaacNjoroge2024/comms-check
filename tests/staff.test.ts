@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
+import { inspect } from 'node:util';
 import { io, type Socket } from 'socket.io-client';
 import type { GameSocket } from '../src/client/room/link.ts';
 import { createStaffRoom } from '../src/client/room/staff.ts';
@@ -120,8 +121,7 @@ test('no log line ever holds a PIN, not even when a handler fails', async (t) =>
   const reply = await socket.emitWithAck('staff:rooms', { pin });
   assert.deepEqual(reply, { ok: false, reason: 'SERVER_ERROR' });
   assert.ok(lines.length > 0);
-  const text = lines.flat().map((part) => (part instanceof Error ? part.stack : String(part)));
-  assert.doesNotMatch(text.join('\n'), /test-pin-4821|wrong-pin-000/);
+  assert.doesNotMatch(inspect(lines, { depth: null }), /test-pin-4821|wrong-pin-000/);
 });
 
 const settle = (ms = 80) => new Promise((resolve) => setTimeout(resolve, ms));
