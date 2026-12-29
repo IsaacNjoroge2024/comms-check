@@ -45,17 +45,19 @@ const NO_LEADERBOARD: Leaderboard = { boardFor: () => null, best: () => null, cl
 
 /** Never throws: without a working database the game runs without a leaderboard. */
 export function openLeaderboard(path: string, now: () => number): Leaderboard {
+  let db: DatabaseSync | undefined;
   try {
-    return createLeaderboard(path, now);
+    mkdirSync(dirname(path), { recursive: true });
+    db = new DatabaseSync(path, { timeout: BUSY_WAIT_MS });
+    return createLeaderboard(db, now);
   } catch (error) {
+    db?.close();
     console.error(`the leaderboard is off: cannot use ${path}`, error);
     return NO_LEADERBOARD;
   }
 }
 
-function createLeaderboard(path: string, now: () => number): Leaderboard {
-  mkdirSync(dirname(path), { recursive: true });
-  const db = new DatabaseSync(path, { timeout: BUSY_WAIT_MS });
+function createLeaderboard(db: DatabaseSync, now: () => number): Leaderboard {
   db.exec('PRAGMA journal_mode = WAL');
   db.exec(SCHEMA);
   const insert = db.prepare(`
@@ -90,8 +92,8 @@ function createLeaderboard(path: string, now: () => number): Leaderboard {
     const team = teamName();
     const playedAt = new Date(now()).toISOString();
     const { lastInsertRowid: id } = insert.run(randomUUID(), team, teamSize, mode, score, results.length, playedAt);
-    best = readBest();
     const rows = top(teamSize, TOP_ROWS, id);
+    if (rows[0]?.you) best = readBest();
     if (rows.some(({ you }) => you)) return { teamSize, rows };
     const place = Number(countAhead.get(mode, teamSize, score, score, id)?.ahead) + 1;
     return { teamSize, rows: [...rows.slice(0, TOP_ROWS - 1), { place, team, score, you: true }] };

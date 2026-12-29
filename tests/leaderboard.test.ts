@@ -8,6 +8,7 @@ import { io, type Socket } from 'socket.io-client';
 import { CONFIG, createMatch, handOff, type Match, tick } from '../src/server/engine.ts';
 import { openLeaderboard } from '../src/server/leaderboard.ts';
 import { startServer } from '../src/server/server.ts';
+import { ZONES } from '../src/shared/game.ts';
 import type { PlayerState, ScreenState } from '../src/shared/protocol.ts';
 import { createFakeTime } from './fake-time.ts';
 
@@ -195,6 +196,58 @@ test('practice and a match that staff reset are not saved, and a solo match goes
   assert.equal(over.board?.teamSize, 1);
   assert.deepEqual(rowsIn(path).map(({ mode, team_size }) => [mode, team_size]), [['solo', 1]]);
   await game.close();
+});
+
+test('a rematch asked for in the same turn as the last tap does not lose the result', async () => {
+  const game = await play(':memory:');
+  const human = await game.open();
+  const { code } = await human.emitWithAck('match:solo', {});
+  const match = game.server.rooms.get(code)?.match;
+  assert.ok(match);
+  Object.assign(match, { shields: 1, score: 1_550 });
+  const { id: waveId, answer } = match.wave;
+  const zone = ZONES.find((other) => other !== answer.zone);
+  const lastTap = human.emitWithAck('match:deploy', { waveId, counter: answer.counter, zone });
+  const [tap, rematch] = await Promise.all([lastTap, human.emitWithAck('match:solo', {})]);
+  assert.deepEqual([tap.ok, rematch.ok, match.phase], [true, true, 'OVER']);
+  const { best } = await (await game.open()).emitWithAck('room:create', {});
+  assert.equal(best.at(-1).rows[0]?.score, 1_550);
+  await game.close();
+});
+
+test('a new best score reaches a lobby that is already open, and a lower one sends nothing there', async () => {
+  const game = await play(':memory:');
+  const other = await game.open();
+  const states: ScreenState[] = [];
+  other.on('screen', (state) => states.push(state));
+  const { code } = await other.emitWithAck('room:create', {});
+  const touched = game.server.rooms.get(code)?.touchedAt;
+  for (const score of [4_200, 300]) {
+    await game.send('match:start');
+    assert.ok(game.room?.match);
+    game.room.match.score = score;
+    game.time.advance(CONFIG.matchMs);
+    await game.seen(game.screens, ({ match }) => match?.phase === 'OVER');
+    await game.seen(states, ({ best }) => best?.[0]?.rows[0]?.score === 4_200);
+  }
+  await other.emitWithAck('room:create', {});
+  assert.equal(states.length, 1);
+  assert.equal(game.server.rooms.get(code)?.touchedAt, touched);
+  await game.close();
+});
+
+test('a database that opens but cannot be used is closed again', (t) => {
+  const errors = mock.method(console, 'error', () => {});
+  const closed = mock.method(DatabaseSync.prototype, 'close');
+  t.after(() => mock.restoreAll());
+  const path = join(tempFile(t), '..', '..', 'other.db');
+  const db = new DatabaseSync(path);
+  db.exec('CREATE TABLE results (x TEXT)');
+  db.close();
+  closed.mock.resetCalls();
+  assert.equal(openLeaderboard(path, () => DAY).best(), null);
+  assert.equal(errors.mock.callCount(), 1);
+  assert.equal(closed.mock.callCount(), 1);
 });
 
 test('a match finishes without a leaderboard when the database cannot open or stops working', async (t) => {

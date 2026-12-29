@@ -169,17 +169,25 @@ export const abandonedMatch: PublicMatch = {
   debrief: [wave(1, { tookMs: 9400, outcome: 'ABANDONED', solvedBy: null })],
 };
 
-const scores = [18_732, 12_406, 9_870, 6_125, 3_958];
 const teams = ['Cosmic Penguins', 'Swift Otters', 'Golden Lanterns', 'Neon Geckos', 'Brave Puffins'];
 
-export const board: Board = {
+const tableOf = (scores: number[], own: number): Board => ({
   teamSize: 3,
-  rows: teams.map((team, i) => ({ place: i + 1, team, score: scores[i] ?? 0, you: i === 4 })),
-};
+  rows: scores.map((score, i) => ({ place: i + 1, team: teams[i] ?? '', score, you: i === own })),
+});
+
+const highScores = [31_640, 27_915, 24_380, 21_050];
+
+export const board = tableOf([18_732, 12_406, 9_870, 6_125, overMatch.score], 4);
+
+export const topBoard = tableOf([mostMatch.score, ...highScores], 0);
 
 export const lowBoard: Board = {
-  ...board,
-  rows: [...board.rows.slice(0, 4), { place: 1204, team: 'Clever Dolphins', score: 0, you: true }],
+  teamSize: 3,
+  rows: [
+    ...tableOf(highScores, -1).rows,
+    { place: 1204, team: 'Clever Dolphins', score: longestMatch.score, you: true },
+  ],
 };
 
 export const soloBoard: Board = { teamSize: 1, rows: [{ place: 1, team: 'Lucky Magpies', score: 2718, you: true }] };

@@ -102,6 +102,7 @@ export function staffView(room: Room, now: number): StaffRoom {
 export function createPublisher(
   io: GameServer,
   now: () => number,
+  rooms: Map<string, Room>,
   leaderboard: Leaderboard,
   afterPublish: (room: Room) => void,
 ) {
@@ -138,16 +139,20 @@ export function createPublisher(
   // Requests made in the same turn are sent once, with the state as it is at the end of the turn.
   return (room: Room) => {
     room.touchedAt = now();
+    const best = leaderboard.best();
+    leaderboard.boardFor(room.match, room.bots !== null); // save now: a rematch in the same turn replaces the match
     if (pending.size === 0) {
       queueMicrotask(() => {
-        const rooms = [...pending];
+        const changed = [...pending];
         pending.clear();
-        for (const waiting of rooms) {
+        for (const waiting of changed) {
           send(waiting);
           afterPublish(waiting);
         }
       });
     }
     pending.add(room);
+    if (leaderboard.best() === best) return;
+    for (const other of rooms.values()) if (!other.match) pending.add(other);
   };
 }

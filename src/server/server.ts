@@ -35,7 +35,7 @@ export async function startServer(options: {
     now,
     publicUrl: options.publicUrl ?? null,
     leaderboard,
-    publish: createPublisher(io, now, leaderboard, (room) => loop.arm(room)),
+    publish: createPublisher(io, now, rooms, leaderboard, (room) => loop.arm(room)),
     checkPin: options.staffActions === false ? () => 'STAFF_OFF' : createPinCheck(options.staffPin, now),
   };
   const loop = startLoop(ctx, options.scheduler ?? realScheduler);

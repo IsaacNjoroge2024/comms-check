@@ -19,6 +19,7 @@ import {
   publicMatch,
   seats,
   solvedPractice,
+  topBoard,
 } from './fixtures.ts';
 
 function Stage({ children }: { children: ReactNode }) {
@@ -117,7 +118,7 @@ export const SCREEN: Record<ScreenState, { title: string; render: () => ReactNod
   },
   debrief: { title: 'Debrief', render: () => <Debrief match={overMatch} own={board} /> },
   'debrief-longest': { title: 'Debrief, 14 waves', render: () => <Debrief match={longestMatch} own={lowBoard} /> },
-  'debrief-most': { title: 'Debrief, 28 waves', render: () => <Debrief match={mostMatch} own={board} /> },
+  'debrief-most': { title: 'Debrief, 28 waves', render: () => <Debrief match={mostMatch} own={topBoard} /> },
   'debrief-abandoned': { title: 'Debrief, everyone left', render: () => <Debrief match={abandonedMatch} own={null} /> },
   'error-connection': {
     title: 'Error: connection lost',
