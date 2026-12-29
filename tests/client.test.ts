@@ -191,6 +191,7 @@ test('the browser code needs no secure context, writes no raw HTML and imports n
   for (const { file, text } of sources) {
     assert.doesNotMatch(text, /\bcrypto\b|navigator\.clipboard/, `${file} needs HTTPS`);
     assert.doesNotMatch(text, /dangerouslySetInnerHTML|innerHTML/, `${file} writes raw HTML`);
+    assert.doesNotMatch(text, /STAFF_PIN|import\.meta\.env|process\.env/, `${file} could carry a setting`);
     assert.doesNotMatch(text, /from ['"][^'"]*(?:\/server\/|schemas|zod)/, `${file} imports server code`);
   }
 });

@@ -13,6 +13,7 @@ const CLOSE_WAIT_MS = 2_000;
 export async function startServer(options: {
   port: number;
   staffPin: string;
+  staffActions?: boolean;
   publicUrl?: string | null;
   now?: () => number;
   scheduler?: Scheduler;
@@ -31,7 +32,7 @@ export async function startServer(options: {
     now,
     publicUrl: options.publicUrl ?? null,
     publish: createPublisher(io, now, (room) => loop.arm(room)),
-    checkPin: createPinCheck(options.staffPin, now),
+    checkPin: options.staffActions === false ? () => 'STAFF_OFF' : createPinCheck(options.staffPin, now),
   };
   const loop = startLoop(ctx, options.scheduler ?? realScheduler);
   io.on('connection', (socket) => registerHandlers(socket, ctx));

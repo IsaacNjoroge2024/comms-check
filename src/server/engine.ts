@@ -35,6 +35,7 @@ export interface Match {
   phase: 'RUNNING' | 'OVER';
   startedAt: number;
   endsAt: number;
+  pausedAt: number | null;
   shields: number;
   score: number;
   lockedUntil: number;
@@ -147,6 +148,7 @@ export function createMatch(
     phase: 'RUNNING',
     startedAt: now,
     endsAt: now + CONFIG.matchMs,
+    pausedAt: null,
     shields: CONFIG.shields,
     score: 0,
     lockedUntil: 0,
@@ -189,6 +191,7 @@ function nextWave(m: Match, at: number): void {
 
 /** Call often (for example every 100 ms) and before applying any player action. */
 export function tick(m: Match, now: number): boolean {
+  if (m.pausedAt !== null) return false;
   let changed = false;
   while (m.phase === 'RUNNING') {
     if (m.wave.deadline <= now && m.wave.deadline < m.endsAt) {
@@ -207,9 +210,25 @@ export function tick(m: Match, now: number): boolean {
   return changed;
 }
 
+export function pause(m: Match, now: number): boolean {
+  tick(m, now);
+  if (m.phase !== 'RUNNING') return false;
+  m.pausedAt ??= now;
+  return true;
+}
+
+export function resume(m: Match, pausedMs: number): void {
+  m.startedAt += pausedMs;
+  m.endsAt += pausedMs;
+  m.lockedUntil += pausedMs;
+  m.wave.startedAt += pausedMs;
+  m.wave.deadline += pausedMs;
+  m.pausedAt = null;
+}
+
 export type DeployReply =
   | { ok: true; hit: boolean }
-  | { ok: false; reason: 'OVER' | 'STALE_WAVE' | 'LOCKED' | 'NOT_YOUR_COUNTER' };
+  | { ok: false; reason: 'OVER' | 'PAUSED' | 'STALE_WAVE' | 'LOCKED' | 'NOT_YOUR_COUNTER' };
 
 export function deploy(
   m: Match,
@@ -236,6 +255,7 @@ function applyDeploy(
   now: number,
 ): DeployReply {
   if (m.phase !== 'RUNNING') return { ok: false, reason: 'OVER' };
+  if (m.pausedAt !== null) return { ok: false, reason: 'PAUSED' };
   if (action.waveId !== m.wave.id) return { ok: false, reason: 'STALE_WAVE' };
   if (!m.kits[playerId]?.includes(action.counter)) return { ok: false, reason: 'NOT_YOUR_COUNTER' };
   if (now < m.lockedUntil) return { ok: false, reason: 'LOCKED' };
@@ -304,9 +324,11 @@ export function rejoin(m: Match, playerId: string, now: number): boolean {
 }
 
 /** Safe for the crowd screen: contains nothing about the running wave's answer. */
-export function publicView(m: Match, now: number): PublicMatch {
+export function publicView(m: Match, at: number): PublicMatch {
+  const now = m.pausedAt ?? at;
   return {
     phase: m.phase,
+    paused: m.pausedAt !== null,
     waveId: m.wave.id,
     shields: m.shields,
     score: m.score,

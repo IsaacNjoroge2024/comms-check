@@ -38,6 +38,10 @@ export function postDue(bots: Bots, now: number): boolean {
   return bots.posted > before;
 }
 
+export function delayPosts(bots: Bots, ms: number): void {
+  for (const post of bots.posts) post.at += ms;
+}
+
 export function chatOf(bots: Bots, match: Match | null): ChatPost[] {
   if (match?.phase !== 'RUNNING' || match.wave.id !== bots.waveId) return [];
   return bots.posts.slice(0, bots.posted).map(({ by, fragment }) => ({ by, fragment }));

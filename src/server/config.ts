@@ -15,6 +15,10 @@ const Env = z.object({
     .string('is required')
     .min(STAFF_PIN_LENGTH.min, `must be at least ${STAFF_PIN_LENGTH.min} characters`)
     .max(STAFF_PIN_LENGTH.max, `must be at most ${STAFF_PIN_LENGTH.max} characters`),
+  STAFF_ACTIONS: z
+    .enum(['on', 'off'], 'must be on or off')
+    .default('on')
+    .transform((text) => text === 'on'),
   PORT: z.coerce.number(portError).int(portError).min(1, portError).max(65_535, portError).default(3000),
   PUBLIC_URL: z
     .string()

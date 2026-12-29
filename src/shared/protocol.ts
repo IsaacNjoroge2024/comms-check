@@ -1,9 +1,9 @@
 // The message contract between the server and the browser. Never import from src/server here.
 import type { z } from 'zod';
 import type { Counter, Fragment, PracticeMiss, WaveResult } from './game.ts';
-import type { Create, Deploy, Join, Reset, Skip, Solo, Try, Watch } from './schemas.ts';
+import type { Create, Deploy, Join, Pause, Reset, Skip, Solo, Staff, Try, Watch } from './schemas.ts';
 
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 4;
 export const PROTOCOL_MISMATCH = 'PROTOCOL_MISMATCH';
 
 export const REASONS = [
@@ -20,6 +20,7 @@ export const REASONS = [
   'ROOM_FULL',
   'NO_MATCH',
   'OVER',
+  'PAUSED',
   'STALE_WAVE',
   'LOCKED',
   'NOT_YOUR_COUNTER',
@@ -27,6 +28,7 @@ export const REASONS = [
   'NEED_TWO_PLAYERS',
   'TRY_LATER',
   'BAD_PIN',
+  'STAFF_OFF',
 ] as const;
 export type Reason = (typeof REASONS)[number];
 export type Ack<T extends object = object> = ({ ok: true } & T) | { ok: false; reason: Reason };
@@ -46,6 +48,8 @@ export interface ClientToServerEvents {
   'match:solo': Send<z.input<typeof Solo>, { code: string; token: string }>;
   'match:deploy': Send<z.input<typeof Deploy>, { hit: boolean }>;
   'room:next': Send<z.input<typeof Watch>>;
+  'staff:rooms': Send<z.input<typeof Staff>, { rooms: StaffRoom[] }>;
+  'staff:pause': Send<z.input<typeof Pause>>;
   'staff:reset': Send<z.input<typeof Reset>>;
 }
 
@@ -65,6 +69,7 @@ export type LobbySeat = { id: string; name: string; online: boolean };
 
 export type PublicMatch = {
   phase: 'RUNNING' | 'OVER';
+  paused: boolean;
   waveId: number;
   shields: number;
   score: number;
@@ -102,4 +107,14 @@ export type PlayerState = {
   match: PlayerMatch | null;
   practice: PlayerPractice | null;
   chat: ChatPost[] | null; // null outside solo mode
+};
+
+export type StaffRoom = {
+  code: string;
+  solo: boolean;
+  online: number;
+  seats: number;
+  state: 'LOBBY' | 'PRACTICE' | 'RUNNING' | 'PAUSED' | 'OVER';
+  waveId: number | null;
+  matchMsLeft: number | null;
 };

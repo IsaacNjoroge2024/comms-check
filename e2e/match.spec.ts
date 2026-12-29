@@ -98,6 +98,64 @@ test('a screen and two phones start a match, finish it and make room for the nex
   await expect(page.getByText('1 PLAYER', { exact: true })).toBeVisible();
 });
 
+test('staff pause, resume and reset a match with the keyboard, and the clock goes on where it stopped', async ({
+  page,
+  browser,
+}) => {
+  await page.goto('/');
+  const link = (await page.getByTestId('join-link').getAttribute('href')) ?? '';
+  const code = link.slice(-4);
+  const first = await join(browser, link);
+  const phones = [first, await join(browser, link)];
+  await page.getByRole('button', { name: 'Start' }).click();
+  await expect(page.getByTestId('clock')).toContainText(/1:1\d/);
+
+  const staff = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const { keyboard } = staff;
+  await staff.goto('/staff');
+  await keyboard.press('Tab');
+  await keyboard.type('wrong-pin-000');
+  await keyboard.press('Enter');
+  await expect(staff.getByRole('alert')).toContainText('Wrong PIN');
+  await expect(async () => {
+    await staff.getByLabel('Staff PIN').fill('e2e-only-pin');
+    await keyboard.press('Enter');
+    await expect(staff.getByRole('list', { name: 'Rooms' })).toBeVisible({ timeout: 1_000 });
+  }).toPass();
+  expect(staff.url()).toMatch(/\/staff$/);
+
+  const room = staff.getByRole('listitem').filter({ hasText: code });
+  await room.getByRole('button', { name: `Pause room ${code}` }).focus();
+  await keyboard.press('Enter');
+  await expect(room).toContainText('PAUSED');
+  await expect(page.getByRole('heading', { name: 'Paused' })).toBeVisible();
+  for (const phone of phones) await expect(phone.getByRole('heading', { name: 'Paused' })).toBeVisible();
+  const left = async () => {
+    const [, minutes, seconds] = /(\d):(\d\d) left/.exec((await room.textContent()) ?? '') ?? [];
+    return Number(minutes) * 60 + Number(seconds);
+  };
+  const before = await left();
+  await first.reload();
+  await expect(first.getByRole('heading', { name: 'Paused' })).toBeVisible();
+  expect(await left()).toBe(before);
+
+  await expect(room.getByRole('button', { name: `Resume room ${code}` })).toBeFocused();
+  await keyboard.press('Enter');
+  for (const phone of phones) await expect(phone.getByTestId('clock')).toBeVisible();
+  await expect(room).toContainText('RUNNING');
+  const after = await left();
+  expect(after).toBeLessThanOrEqual(before);
+  expect(before - after).toBeLessThanOrEqual(3);
+
+  await keyboard.press('Tab');
+  await keyboard.press('Enter');
+  await expect(staff.getByRole('dialog')).toContainText(`Reset room ${code}?`);
+  await staff.getByRole('dialog').getByRole('button', { name: 'Reset' }).press('Enter');
+  await expect(room).toContainText('LOBBY');
+  for (const phone of phones) await expect(phone.getByText('YOUR CALLSIGN')).toBeVisible();
+  await expect(page.getByText('2 PLAYERS', { exact: true })).toBeVisible();
+});
+
 test('a short laptop window gets the crowd screen, a phone on its side the phone page', async ({ browser }) => {
   const laptop = await browser.newPage({ viewport: { width: 1366, height: 400 } });
   await laptop.goto('/');

@@ -21,7 +21,7 @@ function noticeOf(before: PlayerMatch, after: PlayerMatch) {
 }
 
 export function followMatch(turn: Turn, before: PlayerMatch | null, after: PlayerMatch | null, now: number): Turn {
-  if (before?.phase !== 'RUNNING' || after?.phase !== 'RUNNING') return FRESH_TURN;
+  if (before?.phase !== 'RUNNING' || after?.phase !== 'RUNNING' || after.paused) return FRESH_TURN;
   const { picked, refusal } = turn;
   const calm = after.waveId === before.waveId && after.shields === before.shields && after.lockMsLeft === 0;
   const keep = calm && picked && after.kit.includes(picked);

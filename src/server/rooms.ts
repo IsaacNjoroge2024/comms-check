@@ -1,7 +1,10 @@
 import { randomBytes, randomInt } from 'node:crypto';
-import type { Reason } from '../shared/protocol.ts';
-import { chatOf, type Bots } from './bots.ts';
-import { playerPractice, playerView, publicPractice, publicView, type Match, type Practice } from './engine.ts';
+import type { Reason, StaffRoom } from '../shared/protocol.ts';
+import { chatOf, delayPosts, type Bots } from './bots.ts';
+import {
+  playerPractice, playerView, publicPractice, publicView, resume,
+  type Match, type Practice,
+} from './engine.ts';
 import type { GameServer } from './http.ts';
 import { same } from './security.ts';
 
@@ -26,7 +29,7 @@ export interface Context {
   now: () => number;
   publicUrl: string | null;
   publish: (room: Room) => void;
-  checkPin: (pin: string) => Reason | null;
+  checkPin: (pin: string, client: string) => Reason | null;
 }
 
 export const screenChannel = (code: string) => `screen:${code}`;
@@ -67,6 +70,31 @@ export function createSeat(room: Room): Seat {
 export function findScreenRoom(rooms: Map<string, Room>, code: string, screenToken: string) {
   const room = rooms.get(code);
   return room && same(room.screenToken, screenToken) ? room : undefined;
+}
+
+export function resumeRoom({ match, seats, bots }: Room, now: number): void {
+  if (!match || match.pausedAt === null) return;
+  const { pausedAt } = match;
+  const pausedMs = Math.max(0, now - pausedAt);
+  resume(match, pausedMs);
+  // A phone that left during the pause counts as gone from the moment play goes on.
+  for (const seat of seats) if (seat.goneAt !== null) seat.goneAt = Math.min(seat.goneAt, pausedAt) + pausedMs;
+  if (bots) delayPosts(bots, pausedMs);
+}
+
+/** What staff may see: never a token, a clue or an answer. */
+export function staffView(room: Room, now: number): StaffRoom {
+  const match = room.match && publicView(room.match, now);
+  const idle = room.practice ? 'PRACTICE' : 'LOBBY';
+  return {
+    code: room.code,
+    solo: room.bots !== null,
+    online: room.seats.filter((s) => s.socketId).length,
+    seats: room.seats.length,
+    state: !match ? idle : match.paused ? 'PAUSED' : match.phase,
+    waveId: match?.waveId ?? null,
+    matchMsLeft: match?.matchMsLeft ?? null,
+  };
 }
 
 export function createPublisher(io: GameServer, now: () => number, afterPublish: (room: Room) => void) {

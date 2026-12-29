@@ -71,7 +71,7 @@ One phone, no login, no shared screen. The human owns all buttons; two bots, Rad
 - A single phone is self-sufficient: it shows the match clock, wave, shields, score, wave time, its own clues, the team chat, every button and the result.
 - A bot only says clues it was dealt. A jammed bot says nothing. When the human is jammed, the bots still talk.
 - What a bot has not said yet is dropped when the wave or the match ends. Posts have no timers of their own: they use the room's one timer, so none outlives the room.
-- If the human drops, the match ends 8 s after the phone is noticed gone (there is no pause until T15). The bots never take the buttons. The room is removed after 30 s away.
+- If the human drops, the match ends 8 s after the phone is noticed gone. The bots never take the buttons. The room is removed after 30 s away.
 - At the public address, a phone-sized window gets the phone page with "Play solo"; a larger one gets the crowd screen, with the same link.
 
 ## Practice
@@ -84,6 +84,20 @@ One untimed wave with a one-line hint per clue. It is optional: the screen offer
 - Start works at any time during practice while two players are online, and deals a new puzzle and new buttons.
 - A silent phone is noticed within 8 s, as in a match. After 8 s more that player leaves the practice, and their clues and buttons move to the others. With fewer than two left, everyone goes back to the lobby. A player who joins late or comes back after that waits in the lobby and plays in the match.
 
+## Pause and staff
+
+Staff open `/staff` and enter the staff PIN. They see every room and can pause, resume or reset it.
+
+- Only a running match can be paused, solo matches too. During a pause nothing happens: no wave ends, nobody is dropped, bots stay silent and taps get `PAUSED` at no cost.
+- Resuming moves every time on by the length of the pause, so all remaining times are what they were. What the bots already said stays.
+- A phone that was away before the pause keeps the rest of its 8 s. One that left during the pause gets the full 8 s from the moment play goes on. A phone can come back during a pause.
+- Reset stops a match or practice, paused or not, with no result, and frees the seats of phones that are away.
+- A paused room that everyone left is removed after 10 minutes, like any other.
+- `staff:rooms`, `staff:pause` and `staff:reset` check the PIN before anything else, so without it nobody learns which rooms exist. The list holds no token, clue or answer.
+- A wrong PIN makes that network address wait for one second. Other devices are not affected.
+- `STAFF_ACTIONS=off` turns all three off (`STAFF_OFF`), even with the right PIN. The public demo uses it.
+- The page keeps the PIN in memory only, so refreshing asks for it again. Over plain `http`, as on a local network, the PIN is sent unencrypted.
+
 ## Leaderboard
 
 Separate tables for 2, 3, 4, 5 players and solo. Each team gets a fresh random puzzle.
@@ -94,4 +108,4 @@ Credit Spaceteam. Original names, art, audio and presentation only. Follow [Riot
 
 ## Not built yet
 
-Pause and the staff console, and the leaderboard.
+The leaderboard.

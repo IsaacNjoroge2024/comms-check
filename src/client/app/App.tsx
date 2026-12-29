@@ -4,6 +4,7 @@ import { ErrorBoundary } from './ErrorBoundary.tsx';
 import { PlayPage } from './PlayPage.tsx';
 import type { Surface } from './route.ts';
 import { ScreenPage } from './ScreenPage.tsx';
+import { StaffPage } from './StaffPage.tsx';
 import './app.css';
 
 function page(surface: Surface | null): ReactNode {
@@ -13,7 +14,7 @@ function page(surface: Surface | null): ReactNode {
     case 'phone':
       return <PlayPage />;
     case 'staff':
-      return <StatusPanel title="Staff console">Not available yet.</StatusPanel>;
+      return <StaffPage />;
     case null:
       return (
         <StatusPanel variant="warning" title="Page not found">

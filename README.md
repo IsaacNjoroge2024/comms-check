@@ -18,7 +18,7 @@ npm run build
 
 ## Run
 
-Copy `.env.example` to `.env` and set `STAFF_PIN` to 10 to 64 characters. The server reads the built pages from `dist/`, so build first.
+Copy `.env.example` to `.env` and set `STAFF_PIN` to a long random text of 10 to 64 characters. Staff enter it at `/staff` to pause, resume or reset a match; `STAFF_ACTIONS=off` turns that off. The server reads the built pages from `dist/`, so build first.
 
 ```
 npm run build

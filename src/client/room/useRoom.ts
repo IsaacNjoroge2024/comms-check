@@ -5,6 +5,7 @@ import { clocksAt } from './clock.ts';
 import type { GameSocket, Snapshot } from './link.ts';
 import { createPlayerRoom } from './player.ts';
 import { createScreenRoom } from './screen.ts';
+import { createStaffRoom } from './staff.ts';
 import { createRoomStore, createSeatStore } from './storage.ts';
 
 const TICK_MS = 100;
@@ -39,6 +40,8 @@ export const usePlayerRoom = (code: string | null) =>
   );
 
 export const useScreenRoom = () => useRoom(() => createScreenRoom(createSocket(), screenRoom));
+
+export const useStaffRoom = () => useRoom(() => createStaffRoom(createSocket()));
 
 export function useMatchClocks(match: PublicMatch, receivedAt: number) {
   const [now, setNow] = useState(receivedAt);

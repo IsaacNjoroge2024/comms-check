@@ -206,7 +206,7 @@ What the server tells each client limits what the mockups may show (`src/shared/
 2. **The map never marks the answer of an open wave.** `closedAnswer` on `ZoneTile` is for a closed wave only. No mockup uses it, because showing last wave's answer during the next wave would look like the live answer.
 3. A phone can have no clue (with five players, one player has none in waves 1 and 2), so it has an empty state.
 4. Nothing claims to measure speech or who responded first (the T14 rule).
-5. Pause does not exist yet (T15). Its mockups are design only.
+5. A pause hides the match, so nobody can study the clues while the clock stands still. The staff console shows the time left.
 
 ### Phone (390x844; must also fit 360x640)
 
@@ -231,7 +231,7 @@ Top bar (clock, wave, shields), clue area, counters in one row, then the four zo
 | `jammed` | The jammed card; counters and zones stay enabled |
 | `no-clue` | "No clue for you this wave. Listen and talk." |
 | `waiting` | "Waiting for the next wave"; buttons hidden |
-| `paused` | Design only (T15) |
+| `paused` | A full panel: pause icon, "Paused", "The host paused the game." |
 | `debrief` | Headline from recorded data, score, this phone's right and wrong picks, then one row per wave: outcome, time, answer and wrong picks. The page scrolls |
 | `debrief-longest`, `debrief-abandoned` | The longest list, and a match everyone left |
 | `error-connection` | Reconnecting toast over a dimmed, inert play view |
@@ -243,7 +243,7 @@ Top bar (clock, wave, shields), clue area, counters in one row, then the four zo
 
 ### Screen (1920x1080)
 
-Every state except `paused` is the game's own `src/client/app/CrowdScreen.tsx`. A band (wordmark, wave, score), the permanent four-zone map on the left (plain SVG icons, no WebGL, the fallback if T18 is cut), the clock, shields and wave clock on the right, and a footer band with the last wave. Sizes follow section 4.
+Every state except `paused` is the game's own `src/client/app/CrowdScreen.tsx`; `paused` is `Paused.tsx`, shared with the phone. A band (wordmark, wave, score), the permanent four-zone map on the left (plain SVG icons, no WebGL, the fallback if T18 is cut), the clock, shields and wave clock on the right, and a footer band with the last wave. Sizes follow section 4.
 
 | State | What changes |
 |---|---|
@@ -255,7 +255,7 @@ Every state except `paused` is the game's own `src/client/app/CrowdScreen.tsx`. 
 | `running` | The layout above |
 | `running-low` | Low clock (icon, word and stripes) and one shield |
 | `locked-out` | Footer: lock icon, LOCKED OUT, seconds |
-| `paused` | Design only (T15) |
+| `paused` | A full panel: pause icon, "Paused", "The host paused the game." |
 | `debrief` | Headline, score, waves solved and Next team on the left. On the right, one row per wave with outcome, time, answer and wrong picks by callsign |
 | `debrief-longest` | 14 waves and three wrong picks, all visible |
 | `debrief-most` | 28 waves: solved waves shrink to one line, where the check stands for the word SOLVED (still read out by screen readers). Text stays at 2.5rem |
@@ -276,15 +276,29 @@ Every state except `paused` is the game's own `src/client/app/CrowdScreen.tsx`. 
 
 Misses are words ("wrong zone", "wrong counter", "both wrong", "hit the decoy"). They say what happened, not why.
 
+### Staff (`/staff`)
+
+Not in the gallery. `StaffPage.tsx` is one column up to `40rem`, usable with a keyboard alone.
+
+| State | What it shows |
+|---|---|
+| PIN form | One password field, an inline error under it, Open (busy while connecting or checking) |
+| Room list | Per room: code, state, SOLO, wave and time left, phones online, Pause or Resume, Reset. The buttons move under the text when the row is narrow |
+| Empty | "No rooms yet" and how to make one |
+| Reset | A modal asks first |
+| Connection lost | Reconnecting toast over a dimmed, inert list |
+| Staff actions off | A panel with Try again |
+
 ## 9. Errors
 
 This table fixes the pattern per case; the wording is in `src/client/room/messages.ts`. `PROTOCOL_MISMATCH` is not in `REASONS`; it arrives as a connect error.
 
 | Pattern | Reason codes |
 |---|---|
-| Toast (soft; play continues) | `SLOW_DOWN`, `STALE_WAVE`, `LOCKED`, `NOT_YOUR_COUNTER`, `NO_MATCH`, `OVER`, `ALREADY_RUNNING`, `NEED_TWO_PLAYERS`, `TRY_LATER`, `BAD_MESSAGE`. On the phone `STALE_WAVE` and `LOCKED` show their title only, so the clues stay readable |
+| Toast (soft; play continues) | `SLOW_DOWN`, `STALE_WAVE`, `LOCKED`, `NOT_YOUR_COUNTER`, `NO_MATCH`, `OVER`, `ALREADY_RUNNING`, `NEED_TWO_PLAYERS`, `TRY_LATER`, `BAD_MESSAGE`, `PAUSED`. On the phone `STALE_WAVE` and `LOCKED` show their title only, so the clues stay readable |
 | Blocking panel on the join screen | `NOT_FOUND`, `ALREADY_JOINED`, `MATCH_IN_PROGRESS`, `WAIT_FOR_NEXT_TEAM`, `SEAT_GONE`, `ROOM_FULL`, `SERVER_FULL` |
-| Inline field error (staff) | `BAD_PIN` |
+| Inline field error (staff) | `BAD_PIN`, and any other refusal while the PIN is being checked |
+| Full panel (staff) | `STAFF_OFF` |
 | Screen only, no UI | `ALREADY_CREATED` |
 | Retry panel | `SERVER_ERROR` |
 | Blocking modal, no dismiss (on the screen, a full panel, because modal text is phone-sized) | `PROTOCOL_MISMATCH` |
