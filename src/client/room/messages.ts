@@ -37,10 +37,14 @@ export const MISS_WORDS: Record<Miss, string> = {
   HIT_DECOY: 'hit the decoy',
 };
 
+export const wasCutShort = ({ debrief }: Pick<PublicMatch, 'debrief'>) => debrief?.at(-1)?.outcome === 'ABANDONED';
+
+export const CUT_SHORT = 'Fewer than two players were still playing.';
+
 export function headline({ debrief }: Pick<PublicMatch, 'debrief'>) {
   const waves = debrief ?? [];
   const last = waves.at(-1)?.outcome;
-  if (last === 'ABANDONED') return 'Cut short. Come back soon!';
+  if (wasCutShort({ debrief })) return 'Cut short. Come back soon!';
   if (!waves.some(({ outcome }) => outcome === 'SOLVED')) return 'Tough match. Go again!';
   if (last !== 'TIME_UP') return 'Good fight. Go again!';
   const clean = waves.every(({ outcome, misses }) => outcome !== 'EXPIRED' && misses.length === 0);

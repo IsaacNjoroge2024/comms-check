@@ -43,6 +43,8 @@ The dev proxy expects the server on port 3000.
 
 The public demo runs on Render. Setup, limits, checks and the freeze for judging are in [docs/DEPLOY.md](docs/DEPLOY.md).
 
+What happens when phones, networks or the server fail, and how it was checked: [docs/RELIABILITY.md](docs/RELIABILITY.md).
+
 The design system is in [docs/DESIGN.md](docs/DESIGN.md). While `dev:client` runs, the style gallery and every screen mockup are at `http://localhost:5173/gallery.html`. The production build leaves it out.
 
 ## Licence

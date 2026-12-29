@@ -1,5 +1,17 @@
 # Build log
 
+## 2026-12-29 - T17 recover from real-world failures, or explain them
+
+Tool: Claude (Claude Code)
+
+Asked for: an implementation guide that tries every failure on the ticket, then the fixes.
+
+Got: a phone back from a dead network returns in 2 to 5 s instead of 18 to more than 45 s, with its own clues. The connection starts with WebSocket, a try ends after 5 s, and every third failed try uses polling for networks that block WebSocket. The crowd screen asks the browser to stay awake. A page whose script does not arrive, a match cut short and a room replaced during an outage now explain themselves. Every case and its result is in `docs/RELIABILITY.md`. The server did not change.
+
+What was wrong: the first version of the fix used a library option that never falls back when a network accepts a WebSocket and then drops it; a new browser test found that. Switching between the two kinds of connection on every try fixed it, but Chromium then needed 11 s and lost its seat, so polling became every third try. One new test failed because its simulated outage never ended; the test was wrong, not the game. Starting with WebSocket also made the dev server log a proxy error and a yellow console warning on every page load, because React's strict mode connects twice; the connection now waits a moment, so only one is opened. CodeRabbit found that a WebSocket that closes right after its handshake gives no error, so polling was never tried and such a phone never got in; that is now counted as a failed try. It also found that "still connected" was wrong when a returning player was waiting for the next wave, and three results in `docs/RELIABILITY.md` that said too much.
+
+How I checked it: `lint` (60 warnings, as before), `typecheck`, `test` (206 passing, 3 new), `build`, `npm audit` and `e2e` (12 passing, 7 new) on Windows. Each of the five fixes has a browser test that fails on the old code, and the single connection is checked in the strict mode test. All cases were measured in Chromium, Firefox and WebKit behind a network that can go silent, and on an Android 13 emulator with Chrome 109: lock, call, app switch, refresh, Wi-Fi to mobile data and no network. The eight-step visual guide passed in the three browsers on the dev servers and with `npm start`; the Docker image was stopped, killed and replaced during matches; the 23-request Bruno collection of T16 still passes. Not checked: real phones, Safari itself, real mobile networks (#41), a display that really goes to sleep, and a deployment on Render during a match.
+
 ## 2026-12-29 - T16 leaderboard with built-in SQLite
 
 Tool: Claude (Claude Code)

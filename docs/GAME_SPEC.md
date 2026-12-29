@@ -62,6 +62,9 @@ The lobby has the QR code, room code, join link, callsigns and Start; the screen
 - A screen whose room is gone (server restart, removed room) gets `NOT_FOUND` from `room:watch`, `match:start` or `room:next`, and should call `room:create`. A wrong token gets the same reply, but then `room:create` on the same connection answers `ALREADY_CREATED` while its own room still exists.
 - A server that is stopped cleanly sends `restarting` first, so phones and screens can say why the game went away. If it is killed, or the host cuts the connections first, they only show that the connection was lost. Its rooms are lost either way.
 - A room that throws in the game loop is logged and removed, and its screens leave its channel; other rooms keep running.
+- A phone or screen that loses its connection keeps trying, for at most 5 s a try. It uses WebSocket, and polling on every third failed try for networks that block WebSocket.
+- The crowd screen and a seated phone ask the browser to stay awake. Browsers allow that only over HTTPS or on `localhost`.
+- What was tested, and the limits: [RELIABILITY.md](RELIABILITY.md).
 
 ## Solo
 
