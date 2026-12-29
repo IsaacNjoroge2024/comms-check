@@ -14,6 +14,7 @@ try {
 const server = await startServer({
   port: config.PORT,
   staffPin: config.STAFF_PIN,
+  staffActions: config.STAFF_ACTIONS,
   publicUrl: config.PUBLIC_URL,
   pages: createPages(config.PAGES_DIR),
 });

@@ -18,6 +18,7 @@ test('a pick survives an update in the same wave and nothing else', () => {
   assert.equal(follow({ shields: 2 }).picked, null, 'a lockout that ended while this phone was offline');
   assert.equal(follow({ kit: ['NET'] }).picked, null, 'the counter moved to another phone');
   assert.deepEqual(follow({ phase: 'OVER' }), FRESH_TURN);
+  assert.deepEqual(follow({ paused: true }), FRESH_TURN, 'a pause');
   assert.deepEqual(followMatch(picked, { ...before, phase: 'OVER' }, before, 0), FRESH_TURN, 'a second match');
   assert.deepEqual(followMatch(picked, before, null, 0), FRESH_TURN);
 });

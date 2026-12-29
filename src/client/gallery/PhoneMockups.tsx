@@ -3,11 +3,12 @@ import { COUNTERS } from '../../shared/game.ts';
 import type { ChatPost, PlayerMatch, PlayerPractice, PublicMatch } from '../../shared/protocol.ts';
 import { TeamOver } from '../app/Debrief.tsx';
 import { Lobby } from '../app/Lobby.tsx';
+import { Paused } from '../app/Paused.tsx';
 import { PlayScreen } from '../app/PlayScreen.tsx';
 import { PracticeScreen } from '../app/PracticeScreen.tsx';
 import { SoloLink, SoloOver, SoloReady } from '../app/SoloScreen.tsx';
 import { Button, Modal, RoomCodeForm, StatusPanel, Toast, ToastRegion } from '../components/index.ts';
-import { OfflineIcon, PauseIcon } from '../icons/index.ts';
+import { OfflineIcon } from '../icons/index.ts';
 import { FRESH_TURN, type Turn } from '../room/turn.ts';
 import {
   abandonedMatch,
@@ -220,12 +221,10 @@ export const PHONE: Record<PhoneState, { title: string; render: () => ReactNode 
     render: () => <Play match={{ ...playerMatch, rejoining: true, kit: [] }} />,
   },
   paused: {
-    title: 'Paused (design only, T15)',
+    title: 'Paused',
     render: () => (
       <Panel>
-        <StatusPanel variant="warning" icon={PauseIcon} title="Paused">
-          The host paused the game.
-        </StatusPanel>
+        <Paused />
       </Panel>
     ),
   },

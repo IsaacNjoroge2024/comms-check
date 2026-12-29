@@ -7,6 +7,7 @@ const pin = 'test-pin-4821';
 test('settings fall back to the defaults', () => {
   assert.deepEqual(loadConfig({ STAFF_PIN: pin }), {
     STAFF_PIN: pin,
+    STAFF_ACTIONS: true,
     PORT: 3000,
     PUBLIC_URL: null,
     PAGES_DIR: 'dist',
@@ -15,8 +16,9 @@ test('settings fall back to the defaults', () => {
 
 test('settings are read from the environment', () => {
   const PUBLIC_URL = 'http://192.168.1.20:3000';
-  const env = { STAFF_PIN: pin, PORT: '8080', PUBLIC_URL, PAGES_DIR: 'public' };
-  assert.deepEqual(loadConfig(env), { STAFF_PIN: pin, PORT: 8080, PUBLIC_URL, PAGES_DIR: 'public' });
+  const env = { STAFF_PIN: pin, STAFF_ACTIONS: 'off', PORT: '8080', PUBLIC_URL, PAGES_DIR: 'public' };
+  const read = { STAFF_PIN: pin, STAFF_ACTIONS: false, PORT: 8080, PUBLIC_URL, PAGES_DIR: 'public' };
+  assert.deepEqual(loadConfig(env), read);
 });
 
 test('STAFF_PIN must be present and 10 to 64 characters', () => {
@@ -48,6 +50,12 @@ test('PUBLIC_URL is a bare http or https address, and an empty one counts as not
     'https://a:b@c.example',
   ]) {
     assert.throws(() => read(bad), /PUBLIC_URL: must be an http or https address/, bad);
+  }
+});
+
+test('STAFF_ACTIONS is on or off, and anything else stops the server', () => {
+  for (const text of ['', 'false', 'OFF', '0']) {
+    assert.throws(() => loadConfig({ STAFF_PIN: pin, STAFF_ACTIONS: text }), /STAFF_ACTIONS: must be on or off/, text);
   }
 });
 

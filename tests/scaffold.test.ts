@@ -21,6 +21,7 @@ test('.env.example lists the settings and keeps STAFF_PIN empty', () => {
   const lines = read('.env.example').split(/\r?\n/);
   const pins = lines.filter((line) => line.startsWith('STAFF_PIN='));
   assert.deepEqual(pins, ['STAFF_PIN=']);
+  assert.ok(lines.includes('STAFF_ACTIONS=on'));
   assert.ok(lines.includes('PORT=3000'));
   assert.ok(lines.includes('PUBLIC_URL='));
 });

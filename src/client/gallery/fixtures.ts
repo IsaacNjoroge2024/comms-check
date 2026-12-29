@@ -20,6 +20,7 @@ const closed: WaveResult = {
 
 export const publicMatch: PublicMatch = {
   phase: 'RUNNING',
+  paused: false,
   waveId: 4,
   shields: 3,
   score: 3240,

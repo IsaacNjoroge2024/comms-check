@@ -50,13 +50,17 @@ export function createRateLimit(now: () => number, perSecond = 20) {
   };
 }
 
-// A wrong PIN pauses PIN checks for a second.
+const PIN_WAIT_MS = 1_000;
+
+// A wrong PIN makes that client wait. The key is its address, so a new connection does not skip the wait.
 export function createPinCheck(staffPin: string, now: () => number) {
-  let blockedUntil = 0;
-  return (pin: string): Reason | null => {
-    if (now() < blockedUntil) return 'TRY_LATER';
+  const blocked = new Map<string, number>();
+  return (pin: string, client: string): Reason | null => {
+    const t = now();
+    for (const [other, until] of blocked) if (until <= t) blocked.delete(other);
+    if (blocked.has(client)) return 'TRY_LATER';
     if (same(pin, staffPin)) return null;
-    blockedUntil = now() + 1_000;
+    blocked.set(client, t + PIN_WAIT_MS);
     return 'BAD_PIN';
   };
 }

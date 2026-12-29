@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import type { IncomingMessage } from 'node:http';
 import { test, type TestContext } from 'node:test';
-import { allowOrigin, createRateLimit } from '../src/server/security.ts';
+import { allowOrigin, createPinCheck, createRateLimit } from '../src/server/security.ts';
 
 test('behind an HTTPS proxy only the page on the same host may connect', () => {
   const allowed = (origin: string | undefined) => {
@@ -21,6 +21,18 @@ test('behind an HTTPS proxy only the page on the same host may connect', () => {
     'null',
   ])
     assert.equal(allowed(origin), false, origin);
+});
+
+test('a wrong PIN makes only that client wait, for one second, even if its next try is right', () => {
+  let clock = 5_000;
+  const check = createPinCheck('test-pin-4821', () => clock);
+  assert.equal(check('wrong', '10.0.0.1'), 'BAD_PIN');
+  assert.equal(check('test-pin-4821', '10.0.0.1'), 'TRY_LATER');
+  assert.equal(check('test-pin-4821', '10.0.0.2'), null, 'staff on another device are not locked out');
+  clock += 999;
+  assert.equal(check('test-pin-4821', '10.0.0.1'), 'TRY_LATER', 'trying early does not make the wait longer');
+  clock += 1;
+  assert.equal(check('test-pin-4821', '10.0.0.1'), null);
 });
 
 test('the rate limit allows a burst, then refills with time, and starts no timer', (t: TestContext) => {

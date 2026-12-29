@@ -107,6 +107,8 @@ export function explain(reason: Reason | 'OFFLINE'): Message {
       return { title: 'No match running', line: 'Wait for the host to press Start.' };
     case 'OVER':
       return { title: 'The match is over', line: 'That tap came too late to count.' };
+    case 'PAUSED':
+      return { title: 'The game is paused', line: 'Wait until it goes on, then pick again.' };
     case 'STALE_WAVE':
       return { title: 'Too late', line: 'That wave is over. Read your new clues.' };
     case 'LOCKED':
@@ -121,6 +123,8 @@ export function explain(reason: Reason | 'OFFLINE'): Message {
       return { title: 'Too many tries', line: 'Wait a second, then enter the PIN again.' };
     case 'BAD_PIN':
       return { title: 'Wrong PIN', line: 'Check the PIN and enter it again.' };
+    case 'STAFF_OFF':
+      return { title: 'Staff actions are off', line: 'They are turned off on this server.' };
     default:
       return unknown(reason);
   }

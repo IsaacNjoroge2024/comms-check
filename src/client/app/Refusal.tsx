@@ -5,7 +5,13 @@ import { explain } from '../room/messages.ts';
 
 const REFUSAL_MS = 3_000;
 
-export function Refusal({ reason, onDone }: { reason: Reason | 'OFFLINE'; onDone: () => void }) {
+interface RefusalProps {
+  reason: Reason | 'OFFLINE';
+  hint?: string;
+  onDone: () => void;
+}
+
+export function Refusal({ reason, hint, onDone }: RefusalProps) {
   useEffect(() => {
     const timer = setTimeout(onDone, REFUSAL_MS);
     return () => clearTimeout(timer);
@@ -13,7 +19,7 @@ export function Refusal({ reason, onDone }: { reason: Reason | 'OFFLINE'; onDone
   const { title, line } = explain(reason);
   return (
     <Toast kind="warning" title={title}>
-      {reason === 'STALE_WAVE' || reason === 'LOCKED' ? null : line}
+      {reason === 'STALE_WAVE' || reason === 'LOCKED' ? null : (hint ?? line)}
     </Toast>
   );
 }

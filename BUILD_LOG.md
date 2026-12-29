@@ -1,5 +1,17 @@
 # Build log
 
+## 2026-12-29 - T15 pause, resume and the staff console
+
+Tool: Claude (Claude Code)
+
+Asked for: an implementation guide for pause and the staff console, then the change itself.
+
+Got: staff can list, pause, resume and reset rooms at `/staff` with the PIN. A paused match keeps `pausedAt`; resuming moves every time in the room on by the length of the pause, including absent phones and the bots' next posts. New `staff:rooms` and `staff:pause` messages, protocol version 4, a one-second wait per address after a wrong PIN instead of one for everybody, and `STAFF_ACTIONS=off` for the public demo. The `paused` mockups now draw the game's own panel.
+
+What was wrong: a PIN entered before the page had connected was refused with "Not connected"; it now waits and is sent once connected. A browser test found it. The final review found two more: pressing Reset while disconnected left a "Not connected" message that showed after the console was back, and a blocked address was told to enter the PIN again on a console with no PIN field.
+
+How I checked it: `lint` (60 warnings, as before), `typecheck`, `test` (191 passing, 16 new), `build`, `npm audit` and `e2e` (5 passing, 1 new and keyboard-driven) on Windows. After a one-hour pause on a fake clock all remaining times and the final results match a match that never paused. 16 deliberate mistakes in the server code were all caught by the tests. Scripts checked the built app in Chromium, Firefox and WebKit, with the staff page from 195 to 1280 px wide. 25 Bruno requests against the running server passed. The CI steps passed in a Linux container, and the Docker image was run with staff actions on and off. The PIN was not in the built files, address, browser storage or log. Not checked: real phones, Safari itself, a screen reader, real staff, and `STAFF_ACTIONS=off` on Render.
+
 ## 2026-12-28 - T14 match debrief for screen and phone
 
 Tool: Claude (Claude Code)

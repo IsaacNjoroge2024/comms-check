@@ -24,7 +24,8 @@ export function startLoop({ io, rooms, now, publish }: Context, schedule: Schedu
   function nextEvent(room: Room): number | null {
     const due: number[] = [];
     const match = room.match;
-    if (match?.phase === 'RUNNING') {
+    // In a paused match nothing is due but the idle check, which removes a room that everyone left.
+    if (match?.phase === 'RUNNING' && match.pausedAt === null) {
       due.push(Math.min(match.wave.deadline, match.endsAt));
       const postAt = room.bots && nextPostAt(room.bots);
       if (postAt !== null) due.push(postAt);
@@ -32,7 +33,7 @@ export function startLoop({ io, rooms, now, publish }: Context, schedule: Schedu
         const playing = match.players.includes(seat.id) || match.rejoining.includes(seat.id);
         if (seat.goneAt !== null && playing) due.push(seat.goneAt + DROP_AFTER_MS);
       }
-    } else {
+    } else if (match?.phase !== 'RUNNING') {
       for (const seat of room.seats) {
         if (seat.goneAt === null) continue;
         due.push(seat.goneAt + (room.practice?.players.includes(seat.id) ? DROP_AFTER_MS : LOBBY_SEAT_MS));
@@ -82,8 +83,9 @@ export function startLoop({ io, rooms, now, publish }: Context, schedule: Schedu
     try {
       const t = now();
       let changed = room.match ? tick(room.match, t) : false;
-      if (room.bots) changed = postDue(room.bots, t) || changed;
-      if (room.match?.phase === 'RUNNING') {
+      const paused = room.match !== null && room.match.pausedAt !== null;
+      if (room.bots && !paused) changed = postDue(room.bots, t) || changed;
+      if (room.match?.phase === 'RUNNING' && !paused) {
         for (const seat of room.seats) {
           if (seat.goneAt !== null && t - seat.goneAt >= DROP_AFTER_MS) {
             changed = handOff(room.match, seat.id, t) || changed;

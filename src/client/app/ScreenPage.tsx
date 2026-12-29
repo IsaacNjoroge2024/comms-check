@@ -5,6 +5,7 @@ import { explain } from '../room/messages.ts';
 import type { ScreenView } from '../room/screen.ts';
 import { useMatchClocks, useScreenRoom } from '../room/useRoom.ts';
 import { CrowdLobby, CrowdMatch, CrowdOver, CrowdPractice, LinkLost } from './CrowdScreen.tsx';
+import { Paused } from './Paused.tsx';
 import { Refusal } from './Refusal.tsx';
 import { joinLink } from './route.ts';
 
@@ -103,6 +104,8 @@ function OpenRoom({ view: { code, publicUrl, state, receivedAt }, room, lost, re
             onStart={() => send('startMatch')}
             onPractice={() => send('startPractice')}
           />
+        ) : match.paused ? (
+          <Paused />
         ) : match.phase === 'RUNNING' ? (
           <Match match={match} receivedAt={receivedAt} />
         ) : (

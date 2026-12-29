@@ -7,6 +7,7 @@ import type { PlayerView } from '../room/player.ts';
 import { useMatchClocks, usePlayerRoom } from '../room/useRoom.ts';
 import { TeamOver } from './Debrief.tsx';
 import { Lobby } from './Lobby.tsx';
+import { Paused } from './Paused.tsx';
 import { PlayScreen } from './PlayScreen.tsx';
 import { PracticeScreen } from './PracticeScreen.tsx';
 import { Refusal } from './Refusal.tsx';
@@ -162,6 +163,7 @@ function Seated({ state: { match, practice, chat, lobby, seat }, ...rest }: Seat
   if (chat && match?.phase !== 'RUNNING') return <SoloOver match={match} onAgain={rest.room.playAgain} />;
   if (!match) return <Lobby lobby={lobby} seat={seat} />;
   if (match.phase === 'OVER') return <TeamOver match={match} />;
+  if (match.paused) return <Paused />;
   return <Match match={match} chat={chat} {...rest} />;
 }
 

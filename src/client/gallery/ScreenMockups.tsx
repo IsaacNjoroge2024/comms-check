@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import type { LobbySeat, PublicMatch, PublicPractice } from '../../shared/protocol.ts';
 import { CrowdLobby, CrowdMatch, CrowdOver, CrowdPractice, LinkLost } from '../app/CrowdScreen.tsx';
+import { Paused } from '../app/Paused.tsx';
 import { Button, StatusPanel } from '../components/index.ts';
-import { PauseIcon } from '../icons/index.ts';
 import {
   abandonedMatch,
   longestMatch,
@@ -98,12 +98,10 @@ export const SCREEN: Record<ScreenState, { title: string; render: () => ReactNod
     render: () => <Running match={{ ...publicMatch, lockMsLeft: 1400, shields: 2 }} />,
   },
   paused: {
-    title: 'Paused (design only, T15)',
+    title: 'Paused',
     render: () => (
       <Full>
-        <StatusPanel variant="warning" icon={PauseIcon} title="Paused">
-          The host paused the game.
-        </StatusPanel>
+        <Paused />
       </Full>
     ),
   },

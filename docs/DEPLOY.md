@@ -28,7 +28,7 @@ Checked on 23 December 2026 against [Render pricing](https://render.com/pricing)
 | Language | Docker |
 | Region | Frankfurt. It cannot be changed later |
 | Compute plan | Free |
-| Environment variables | `STAFF_PIN` (10 to 64 characters) and `PUBLIC_URL`. Set them in the Render Dashboard, nowhere else |
+| Environment variables | `STAFF_PIN` (10 to 64 characters), `PUBLIC_URL` and `STAFF_ACTIONS=off`, so nobody can stop a visitor's match on the public demo. Set them in the Render Dashboard, nowhere else |
 | Health Check Path | `/healthz` |
 | Branch | `main` |
 | Auto-Deploy | After CI Checks Pass |
