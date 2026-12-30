@@ -9,6 +9,7 @@ Every font and asset in the repository is listed here. Add a row before adding a
 | Icons (23) | Drawn for this project, traced from nothing | AGPL-3.0-only, same as the repository | `src/client/icons/` | 2026-12-18 |
 | Mockup captures | Made from this project's own components | AGPL-3.0-only | `docs/design/` | 2026-12-18 |
 | QR code | Drawn when the page runs, from the `qrcode` 1.5.4 package | MIT (the package) | `src/client/components/QrCode.tsx` | 2026-12-22 |
+| Crowd map | Original drawings, made in code for this project with the `pixi.js` 8.23.0 package | AGPL-3.0-only (the map), MIT (the package) | `src/client/app/mapScene.ts` | 2026-12-30 |
 | Spaceteam | Inspiration for the idea of players relaying information by voice | None used | None | 2026-12-18 |
 
 ## Fonts

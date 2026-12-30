@@ -158,6 +158,21 @@
   grid-template-columns: 1fr 1fr;
   grid-template-rows: 1fr 1fr;
   gap: var(--space-5);
+  position: relative;
+}
+
+.cc-crowd__canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.cc-crowd__map--live .cc-zone {
+  background: none;
+  border-color: transparent;
+}
+
+.cc-crowd__map--live .cc-zone__icon {
+  visibility: hidden;
 }
 
 .cc-crowd__hud {

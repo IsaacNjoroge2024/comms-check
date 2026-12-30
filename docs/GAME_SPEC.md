@@ -53,7 +53,7 @@ Outcome per wave, time taken, wrong zone / wrong counter / both / decoy hit, and
 
 ## Crowd screen
 
-The lobby has the QR code, room code, join link, callsigns and Start; the screen that created the room can start, with no PIN. A match shows score, shields, clock, wave number and the last wave's result. The end shows the debrief and Next team. **Never the live answer**: `answer` appears only on a closed wave result.
+The lobby has the QR code, room code, join link, callsigns and Start; the screen that created the room can start, with no PIN. A match shows score, shields, clock, wave number and the last wave's result. The end shows the debrief and Next team. **Never the live answer**: `answer` appears only on a closed wave result, and no effect on the map points at one zone. The map stays for 1.5 s after the last wave; phones show the debrief at once.
 
 ## Recovery
 
