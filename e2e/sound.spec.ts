@@ -110,3 +110,25 @@ test('a phone with solo sound on still makes no sound in a team match, only vibr
   await expect.poll(async () => (await heard(phone)).buzzes).toEqual([[40]]);
   expect(await heard(phone)).toMatchObject({ contexts: 0, tones: [] });
 });
+
+test('a gliding note sets its pitch at the moment it starts', async ({ page }) => {
+  await page.addInitScript(`
+    window.glides = [];
+    const { setValueAtTime, exponentialRampToValueAtTime } = AudioParam.prototype;
+    const starts = new Map();
+    AudioParam.prototype.setValueAtTime = function (value, at) {
+      starts.set(this, [value, at]);
+      return setValueAtTime.call(this, value, at);
+    };
+    AudioParam.prototype.exponentialRampToValueAtTime = function (value, end) {
+      const [hz, at] = starts.get(this) ?? [];
+      glides.push({ hz, long: Math.round((end - at) * 1000) });
+      return exponentialRampToValueAtTime.call(this, value, end);
+    };
+  `);
+  await page.goto('/play?solo');
+  await button(page, 'Sound off').click();
+  await expect(button(page, 'Sound on')).toBeVisible();
+  await button(page, 'Start').click();
+  await expect.poll(() => page.evaluate('window.glides')).toEqual([{ hz: START_OF_WAVE, long: 160 }]);
+});

@@ -11,7 +11,8 @@ interface Game {
 export function useCues({ match, practice }: Game, receivedAt: number, lost: boolean, play: (cues: Cue[]) => void) {
   const last = useRef<Game>({ match: null, practice: null });
   const [countdown] = useState(createCountdown);
-  const msLeft = match?.phase === 'RUNNING' && !match.paused && !lost ? match.matchMsLeft : 0;
+  const running = match?.phase === 'RUNNING';
+  const msLeft = running && !match.paused && !lost ? match.matchMsLeft : 0;
 
   useEffect(() => {
     const before = last.current;
@@ -21,7 +22,11 @@ export function useCues({ match, practice }: Game, receivedAt: number, lost: boo
   }, [match, practice, play]);
 
   useEffect(() => {
+    if (!running) countdown.reset();
+  }, [running, countdown]);
+
+  useEffect(() => {
     const passed = performance.now() - receivedAt;
-    return countdown(msLeft - passed, () => play(['countdown']));
+    return countdown.follow(msLeft - passed, () => play(['countdown']));
   }, [msLeft, receivedAt, countdown, play]);
 }

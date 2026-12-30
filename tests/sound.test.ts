@@ -187,10 +187,13 @@ test('the last five seconds count once each, and stop during a pause', () => {
     const count = () => {
       ticks += 1;
     };
-    const follow = createCountdown();
+    const { follow, reset } = createCountdown();
     let stop = follow(6_000, count);
-    mock.timers.tick(2_100);
-    assert.equal(ticks, 2);
+    mock.timers.tick(1_000);
+    stop();
+    stop = follow(5_100, count);
+    mock.timers.tick(1_200);
+    assert.equal(ticks, 2, 'a late time that is above five seconds again');
     stop();
     stop = follow(4_020, count);
     mock.timers.tick(500);
@@ -203,6 +206,7 @@ test('the last five seconds count once each, and stop during a pause', () => {
     mock.timers.tick(10_000);
     assert.equal(ticks, 5);
     stop();
+    reset();
     stop = follow(75_000, count);
     mock.timers.tick(75_000);
     assert.equal(ticks, 10, 'the next match');

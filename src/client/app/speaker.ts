@@ -11,6 +11,7 @@ export function schedule(audio: BaseAudioContext, cues: Cue[]) {
       const end = from + note.long;
       const tone = new OscillatorNode(audio, { type: note.wave, frequency: note.hz });
       const level = new GainNode(audio, { gain: 0 });
+      tone.frequency.setValueAtTime(note.hz, from);
       if (note.to) tone.frequency.exponentialRampToValueAtTime(note.to, end);
       level.gain.setValueAtTime(0, from);
       level.gain.linearRampToValueAtTime(note.volume, from + 0.01);
