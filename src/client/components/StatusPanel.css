@@ -74,3 +74,9 @@ html[data-surface="screen"] .cc-status__title {
 html[data-surface="screen"] .cc-status__line {
   font-size: var(--text-screen-secondary);
 }
+
+@media (max-width: 19rem) {
+  .cc-status__title {
+    font-size: 1.75rem;
+  }
+}

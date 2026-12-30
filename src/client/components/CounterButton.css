@@ -38,3 +38,15 @@
 .cc-counter--selected .cc-counter__mark {
   color: var(--color-primary);
 }
+
+@media (forced-colors: active) {
+  .cc-counter--selected {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  .cc-counter--selected .cc-counter__mark {
+    color: inherit;
+  }
+}

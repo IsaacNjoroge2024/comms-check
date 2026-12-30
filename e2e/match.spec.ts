@@ -44,7 +44,7 @@ test('practice explains a miss, can be skipped or solved, and leads into a full 
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(page.getByTestId('clock')).toContainText(/1:1\d/);
   await expect(page.getByText('3 of 3 shields')).toBeAttached();
-  for (const phone of phones) await expect(phone.getByText('WAVE 1')).toBeVisible();
+  for (const phone of phones) await expect(phone.getByText('WAVE 1', { exact: true })).toBeVisible();
 });
 
 test('a screen and two phones start a match, finish it and make room for the next team', async ({ page, browser }) => {
@@ -158,7 +158,7 @@ test('staff pause, resume and reset a match with the keyboard, and the clock goe
 test('a short laptop window gets the crowd screen, a phone on its side the phone page', async ({ browser }) => {
   const laptop = await browser.newPage({ viewport: { width: 1366, height: 400 } });
   await laptop.goto('/');
-  await expect(laptop.getByText('On your own?')).toBeVisible();
+  await expect(laptop.getByRole('link', { name: 'play solo' })).toBeVisible();
   const phone = await (await browser.newContext(devices['Pixel 7 landscape'])).newPage();
   await phone.goto('/');
   await expect(phone.getByText('Join a game')).toBeVisible();

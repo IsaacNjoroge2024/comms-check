@@ -2,7 +2,7 @@
 
 ## Flow
 
-Lobby > practice wave > 75 s match > debrief > next team. 2-5 players, plus a solo mode.
+Lobby > practice wave > 75 s match > debrief > next team. 2-5 players, plus a solo mode. Team play needs speaking and hearing; solo needs neither, because its clues are written.
 
 ## Words
 

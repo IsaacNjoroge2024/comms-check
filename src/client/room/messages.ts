@@ -3,6 +3,8 @@ import type { PlayerMatch, PublicMatch, PublicPractice, Reason } from '../../sha
 
 export const HOW_TO_PLAY = ['Read your clues aloud', 'Never show your phone', 'Pick a counter, tap a zone'];
 
+export const NEEDS_VOICE = 'You need to speak and hear your team.';
+
 export const HOW_TO_SOLO = [
   'Read your clue and the team chat',
   'Match the shape to its counter',

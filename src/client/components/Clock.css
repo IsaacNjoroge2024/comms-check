@@ -92,3 +92,9 @@
     }
   }
 }
+
+@media (forced-colors: active) {
+  .cc-clock__head {
+    position: relative;
+  }
+}

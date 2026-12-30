@@ -28,7 +28,9 @@ function SoloSwitches() {
 export function SoloReady({ onStart }: { onStart?: () => void }) {
   return (
     <div className="cc-lobby">
-      <StatusPanel title="Play solo">Two computer teammates tell you their clues. You have every button.</StatusPanel>
+      <StatusPanel title="Play solo">
+        Two computer teammates write you their clues. You have every button. No talking or listening needed.
+      </StatusPanel>
       <HowToPlay steps={HOW_TO_SOLO} />
       <Button size="lg" onClick={onStart}>
         Start

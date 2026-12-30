@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ChatPost, PlayerMatch } from '../../shared/protocol.ts';
 import { Button, Modal, RoomCodeForm, StatusPanel, Toast, ToastRegion } from '../components/index.ts';
 import { OfflineIcon } from '../icons/index.ts';
-import { explain } from '../room/messages.ts';
+import { explain, NEEDS_VOICE } from '../room/messages.ts';
 import type { PlayerView } from '../room/player.ts';
 import { useMatchClocks, usePlayerRoom } from '../room/useRoom.ts';
 import type { Cue } from './cues.ts';
@@ -32,7 +32,7 @@ export function PlayPage() {
         </>
       }
     >
-      Scan the code on the screen, or type it here.
+      Scan the code on the screen, or type it here. {NEEDS_VOICE}
     </StatusPanel>
   );
 }

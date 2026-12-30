@@ -5,7 +5,15 @@ import { cx } from '../components/cx.ts';
 import { Button, Clock, OutcomeChip, QrCode, SeatChip, Shields, ZoneTile } from '../components/index.ts';
 import { HitIcon, LockIcon, OfflineIcon } from '../icons/index.ts';
 import { MATCH_MS, seconds, WAVE_MS } from '../room/clock.ts';
-import { CUT_SHORT, headline, HOW_TO_PLAY, practiceTip, wasCutShort, wavesSolved } from '../room/messages.ts';
+import {
+  CUT_SHORT,
+  headline,
+  HOW_TO_PLAY,
+  NEEDS_VOICE,
+  practiceTip,
+  wasCutShort,
+  wavesSolved,
+} from '../room/messages.ts';
 import { WaveList } from './Debrief.tsx';
 import { BestScores, ScoreBoard } from './Leaderboard.tsx';
 import { type MapView, matchMap, practiceMap } from './mapView.ts';
@@ -122,9 +130,9 @@ export function CrowdLobby(props: CrowdLobbyProps) {
             {online < 2 ? <p className="cc-crowd__label">Needs 2 players</p> : null}
           </div>
           <p className="cc-crowd__label">
-            On your own?{' '}
+            {NEEDS_VOICE} Or{' '}
             <a className="cc-crowd__solo" href="/play?solo">
-              Play solo
+              play solo
             </a>
           </p>
         </div>
@@ -145,16 +153,7 @@ export function ZoneMap({ view }: { view: MapView }) {
   );
 }
 
-function News({ match: { phase, lockMsLeft, lastResult, callsigns } }: { match: PublicMatch }) {
-  if (phase === 'RUNNING' && lockMsLeft > 0) {
-    return (
-      <>
-        <LockIcon />
-        <span>LOCKED OUT</span>
-        <span aria-hidden="true">{seconds(lockMsLeft)}</span>
-      </>
-    );
-  }
+function News({ lastResult, callsigns }: Pick<PublicMatch, 'lastResult' | 'callsigns'>) {
   if (!lastResult) return 'FIRST WAVE. TALK FAST.';
   const { outcome, solvedBy, tookMs } = lastResult;
   return (
@@ -168,14 +167,26 @@ function News({ match: { phase, lockMsLeft, lastResult, callsigns } }: { match: 
 }
 
 export function CrowdMatch({ match, resumed }: { match: PublicMatch; resumed?: boolean }) {
+  const locked = match.phase === 'RUNNING' && match.lockMsLeft > 0;
   return (
     <CrowdFrame
       middle={match.phase === 'OVER' ? 'MATCH OVER' : `WAVE ${match.waveId}`}
       right={`SCORE ${match.score.toLocaleString('en-US')}`}
       footer={
-        <p className="cc-crowd__news" role="status">
-          <News match={match} />
-        </p>
+        <>
+          <p className={locked ? 'cc-visually-hidden' : 'cc-crowd__news'} role="status">
+            <News lastResult={match.lastResult} callsigns={match.callsigns} />
+          </p>
+          <p className="cc-crowd__news" role="status">
+            {locked ? (
+              <>
+                <LockIcon />
+                <span>LOCKED OUT</span>
+                <span aria-hidden="true">{seconds(match.lockMsLeft)}</span>
+              </>
+            ) : null}
+          </p>
+        </>
       }
     >
       <div className="cc-crowd__match">

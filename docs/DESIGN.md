@@ -28,7 +28,9 @@ Media queries (literals, because custom properties cannot be used in them):
 | Query | Effect |
 |---|---|
 | `(max-height: 40rem)` | Compact phone density: `--target-play` drops from 3.5rem to 3.25rem (52px) and clue cards use smaller type, so the longest clue set fits 360x640 with no scrolling |
-| `(max-width: 19rem)` | Very narrow phone (200% browser zoom or large system text): the clue label stacks above its rows; the play screen puts counters in two columns and zones in one |
+| `(max-width: 19rem)` | Very narrow phone (200% browser zoom or large system text): the clue label stacks above its rows; the play screen puts counters in two columns and zones in one; panel titles are smaller, so "WAITING" does not break |
+| `(orientation: landscape) and (max-height: 30rem)` | A phone on its side: in practice and a match the clues sit beside the buttons, not above them |
+| `(forced-colors: active)` | High-contrast mode: icons take the text colour, the chosen counter is filled, and the clock label stays clear of the digits |
 | `(prefers-reduced-motion: no-preference)` | Wraps every keyframe animation |
 | `(prefers-reduced-motion: reduce)` | Sets the three motion duration tokens to `0ms` |
 | `(hover: hover)` | Hover styles only, so nothing is hover-only |
@@ -87,7 +89,7 @@ Colour-blind simulation (Machado 2009 matrices; a perceptual distance under abou
 | triangle / box | 67 | **19** | **13** |
 | the other four pairs | 67 to 144 | 96 to 116 | 102 to 125 |
 
-This is why shape and word are mandatory. The full colour-blind pass is T20.
+This is why shape and word are mandatory. T20 looked at the phone's and the screen's main states with Chromium's vision simulation, in full greyscale and for deuteranopia: every state can still be told by its shape, icon or word.
 
 ## 4. Typography
 
@@ -164,6 +166,8 @@ Notes for the next tickets:
 - Give `ToastRegion` the `Toast` elements directly or as a mapped array. A Fragment around them counts as one child, so the cap of 3 would not apply.
 - A `loading` Button is not natively disabled (it keeps focus) but ignores clicks and blocks form submission, so a loading submit button cannot send twice.
 - Keep `ToastRegion` mounted all the time. It is the polite live region, and a toast inserted into it is announced; error toasts use `role="alert"`. A region that is mounted together with its first toast is announced unreliably.
+- A `role="status"` region must hold only what is new. On the phone, one hidden region changes with the wave and one with the lock; on the screen, the last result stays in its own region while LOCKED OUT shows. One region for both would announce old news after every lock.
+- An arrow between two words needs a `label` (`needs` in a RULE), or a screen reader reads the two words as one.
 - `Modal` closes itself on Esc and Close, then calls `onClose`; the parent must set `open` to false there, or the prop and the dialog disagree.
 - `Shields` shakes a lost shield when it renders, so a phone that joins with one shield already lost shakes once. T09 kept this: it is short, and the component cannot tell a new loss from a first render.
 - `Modal` holds no timers and no listeners. It guards `showModal()` with `dialog.open` because React StrictMode runs effects twice in development.
@@ -375,7 +379,8 @@ Acceptance items that need a person, to be done in T28 (#41). Nothing below is f
 
 ## 12. Not done, on purpose
 
-- Landscape phones and forced-colours mode (T20).
-- The full colour-blind pass (T20). Only the simulation in section 3 was done.
+- Landscape has its own layout only for practice and a match. Other phone pages scroll.
+- Tap-to-call, for people who cannot speak or hear, is a future idea. Solo needs neither.
+- No real screen reader was tried. The keyboard focus does not move to Start or Next team by itself, because a stray Enter could clear a team's result.
 - `<dialog>` needs iOS 15.4 or newer; not tried on a real phone.
 - Browser tests: `npm run e2e` plays one match (T10); the full suite is T23. Overflow at 360x640 and the real `reduce` behaviour were checked by hand with Playwright against the gallery; see the BUILD_LOG entry.
