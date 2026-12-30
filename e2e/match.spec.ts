@@ -1,4 +1,5 @@
 import { devices, expect, type Page, test } from '@playwright/test';
+import { readAnswer } from './answer.ts';
 import { join } from './join.ts';
 
 async function guess(phone: Page) {
@@ -44,7 +45,7 @@ test('practice explains a miss, can be skipped or solved, and leads into a full 
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(page.getByTestId('clock')).toContainText(/1:1\d/);
   await expect(page.getByText('3 of 3 shields')).toBeAttached();
-  for (const phone of phones) await expect(phone.getByText('WAVE 1')).toBeVisible();
+  for (const phone of phones) await expect(phone.getByText('WAVE 1', { exact: true })).toBeVisible();
 });
 
 test('a screen and two phones start a match, finish it and make room for the next team', async ({ page, browser }) => {
@@ -158,31 +159,11 @@ test('staff pause, resume and reset a match with the keyboard, and the clock goe
 test('a short laptop window gets the crowd screen, a phone on its side the phone page', async ({ browser }) => {
   const laptop = await browser.newPage({ viewport: { width: 1366, height: 400 } });
   await laptop.goto('/');
-  await expect(laptop.getByText('On your own?')).toBeVisible();
+  await expect(laptop.getByRole('link', { name: 'play solo' })).toBeVisible();
   const phone = await (await browser.newContext(devices['Pixel 7 landscape'])).newPage();
   await phone.goto('/');
   await expect(phone.getByText('Join a game')).toBeVisible();
 });
-
-/** Works out the answer from the words on the phone, as a person would. Null until enough clues have arrived. */
-async function readAnswer(phone: Page) {
-  const text = (await phone.locator('.cc-clues').allInnerTexts()).join(' ').replace(/\s+/g, ' ');
-  const zones = new Map(
-    [...text.matchAll(/\b([A-C]) (?:is at the )?(BRIDGE|TOWER|MARKET|CAVE)\b/g)].map((m) => [m[1], m[2]]),
-  );
-  const shapes = new Map(
-    [...text.matchAll(/\b([A-C]) (?:is a )?(CIRCLE|TRIANGLE|BOX|STAR)\b/g)].map((m) => [m[1], m[2]]),
-  );
-  const rules = new Map(
-    [...text.matchAll(/\b(CIRCLE|TRIANGLE|BOX|STAR) (?:needs )?(WALL|NET|FLARE|DRONE)\b/g)].map((m) => [m[1], m[2]]),
-  );
-  const fake = /\bFAKE (CIRCLE|TRIANGLE|BOX|STAR)\b|\b(CIRCLE|TRIANGLE|BOX|STAR) is fake/.exec(text);
-  const real = [...shapes].filter(([, shape]) => shape !== (fake?.[1] ?? fake?.[2]));
-  const [id, shape] = real[0] ?? [];
-  const zone = zones.get(id);
-  const counter = rules.get(shape);
-  return real.length === 1 && zone && counter ? { zone, counter } : null;
-}
 
 test('one phone starts a solo match in two taps and solves it from what it shows', async ({ browser }) => {
   const context = await browser.newContext(devices['Pixel 7']);

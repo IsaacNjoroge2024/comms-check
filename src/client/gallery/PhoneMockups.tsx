@@ -9,6 +9,7 @@ import { PracticeScreen } from '../app/PracticeScreen.tsx';
 import { SoloLink, SoloOver, SoloReady } from '../app/SoloScreen.tsx';
 import { Button, Modal, RoomCodeForm, StatusPanel, Toast, ToastRegion } from '../components/index.ts';
 import { OfflineIcon } from '../icons/index.ts';
+import { NEEDS_VOICE } from '../room/messages.ts';
 import { FRESH_TURN, type Turn } from '../room/turn.ts';
 import {
   abandonedMatch,
@@ -130,7 +131,7 @@ export const PHONE: Record<PhoneState, { title: string; render: () => ReactNode 
             </>
           }
         >
-          Scan the code on the screen, or type it here.
+          Scan the code on the screen, or type it here. {NEEDS_VOICE}
         </StatusPanel>
       </Panel>
     ),

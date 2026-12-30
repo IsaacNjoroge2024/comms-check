@@ -12,6 +12,8 @@ test('a phone whose network goes silent is back in its match soon after the netw
   const network = await silentNetwork(Number(new URL(baseURL ?? '').port));
   try {
     const phone = await join(browser, `${network.url}/play?room=${code}`);
+    // Two more players, so the match goes on if the server drops this phone before it is back.
+    await join(browser, `${baseURL}/play?room=${code}`);
     await join(browser, `${baseURL}/play?room=${code}`);
     await page.getByRole('button', { name: 'Start' }).click();
     await expect(phone.getByTestId('clock')).toBeVisible();

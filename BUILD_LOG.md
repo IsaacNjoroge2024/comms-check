@@ -1,5 +1,17 @@
 # Build log
 
+## 2026-12-30 - T20 accessibility and clarity
+
+Tool: Claude (Claude Code)
+
+Asked for: an implementation guide, then the accessibility and clarity pass from it.
+
+Got: every page passes the axe checks, which now run in `e2e` with a new development package, `@axe-core/playwright`. The join page, the phone lobby and the big screen say that a team needs to speak and hear; solo says that it needs neither. After a wrong try, a screen reader hears the news once and not the old wave or result again. Clue cards have the right heading level, a rule reads "CIRCLE needs FLARE", and the play and staff tabs have their own titles. A phone on its side shows the clues beside the buttons, in the full height of the screen. High-contrast mode marks the chosen counter clearly and shows the whole clock label. The server did not change.
+
+What was wrong: in the first draft the new sentence made the five-player lobby 26 px too tall, and the "Waiting" card collapsed on a phone on its side. My first check of the pages proved nothing, because the test server had not started and only error pages were checked. My first test at 200% text was wrong too: it did not switch on the narrow layout as a real browser does. The first keyboard test failed at random, because a wrong PIN in another test blocks staff for a moment, and later because it stopped after 10 Tab presses while other tests filled the staff list with rooms. A last review found three more: on a sideways phone the longest clues scrolled next to empty space, a five-digit score was too wide for a small phone with 200% text, and since T19 the game's name broke onto two lines on the big screen during practice. All three are fixed.
+
+How I checked it: `lint` (60 warnings, as before), `typecheck`, `test` (220 passing), `build`, `npm audit` and `e2e` (29 passing, 4 new; all four fail on the old code) on Windows. A whole match with practice, pause, resume, reset dialog and next team was played by script with real key presses only on the screen and staff pages. The main states were looked at in greyscale, in simulated colour blindness and in high contrast. Every gallery state was measured for overflow at two or three sizes, and most phone states also at 200% zoom and 200% text. The sideways layout was checked in Chromium, Firefox and WebKit. Not checked: a real screen reader, real phones, and a person doing the keyboard run.
+
 ## 2026-12-30 - T19 sound and vibration
 
 Tool: Claude (Claude Code)

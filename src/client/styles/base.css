@@ -180,3 +180,9 @@ html[data-surface="staff"] body {
     --motion-slow: 0ms;
   }
 }
+
+@media (forced-colors: active) {
+  .cc-icon {
+    forced-color-adjust: auto;
+  }
+}

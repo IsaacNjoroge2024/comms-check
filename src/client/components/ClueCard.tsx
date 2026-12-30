@@ -40,7 +40,7 @@ function Rows({ fragment }: { fragment: Fragment }) {
         return (
           <li key={shape} className="cc-clue__row cc-clue__row--full">
             <SignalBadge shape={shape} />
-            <ArrowIcon />
+            <ArrowIcon label="needs" />
             <Icon />
             {label}
           </li>
@@ -66,7 +66,7 @@ export function ClueCard(props: ClueCardProps) {
       <article className={cx('cc-clue', 'cc-clue--state', `cc-clue--${props.state}`)}>
         {Icon ? <Icon className="cc-clue__state-icon" /> : null}
         <div>
-          <h3 className="cc-clue__kind">{word}</h3>
+          <h2 className="cc-clue__kind">{word}</h2>
           <p className="cc-clue__line">{line}</p>
         </div>
         {hint}
@@ -77,7 +77,7 @@ export function ClueCard(props: ClueCardProps) {
   const { fragment } = props;
   return (
     <article className={cx('cc-clue', `cc-clue--${fragment.kind.toLowerCase()}`)}>
-      <h3 className="cc-clue__kind">{fragment.kind}</h3>
+      <h2 className="cc-clue__kind">{fragment.kind}</h2>
       <ul className="cc-clue__rows">
         <Rows fragment={fragment} />
       </ul>

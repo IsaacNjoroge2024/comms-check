@@ -26,6 +26,7 @@
   display: flex;
   gap: var(--space-5);
   align-items: center;
+  white-space: nowrap;
 }
 
 .cc-crowd__head p:last-child {

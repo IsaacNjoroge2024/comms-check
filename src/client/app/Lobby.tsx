@@ -1,6 +1,6 @@
 import type { PlayerState } from '../../shared/protocol.ts';
 import { SeatChip, StatusPanel } from '../components/index.ts';
-import { HOW_TO_PLAY } from '../room/messages.ts';
+import { HOW_TO_PLAY, NEEDS_VOICE } from '../room/messages.ts';
 import { VibrationButton } from './SoundButtons.tsx';
 import './play.css';
 
@@ -36,6 +36,7 @@ export function Lobby({ lobby, seat }: Pick<PlayerState, 'lobby' | 'seat'>) {
           The match starts when the host presses Start.
         </StatusPanel>
       )}
+      <p>{NEEDS_VOICE}</p>
       <HowToPlay steps={HOW_TO_PLAY} />
       <VibrationButton />
     </div>

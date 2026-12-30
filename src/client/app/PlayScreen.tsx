@@ -48,7 +48,7 @@ export function Controls({ kit, turn, now, lockMsLeft = 0, onPick, onFire }: Con
           />
         ))}
         {locked ? (
-          <div className="cc-lock" role="status">
+          <div className="cc-lock">
             <LockIcon />
             LOCKED
             <span className="cc-lock__bar" aria-hidden="true">
@@ -87,11 +87,18 @@ export interface PlayScreenProps extends Omit<ControlsProps, 'kit' | 'lockMsLeft
 
 export function PlayScreen({ match, chat = null, turn, now, ...controls }: PlayScreenProps) {
   const notice = turn.notice && now < turn.notice.until ? turn.notice : null;
+  const last = match.lastResult;
   return (
     <div className="cc-play">
+      <p className="cc-visually-hidden" role="status">
+        {last ? `Wave ${last.waveId} ${last.outcome.toLowerCase()}. ` : null}Wave {match.waveId}
+      </p>
+      <p className="cc-visually-hidden" role="status">
+        {match.lockMsLeft > 0 ? 'Shield lost. Locked.' : null}
+      </p>
       <header className="cc-topbar">
         <Clock label="MATCH" msLeft={match.matchMsLeft} />
-        <p className="cc-wave" role="status">
+        <p className="cc-wave">
           <span>{notice?.label ?? 'WAVE'}</span> <strong>{notice?.word ?? match.waveId}</strong>
         </p>
         <Shields value={match.shields} />
