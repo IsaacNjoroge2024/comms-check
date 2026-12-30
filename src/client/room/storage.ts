@@ -11,6 +11,7 @@ interface SavedRoom {
 
 export type SeatStore = ReturnType<typeof createSeatStore>;
 export type RoomStore = ReturnType<typeof createRoomStore>;
+export type SwitchStore = ReturnType<typeof createSwitchStore>;
 
 const SEAT_PREFIX = 'comms-check:seat:';
 const ROOM_KEY = 'comms-check:screen';
@@ -40,4 +41,9 @@ export const createRoomStore = (open: () => KeyValue) => ({
   read: () => attempt(() => parseRoom(open().getItem(ROOM_KEY)), null),
   write: (room: SavedRoom) => attempt(() => open().setItem(ROOM_KEY, JSON.stringify(room)), undefined),
   clear: () => attempt(() => open().removeItem(ROOM_KEY), undefined),
+});
+
+export const createSwitchStore = (open: () => KeyValue, name: string, byDefault: boolean) => ({
+  read: () => attempt(() => (open().getItem(`comms-check:${name}`) ?? (byDefault ? 'on' : 'off')) === 'on', byDefault),
+  write: (on: boolean) => attempt(() => open().setItem(`comms-check:${name}`, on ? 'on' : 'off'), undefined),
 });

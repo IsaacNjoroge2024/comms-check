@@ -4,6 +4,8 @@ import { Button, StatusPanel } from '../components/index.ts';
 import { HOW_TO_SOLO, sayClue } from '../room/messages.ts';
 import { PhoneDebrief } from './Debrief.tsx';
 import { HowToPlay } from './Lobby.tsx';
+import { SoundButton, VibrationButton } from './SoundButtons.tsx';
+import { phoneSound } from './speaker.ts';
 import './play.css';
 
 export function SoloLink({ children }: { children: string }) {
@@ -11,6 +13,15 @@ export function SoloLink({ children }: { children: string }) {
     <a className="cc-control cc-button cc-button--secondary cc-button--lg cc-solo-link" href="/play?solo">
       {children}
     </a>
+  );
+}
+
+function SoloSwitches() {
+  return (
+    <div className="cc-switches">
+      <SoundButton sound={phoneSound} />
+      <VibrationButton />
+    </div>
   );
 }
 
@@ -22,6 +33,7 @@ export function SoloReady({ onStart }: { onStart?: () => void }) {
       <Button size="lg" onClick={onStart}>
         Start
       </Button>
+      <SoloSwitches />
     </div>
   );
 }
@@ -77,6 +89,7 @@ export function SoloOver({ match, board, onAgain }: SoloOverProps) {
     <PhoneDebrief match={match} board={board}>
       {left ? <p className="cc-debrief__note">You were away too long.</p> : null}
       {action}
+      <SoloSwitches />
     </PhoneDebrief>
   );
 }

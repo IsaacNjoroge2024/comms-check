@@ -55,6 +55,14 @@ Outcome per wave, time taken, wrong zone / wrong counter / both / decoy hit, and
 
 The lobby has the QR code, room code, join link, callsigns and Start; the screen that created the room can start, with no PIN. A match shows score, shields, clock, wave number and the last wave's result. The end shows the debrief and Next team. **Never the live answer**: `answer` appears only on a closed wave result, and no effect on the map points at one zone. The map stays for 1.5 s after the last wave; phones show the debrief at once.
 
+## Sound and vibration
+
+- The crowd screen carries the sound: wave, hit, miss, shield lost, the last 5 seconds, win and lose. Every sound is shorter than a second, so players can talk.
+- Nothing plays before the first click, which is normally Start. A switch on the screen mutes it, and the browser remembers that.
+- Team phones make no sound. A solo player can turn sound on; it is off at first.
+- Phones that can vibrate do so for the same events except the countdown, and can turn it off. It is only an extra: iPhones do not support it.
+- The game never says anything by sound or vibration alone.
+
 ## Recovery
 
 - A phone opened in a second tab takes the seat; the first tab receives `replaced` and is disconnected.

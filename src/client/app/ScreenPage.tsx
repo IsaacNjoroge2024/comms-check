@@ -8,10 +8,13 @@ import { CrowdLobby, CrowdMatch, CrowdOver, CrowdPractice, LinkLost } from './Cr
 import { Paused } from './Paused.tsx';
 import { Refusal } from './Refusal.tsx';
 import { joinLink } from './route.ts';
+import { screenSound } from './speaker.ts';
+import { useCues } from './useCues.ts';
 import { keepAwake } from './wakeLock.ts';
 
 export function ScreenPage() {
   useEffect(() => keepAwake(document, navigator.wakeLock), []);
+  useEffect(() => screenSound.listen(document), []);
   const { room, link, restarting, view } = useScreenRoom();
   const lost = link === 'lost';
 
@@ -79,6 +82,7 @@ function OpenRoom({ view: { code, publicUrl, state, receivedAt }, room, lost, re
   const [refusal, setRefusal] = useState<Reason | 'OFFLINE' | null>(null);
   const dismiss = useCallback(() => setRefusal(null), []);
   const { lobby, match, practice, board, best } = state;
+  useCues(state, receivedAt, lost, screenSound.play);
 
   const send = async (ask: Ask) => {
     setSending(ask);

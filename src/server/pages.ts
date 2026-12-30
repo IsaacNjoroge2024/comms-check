@@ -17,6 +17,8 @@ export function createPages(dir: string) {
   return (req: IncomingMessage, res: ServerResponse) => {
     const accepted = req.headers['accept-encoding'];
     if (accepted) req.headers['accept-encoding'] = accepted.replace(REFUSED, '');
+    // A rebuild can delete a file sirv still lists. Unhandled, its read error would stop the server.
+    res.on('pipe', (file) => file.on('error', () => res.destroy()));
     pages(req, res);
   };
 }

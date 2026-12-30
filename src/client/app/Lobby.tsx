@@ -1,6 +1,7 @@
 import type { PlayerState } from '../../shared/protocol.ts';
 import { SeatChip, StatusPanel } from '../components/index.ts';
 import { HOW_TO_PLAY } from '../room/messages.ts';
+import { VibrationButton } from './SoundButtons.tsx';
 import './play.css';
 
 export function HowToPlay({ steps }: { steps: string[] }) {
@@ -36,6 +37,7 @@ export function Lobby({ lobby, seat }: Pick<PlayerState, 'lobby' | 'seat'>) {
         </StatusPanel>
       )}
       <HowToPlay steps={HOW_TO_PLAY} />
+      <VibrationButton />
     </div>
   );
 }

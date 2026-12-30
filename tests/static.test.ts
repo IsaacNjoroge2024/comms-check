@@ -59,12 +59,12 @@ const fetchRaw = (port: number, path: string, headers: Record<string, string> = 
     }).on('error', reject);
   });
 
-async function withPages(run: (port: number) => Promise<void>) {
+async function withPages(run: (port: number, dir: string) => Promise<void>) {
   const dir = buildFolder();
   precompress(dir);
   const server = await startServer({ port: 0, staffPin, pages: createPages(dir) });
   try {
-    await run(server.port);
+    await run(server.port, dir);
   } finally {
     await server.close();
     rmSync(dir, { recursive: true, force: true });
@@ -147,4 +147,12 @@ test('browsers get brotli when they accept it, gzip when they do not, and the pl
 
     for (const reply of [brotli, gzip, plain]) assert.match(String(reply.headers.vary), /Accept-Encoding/);
     assert.ok(brotli.body.length < gzip.body.length && gzip.body.length < plain.body.length);
+  }));
+
+test('a built file that disappears fails its own request only', () =>
+  withPages(async (port, dir) => {
+    rmSync(join(dir, 'assets'), { recursive: true });
+    await assert.rejects(fetchRaw(port, '/assets/app-AbC12345.js'));
+    assert.equal((await fetchRaw(port, '/healthz')).status, 200);
+    assert.equal((await fetchRaw(port, '/')).body.toString(), page);
   }));

@@ -1,5 +1,17 @@
 # Build log
 
+## 2026-12-30 - T19 sound and vibration
+
+Tool: Claude (Claude Code)
+
+Asked for: an implementation guide, then the sounds, a remembered mute and optional vibration. Added on request: a server fix that is not part of the ticket.
+
+Got: the crowd screen plays seven short sounds made in code, the longest 0.8 s, from the first click on. A switch in the band mutes them, and the browser remembers it. Team phones have no sound; a solo player can turn it on. Phones that support vibration use it, with a switch of their own. Every sound repeats something the screen already shows. The server fix: a built file that disappears, as in a rebuild, used to stop the whole server and every match on it; now only that request fails.
+
+What was wrong: in the first draft, a page opened during a pause in the first two seconds of a match played the wave sound while the match stood still. The server crash was found by accident, when two test runs shared one build folder. A review of my own work found that the new icons were missing from the gallery, that the captures in `docs/design/` were old, and that no test checked a team phone for sound. My first test for that could not fail, because it turned solo sound on at another address than the one it joined.
+
+How I checked it: `lint` (60 warnings, as before), `typecheck`, `test` (220 passing, 9 new), `build`, `npm audit` and `e2e` (24 passing, 4 new) on Windows. The notes of whole matches were recorded in Chromium and Firefox: hit and wave on every solve, five ticks one second apart, one win. In Chromium, a pause in the last seconds stopped the ticks and they went on after it, and they stopped when the server was gone. No autoplay message in the console. Loudness was computed, never above half of the maximum. WebKit on Windows has no Web Audio, so it only proved that the game runs without it. Not checked: real phones, real vibration, an iPhone, and how it sounds on booth speakers (#41).
+
 ## 2026-12-30 - T18 PixiJS map with an SVG fallback
 
 Tool: Claude (Claude Code)
