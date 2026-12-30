@@ -1,5 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { type Browser, expect, type Locator, type Page, test } from '@playwright/test';
+import { readAnswer } from './answer.ts';
 import { join } from './join.ts';
 
 const STAFF_PIN = 'e2e-only-pin';
@@ -64,6 +65,12 @@ async function openBooth(page: Page, browser: Browser) {
 async function fire(phone: Page, zone: number) {
   await phone.locator('.cc-counter:enabled').first().click();
   await phone.locator('.cc-zone').nth(zone).click();
+}
+
+async function answerOf(phones: readonly Page[]) {
+  const answer = await readAnswer(...phones);
+  if (!answer) throw new Error('The clues give no answer');
+  return answer;
 }
 
 async function playToTheEnd(page: Page, phones: readonly Page[]) {
@@ -154,16 +161,28 @@ test('a wrong try is announced once, and the wave is not repeated after it', asy
     await expect(each.getByText('WAVE 1', { exact: true })).toBeVisible();
     await each.evaluate(LISTEN);
   }
-  const wrong = page.locator('.cc-shield--lost');
-  for (let zone = 0; (await wrong.count()) === 0; zone = (zone + 1) % 4) {
-    await fire(phone, zone).catch(() => {});
-    await page.waitForTimeout(300);
+  const said = (each: Page) => each.evaluate<string[]>('window.said');
+
+  const { counter, zone } = await answerOf(phones);
+  for (const each of phones) {
+    const button = each.getByRole('button', { name: counter });
+    if ((await button.count()) === 0) continue;
+    await button.click();
+    await each.getByRole('button', { name: zone }).click();
+    break;
   }
+  await expect.poll(() => said(phone)).toEqual(['Wave 1 solved. Wave 2']);
+  await expect.poll(() => said(page)).toEqual([expect.stringMatching(/^LAST WAVE/)]);
+  for (const each of [page, phone]) await each.evaluate('said.length = 0');
+
+  const next = await answerOf(phones);
+  await phone.locator('.cc-counter').first().click();
+  await phone.getByRole('button', { name: next.zone === 'CAVE' ? 'TOWER' : 'CAVE' }).click();
   await expect(page.getByText('LOCKED OUT')).toBeVisible();
   await expect(page.getByText('LOCKED OUT')).toBeHidden();
-  const said = (each: Page) => each.evaluate<string[]>('window.said');
-  expect((await said(phone)).filter((text) => !/^Wave \d+ solved\. /.test(text))).toEqual(['Shield lost. Locked.']);
-  expect((await said(page)).filter((text) => !text.startsWith('LAST WAVE'))).toEqual(['LOCKED OUT']);
+  await expect(phone.locator('.cc-lock')).toBeHidden();
+  expect(await said(phone)).toEqual(['Shield lost. Locked.']);
+  expect(await said(page)).toEqual(['LOCKED OUT']);
 });
 
 test('a phone on its side keeps the clues beside the buttons', async ({ page }) => {
