@@ -1,13 +1,16 @@
 import type { ReactNode } from 'react';
 import { ZONES } from '../../shared/game.ts';
 import type { Board, LobbySeat, PublicMatch, PublicPractice } from '../../shared/protocol.ts';
+import { cx } from '../components/cx.ts';
 import { Button, Clock, OutcomeChip, QrCode, SeatChip, Shields, ZoneTile } from '../components/index.ts';
 import { HitIcon, LockIcon, OfflineIcon } from '../icons/index.ts';
 import { MATCH_MS, seconds, WAVE_MS } from '../room/clock.ts';
 import { CUT_SHORT, headline, HOW_TO_PLAY, practiceTip, wasCutShort, wavesSolved } from '../room/messages.ts';
 import { WaveList } from './Debrief.tsx';
 import { BestScores, ScoreBoard } from './Leaderboard.tsx';
+import { type MapView, matchMap, practiceMap } from './mapView.ts';
 import type { JoinLink } from './route.ts';
+import { useMapScene } from './useMapScene.ts';
 import './crowd.css';
 
 interface CrowdFrameProps {
@@ -125,10 +128,11 @@ export function CrowdLobby(props: CrowdLobbyProps) {
   );
 }
 
-/** Takes no props, so nothing on the map can depend on the match. */
-export function ZoneMap() {
+export function ZoneMap({ view }: { view: MapView }) {
+  const { host, live } = useMapScene(view);
   return (
-    <div className="cc-crowd__map">
+    <div className={cx('cc-crowd__map', live && 'cc-crowd__map--live')}>
+      <div ref={host} className="cc-crowd__canvas" aria-hidden="true" />
       {ZONES.map((zone) => (
         <ZoneTile key={zone} variant="map" zone={zone} />
       ))}
@@ -136,8 +140,8 @@ export function ZoneMap() {
   );
 }
 
-function News({ match: { lockMsLeft, lastResult, callsigns } }: { match: PublicMatch }) {
-  if (lockMsLeft > 0) {
+function News({ match: { phase, lockMsLeft, lastResult, callsigns } }: { match: PublicMatch }) {
+  if (phase === 'RUNNING' && lockMsLeft > 0) {
     return (
       <>
         <LockIcon />
@@ -158,10 +162,10 @@ function News({ match: { lockMsLeft, lastResult, callsigns } }: { match: PublicM
   );
 }
 
-export function CrowdMatch({ match }: { match: PublicMatch }) {
+export function CrowdMatch({ match, resumed }: { match: PublicMatch; resumed?: boolean }) {
   return (
     <CrowdFrame
-      middle={`WAVE ${match.waveId}`}
+      middle={match.phase === 'OVER' ? 'MATCH OVER' : `WAVE ${match.waveId}`}
       right={`SCORE ${match.score.toLocaleString('en-US')}`}
       footer={
         <p className="cc-crowd__news" role="status">
@@ -170,7 +174,7 @@ export function CrowdMatch({ match }: { match: PublicMatch }) {
       }
     >
       <div className="cc-crowd__match">
-        <ZoneMap />
+        <ZoneMap view={matchMap(match, resumed)} />
         <div className="cc-crowd__hud">
           <Clock size="screen" label="MATCH" msLeft={match.matchMsLeft} totalMs={MATCH_MS} />
           <Shields size="screen" value={match.shields} />
@@ -209,7 +213,7 @@ export function CrowdPractice({ practice, lobby, starting = false, onStart }: Cr
       }
     >
       <div className="cc-crowd__match">
-        <ZoneMap />
+        <ZoneMap view={practiceMap(practice)} />
         <div className="cc-crowd__hud">
           <Clock size="screen" label="MATCH" msLeft={null} untimed />
           <Shields size="screen" value={3} muted />

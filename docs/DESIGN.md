@@ -111,7 +111,7 @@ Screen type scale (rem on the screen surface; px shown at 1080p):
 | `--text-screen-secondary` | 3rem (48px) | Hints, wave number, last-wave line |
 | `--text-screen-floor` | 2.5rem (40px) | Nothing on the screen is smaller (measured over all 12 screen states) |
 
-**Derivation of the 4 m rule (a calculation, not yet a measurement).** At 4 m, comfortable reading needs capitals about 0.35 degrees tall (about 24 mm). Barlow capitals are about 0.7 em, so a 1080p panel needs a font size of about 70px on a 43 in screen, 55px on 55 in and 46px on 65 in. Essential text is 64px, which meets this from about 43 in up. The acceptance criterion stays open until someone stands 4 m from a real 1080p screen showing `gallery.html?surface=screen&state=running&frame=1` (see section 11).
+**Derivation of the 4 m rule (a calculation, not yet a measurement).** At 4 m, comfortable reading needs capitals about 0.35 degrees tall (about 24 mm). Barlow capitals are about 0.7 em, so a 1080p panel needs a font size of about 70px on a 43 in screen, 55px on 55 in and 46px on 65 in. Essential text is 64px. Measured from the pixels of the map's zone names in Chromium at 1080p, capitals are 46px tall: 24 mm on a 46 in panel and 29 mm on 55 in, so the rule is met from about 46 in up. On 43 in they are 23 mm (0.33 degrees), just under it. The names keep a contrast of at least 6.7 during every map effect (Chromium, Firefox and WebKit). The acceptance criterion stays open until someone stands 4 m from a real 1080p screen showing `gallery.html?surface=screen&state=running&frame=1` (see section 11).
 
 ## 5. Icons
 
@@ -186,6 +186,11 @@ Tokens: `--motion-fast` 120ms, `--motion-base` 200ms, `--motion-slow` 400ms, `--
 | Modal | fade, base | instant |
 | Hit | check icon pops (`scale 0.8` to 1), base | appears at full size |
 | Spinner | rotates, 0.8s loop | static ring; the label also changes |
+| Map, idle | waves, tower beam, market lamps and cave glow move slowly | the SVG map, still |
+| Map, threat | a red hexagon pulses in all four zones, every 3.2s, 2.2s or 1.3s as the wave runs out | none; the wave clock shows it |
+| Map, solve | a green band crosses the map and all borders turn green, 0.9s | none; the footer says SOLVED |
+| Map, shield lost | the map shakes, 0.4s; all borders turn red (miss) or orange (wave expired). One more crack in every zone, which stays | none; the shield icon breaks |
+| Map, match start and end | a blue band; zones light up in turn, or dim | none; the header says MATCH OVER |
 
 Hard rules:
 
@@ -194,7 +199,8 @@ Hard rules:
 3. Only `opacity` and `transform` are animated (tested).
 4. Every `@keyframes` and `animation` is inside `@media (prefers-reduced-motion: no-preference)` (tested). With `reduce`, or no preference known, nothing moves.
 5. Transitions read the duration tokens, which are `0ms` under `reduce`. No `!important` anywhere (tested).
-6. Looping motion is limited to the clock, the jam card and the spinner. No decorative loops.
+6. Looping motion is limited to the clock, the jam card, the spinner and the crowd screen's map. No other decorative loops.
+7. A map effect covers the whole map or repeats in all four zones. One zone alone would look like a hint.
 
 ## 8. Screens
 
@@ -243,7 +249,9 @@ Top bar (clock, wave, shields), clue area, counters in one row, then the four zo
 
 ### Screen (1920x1080)
 
-Every state except `paused` is the game's own `src/client/app/CrowdScreen.tsx`; `paused` is `Paused.tsx`, shared with the phone. A band (wordmark, wave, score), the permanent four-zone map on the left (plain SVG icons, no WebGL, the fallback if T18 is cut), the clock, shields and wave clock on the right, and a footer band with the last wave. Sizes follow section 4.
+Every state except `paused` is the game's own `src/client/app/CrowdScreen.tsx`; `paused` is `Paused.tsx`, shared with the phone. A band (wordmark, wave, score), the permanent four-zone map on the left (drawn by PixiJS in `mapScene.ts`, under names that stay in HTML), the clock, shields and wave clock on the right, and a footer band with the last wave. Sizes follow section 4.
+
+The SVG map from T10 shows while PixiJS loads, with reduced motion, without WebGL and if the graphics card drops the canvas. PixiJS is loaded by the crowd screen only, when a practice or match starts. The map learns from the match through `mapView.ts`, which holds no zone, counter or answer. After the last wave the map stays for 1.5 s before the debrief.
 
 | State | What changes |
 |---|---|
@@ -346,5 +354,5 @@ Acceptance items that need a person, to be done in T28 (#41). Nothing below is f
 - Landscape phones and forced-colours mode (T20).
 - The full colour-blind pass (T20). Only the simulation in section 3 was done.
 - `<dialog>` needs iOS 15.4 or newer; not tried on a real phone.
-- Sound (T19) and the Pixi map (T18).
+- Sound (T19).
 - Browser tests: `npm run e2e` plays one match (T10); the full suite is T23. Overflow at 360x640 and the real `reduce` behaviour were checked by hand with Playwright against the gallery; see the BUILD_LOG entry.

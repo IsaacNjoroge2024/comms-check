@@ -1,5 +1,17 @@
 # Build log
 
+## 2026-12-30 - T18 PixiJS map with an SVG fallback
+
+Tool: Claude (Claude Code)
+
+Asked for: an implementation guide, then the animated crowd-screen map from it.
+
+Got: practice and matches show a four-zone map drawn by PixiJS, with idle motion, threat pulses, solve, miss and shield effects, cracks for lost shields, and a start and an end moment. Zone names stay in HTML. The map is told only what `mapView.ts` lets through, which has no zone, counter or answer. The SVG map stays while PixiJS loads, without WebGL, with reduced motion and if the graphics card drops the canvas. The screen now holds the map for 1.5 s before the debrief. The server did not change.
+
+What was wrong: in the first draft one crack ran from BRIDGE to CAVE, which could be read as a hint, so every zone now gets the same crack. The solve band had a bright edge that dropped the contrast of the names to 4.0, so it was softened. My first contrast measurement was wrong too: it looked at an empty background. At the start of a match the new map flashed fully lit for a frame or two before its zones lit up, and my first fix left the map empty for 80 to 200 ms; the first frame is now drawn before the two maps swap, in one step. A review found that a wave running out during a lockout on the last shield flashed red instead of orange. `docs/DESIGN.md` said that 64px meets the 4 m rule from 43 in; measured, it is 46 in. CodeRabbit found that PixiJS kept running, hidden, after the graphics card dropped the canvas; that a pause in the first two seconds played the start again; that a match lost to a wrong try showed a frozen "LOCKED OUT" instead of the result; and that no test failed if the start animation never ran.
+
+How I checked it: `lint` (60 warnings, as before), `typecheck`, `test` (211 passing, 5 new), `build`, `npm audit` and `e2e` (20 passing, 8 new) on Windows. The tests for CodeRabbit's four points fail without the fixes, and a graphics context was also dropped for real in Chromium and Firefox: nothing was drawn afterwards and the next match had its animated map again. Walked through on the dev servers in Chromium, Firefox and WebKit, with one canvas in strict mode, and with every effect checked from the pixels of each frame: all four zones always changed together. 60 fps on the booth computer (RTX 4070 SUPER) at 1080p, at 4K and with the processor slowed 4 times. The map also ran under a Content Security Policy without `unsafe-eval`, in Chromium. The two-hour memory run is **not done yet**: an early version was stopped after about 18 minutes and 34 matches, with memory growing by about 20 KB per match, and it has to be run in full. Not checked: a person reading the map from 4 m (#41).
+
 ## 2026-12-29 - T17 recover from real-world failures, or explain them
 
 Tool: Claude (Claude Code)

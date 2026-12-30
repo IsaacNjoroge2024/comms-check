@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useState } from 'react';
 import type { PublicMatch, Reason } from '../../shared/protocol.ts';
 import { Button, StatusPanel, ToastRegion } from '../components/index.ts';
 import { explain } from '../room/messages.ts';
@@ -63,6 +63,8 @@ export function ScreenPage() {
   }
 }
 
+const END_MS = 1_500;
+
 type Ask = 'startPractice' | 'startMatch' | 'nextTeam';
 
 interface OpenRoomProps {
@@ -107,17 +109,10 @@ function OpenRoom({ view: { code, publicUrl, state, receivedAt }, room, lost, re
             onStart={() => send('startMatch')}
             onPractice={() => send('startPractice')}
           />
-        ) : match.paused ? (
-          <Paused />
-        ) : match.phase === 'RUNNING' ? (
-          <Match match={match} receivedAt={receivedAt} />
         ) : (
-          <CrowdOver
-            match={match}
-            board={board}
-            clearing={sending === 'nextTeam'}
-            onNext={() => send('nextTeam')}
-          />
+          <Match match={match} receivedAt={receivedAt}>
+            <CrowdOver match={match} board={board} clearing={sending === 'nextTeam'} onNext={() => send('nextTeam')} />
+          </Match>
         )}
       </div>
       {lost ? <LinkLost restarting={restarting} /> : null}
@@ -126,7 +121,25 @@ function OpenRoom({ view: { code, publicUrl, state, receivedAt }, room, lost, re
   );
 }
 
-function Match({ match, receivedAt }: { match: PublicMatch; receivedAt: number }) {
+interface MatchProps {
+  match: PublicMatch;
+  receivedAt: number;
+  children: ReactNode;
+}
+
+/** The map stays for a moment after the end. A screen that opens on a finished match shows the result at once. */
+function Match({ match, receivedAt, children }: MatchProps) {
+  const over = match.phase === 'OVER';
+  const [ended, setEnded] = useState(over);
+  const [resumed, setResumed] = useState(match.paused);
+  if (match.paused && !resumed) setResumed(true);
+  useEffect(() => {
+    if (!over) return;
+    const timer = setTimeout(() => setEnded(true), END_MS);
+    return () => clearTimeout(timer);
+  }, [over]);
   const clocks = useMatchClocks(match, receivedAt);
-  return <CrowdMatch match={{ ...match, ...clocks }} />;
+  if (match.paused) return <Paused />;
+  if (over && ended) return children;
+  return <CrowdMatch match={{ ...match, ...clocks }} resumed={resumed} />;
 }
