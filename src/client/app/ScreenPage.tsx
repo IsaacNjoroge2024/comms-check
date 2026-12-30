@@ -109,8 +109,6 @@ function OpenRoom({ view: { code, publicUrl, state, receivedAt }, room, lost, re
             onStart={() => send('startMatch')}
             onPractice={() => send('startPractice')}
           />
-        ) : match.paused ? (
-          <Paused />
         ) : (
           <Match match={match} receivedAt={receivedAt}>
             <CrowdOver match={match} board={board} clearing={sending === 'nextTeam'} onNext={() => send('nextTeam')} />
@@ -133,12 +131,15 @@ interface MatchProps {
 function Match({ match, receivedAt, children }: MatchProps) {
   const over = match.phase === 'OVER';
   const [ended, setEnded] = useState(over);
+  const [resumed, setResumed] = useState(match.paused);
+  if (match.paused && !resumed) setResumed(true);
   useEffect(() => {
     if (!over) return;
     const timer = setTimeout(() => setEnded(true), END_MS);
     return () => clearTimeout(timer);
   }, [over]);
   const clocks = useMatchClocks(match, receivedAt);
+  if (match.paused) return <Paused />;
   if (over && ended) return children;
-  return <CrowdMatch match={{ ...match, ...clocks }} />;
+  return <CrowdMatch match={{ ...match, ...clocks }} resumed={resumed} />;
 }

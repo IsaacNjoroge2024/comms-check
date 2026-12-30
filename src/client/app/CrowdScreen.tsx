@@ -140,8 +140,8 @@ export function ZoneMap({ view }: { view: MapView }) {
   );
 }
 
-function News({ match: { lockMsLeft, lastResult, callsigns } }: { match: PublicMatch }) {
-  if (lockMsLeft > 0) {
+function News({ match: { phase, lockMsLeft, lastResult, callsigns } }: { match: PublicMatch }) {
+  if (phase === 'RUNNING' && lockMsLeft > 0) {
     return (
       <>
         <LockIcon />
@@ -162,7 +162,7 @@ function News({ match: { lockMsLeft, lastResult, callsigns } }: { match: PublicM
   );
 }
 
-export function CrowdMatch({ match }: { match: PublicMatch }) {
+export function CrowdMatch({ match, resumed }: { match: PublicMatch; resumed?: boolean }) {
   return (
     <CrowdFrame
       middle={match.phase === 'OVER' ? 'MATCH OVER' : `WAVE ${match.waveId}`}
@@ -174,7 +174,7 @@ export function CrowdMatch({ match }: { match: PublicMatch }) {
       }
     >
       <div className="cc-crowd__match">
-        <ZoneMap view={matchMap(match)} />
+        <ZoneMap view={matchMap(match, resumed)} />
         <div className="cc-crowd__hud">
           <Clock size="screen" label="MATCH" msLeft={match.matchMsLeft} totalMs={MATCH_MS} />
           <Shields size="screen" value={match.shields} />

@@ -60,6 +60,8 @@ test('only a match that has just begun plays the start; a refresh or a resume do
   assert.deepEqual(effectsBetween(null, view({ waveId: 1, matchMsLeft: 74_900 })), ['start']);
   assert.deepEqual(effectsBetween(null, view({ waveId: 1, matchMsLeft: 60_000 })), []);
   assert.deepEqual(effectsBetween(null, view({ shields: 1 })), []);
+  const early = { ...running, waveId: 1, matchMsLeft: 74_500 };
+  assert.deepEqual(effectsBetween(null, matchMap(early, true)), []);
 });
 
 test('threat pulses speed up as the wave runs out, and stop in practice and at the end', () => {

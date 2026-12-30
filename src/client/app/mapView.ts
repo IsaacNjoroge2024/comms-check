@@ -16,7 +16,8 @@ export type MapEffect = 'start' | 'solve' | 'miss' | 'shield' | 'end';
 
 const JUST_STARTED_MS = 2_000;
 
-export function matchMap(match: PublicMatch): MapView {
+/** The clocks look the same after an early pause as at the start, so the caller has to say `resumed`. */
+export function matchMap(match: PublicMatch, resumed = false): MapView {
   const { phase, waveId, shields, waveMsLeft, matchMsLeft, lockMsLeft, lastResult } = match;
   const over = phase === 'OVER';
   return {
@@ -25,7 +26,7 @@ export function matchMap(match: PublicMatch): MapView {
     danger: over ? 0 : waveMsLeft > 12_000 ? 1 : waveMsLeft > 6_000 ? 2 : 3,
     solved: lastResult?.outcome === 'SOLVED',
     missed: (lockMsLeft > 0 && !over) || lastResult?.outcome === 'FAILED',
-    starting: waveId === 1 && matchMsLeft > MATCH_MS - JUST_STARTED_MS,
+    starting: !resumed && waveId === 1 && matchMsLeft > MATCH_MS - JUST_STARTED_MS,
     over,
   };
 }

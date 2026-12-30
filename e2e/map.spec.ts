@@ -1,4 +1,5 @@
 import { type Browser, expect, type Page, test } from '@playwright/test';
+import { io } from 'socket.io-client';
 import { join } from './join.ts';
 
 const PIXI = /mapScene|WebGLRenderer|WebGPURenderer|browserAll/;
@@ -72,6 +73,7 @@ test('when the graphics card drops the map, the SVG map comes back', async ({ pa
   await expect(icons(page).first()).toBeHidden();
   await canvas(page).evaluate((node) => node.dispatchEvent(new Event('webglcontextlost')));
   await expect(icons(page).first()).toBeVisible();
+  await expect(canvas(page)).toHaveCount(0);
 });
 
 /** Notes in every frame how solid the animated map is inside CAVE, and whether the SVG icons show. */
@@ -97,6 +99,10 @@ const RECORD = `
 
 const recorded = (page: Page) => page.evaluate<{ solid: number; icons: boolean }[]>('window.mapFrames');
 
+/** Frames in which the animated map shows and CAVE, the last zone to light up, is still dark. */
+const darkFrames = async (page: Page) =>
+  (await recorded(page)).filter(({ solid, icons }) => !icons && solid <= 128).length;
+
 async function mapSteady(page: Page) {
   const steady = async () => (await recorded(page)).slice(-20).filter(({ solid }) => solid > 250).length;
   await expect.poll(steady, { timeout: 20_000 }).toBe(20);
@@ -109,6 +115,56 @@ test('at the start the map never flashes fully lit before its zones light up in 
   const solid = (await recorded(page)).map((frame) => frame.solid);
   const lit = solid.findIndex((value) => value > 128);
   expect(Math.min(...solid.slice(lit))).toBeGreaterThan(128);
+  expect(await darkFrames(page)).toBeGreaterThan(0);
+});
+
+test('a pause in the first seconds does not play the start again', async ({ page, browser }) => {
+  await page.addInitScript(RECORD);
+  const { link } = await startMatch(page, browser);
+  // The staff page lists a new match up to 2 s late, too late for this test.
+  const staff = io(new URL(link).origin.replace('booth.test', 'localhost'));
+  const pause = (paused: boolean) =>
+    staff.timeout(5_000).emitWithAck('staff:pause', { pin: 'e2e-only-pin', code: link.slice(-4), paused });
+  expect(await pause(true)).toEqual({ ok: true });
+  await expect(page.getByText('The host paused the game.')).toBeVisible();
+  await page.evaluate('window.mapFrames = []');
+  expect(await pause(false)).toEqual({ ok: true });
+  staff.close();
+  await expect(page.getByTestId('clock')).toHaveText(/1:1[45]/);
+  await mapSteady(page);
+  expect(await darkFrames(page)).toBe(0);
+});
+
+test('a last shield lost to a wrong try shows the result, not the lockout', async ({ page, browser }) => {
+  const { phones } = await startMatch(page, browser);
+  await page.evaluate(`
+    window.news = [];
+    const note = () => {
+      const frame = document.querySelector('.cc-crowd');
+      if (frame?.textContent.includes('MATCH OVER')) window.news.push(frame.querySelector('.cc-crowd__news').textContent);
+      requestAnimationFrame(note);
+    };
+    note();
+  `);
+  const next = page.getByRole('button', { name: 'Next team' });
+  const [phone] = phones;
+  for (let i = 0; !(await next.isVisible()); i++) {
+    const zone = ['BRIDGE', 'TOWER', 'MARKET', 'CAVE'][i % 4] ?? '';
+    await phone
+      .getByRole('button', { name: /WALL|NET|FLARE|DRONE/ })
+      .first()
+      .click({ timeout: 500 })
+      .catch(() => {});
+    await phone
+      .getByRole('button', { name: zone })
+      .click({ timeout: 500 })
+      .catch(() => {});
+    await page.waitForTimeout(300);
+  }
+  const news = await page.evaluate<string[]>('window.news');
+  expect(news.length).toBeGreaterThan(0);
+  expect(news.filter((text) => text.includes('LOCKED OUT'))).toEqual([]);
+  expect(news.at(-1)).toContain('FAILED');
 });
 
 test('the two maps swap in one frame, never both and never neither', async ({ page, browser }) => {

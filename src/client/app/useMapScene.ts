@@ -21,10 +21,15 @@ export function useMapScene(view: MapView) {
     if (!box || still) return;
     let stopped = false;
     let made: MapScene | undefined;
+    const drop = () => {
+      setScene(null);
+      made?.destroy();
+      made = undefined;
+    };
     const load = async () => {
       const { createMapScene } = await import('./mapScene.ts');
       if (stopped) return;
-      const next = await createMapScene(box, latest.current, () => setScene(null));
+      const next = await createMapScene(box, latest.current, drop);
       if (stopped) return next.destroy();
       made = next;
       // The two maps must change in the same frame.
@@ -33,8 +38,7 @@ export function useMapScene(view: MapView) {
     load().catch((error) => console.warn('The animated map is off:', error));
     return () => {
       stopped = true;
-      made?.destroy();
-      setScene(null);
+      drop();
     };
   }, [still]);
 
