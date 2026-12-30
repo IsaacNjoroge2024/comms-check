@@ -105,3 +105,21 @@ export function ClockIcon(props: IconProps) {
     </Icon>
   );
 }
+
+export function SoundIcon({ off = false, ...rest }: IconProps & { off?: boolean }) {
+  return (
+    <Icon {...rest}>
+      <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" />
+      <path d={off ? 'M16 9.5l5 5M21 9.5l-5 5' : 'M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11'} />
+    </Icon>
+  );
+}
+
+export function VibrationIcon({ off = false, ...rest }: IconProps & { off?: boolean }) {
+  return (
+    <Icon {...rest}>
+      <rect x="8" y="4" width="8" height="16" rx="1.5" />
+      <path d={off ? 'M3 3l18 18' : 'M4.5 9v6M19.5 9v6M2 10.5v3M22 10.5v3'} />
+    </Icon>
+  );
+}

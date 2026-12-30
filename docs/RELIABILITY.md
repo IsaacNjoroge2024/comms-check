@@ -40,6 +40,7 @@ WebKit is not Safari, and an emulator is not a phone.
 | Round trip of 1 s and 2 s | The game, slower. No false warnings | Lab | Works |
 | WebSocket blocked | The game. Joining takes about 2 s longer, or 12 s if the network lets it start and then drops it | Lab, Tests | Works |
 | The page's script does not arrive | "Loading the game. If nothing happens, refresh the page." | Lab, Tests | Explains |
+| A built file disappears while the server runs, as in a rebuild | That request fails; matches go on. The server needs a restart to serve the new build | Tests | Works |
 | Ten matches in a row on one server | The same room, no page errors, no timers left behind | Lab, Tests | Works |
 | 320x568 screen on a processor slowed 6 times | The normal game. A refresh takes 0.3 s | Lab, Chromium only | Works |
 

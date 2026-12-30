@@ -5,6 +5,7 @@ import { OfflineIcon } from '../icons/index.ts';
 import { explain } from '../room/messages.ts';
 import type { PlayerView } from '../room/player.ts';
 import { useMatchClocks, usePlayerRoom } from '../room/useRoom.ts';
+import type { Cue } from './cues.ts';
 import { TeamOver } from './Debrief.tsx';
 import { Lobby } from './Lobby.tsx';
 import { Paused } from './Paused.tsx';
@@ -13,6 +14,8 @@ import { PracticeScreen } from './PracticeScreen.tsx';
 import { Refusal } from './Refusal.tsx';
 import { isSolo, roomCodeOf } from './route.ts';
 import { SoloLink, SoloOver, SoloReady } from './SoloScreen.tsx';
+import { phoneSound, vibration } from './speaker.ts';
+import { useCues } from './useCues.ts';
 import { keepAwake } from './wakeLock.ts';
 
 export function PlayPage() {
@@ -34,7 +37,13 @@ export function PlayPage() {
   );
 }
 
+const soloCues = (cues: Cue[]) => {
+  vibration.play(cues);
+  phoneSound.play(cues);
+};
+
 function SoloPage() {
+  useEffect(() => phoneSound.listen(document), []);
   const [code] = useState(() => roomCodeOf(location.search, 'solo'));
   const [started, setStarted] = useState(code !== null);
   return started ? <PlayRoom code={code} solo /> : <SoloReady onStart={() => setStarted(true)} />;
@@ -126,7 +135,7 @@ function PlayRoom({ code, solo = false }: { code: string | null; solo?: boolean 
       return (
         <>
           <div className="cc-dim" inert={lost}>
-            <Seated {...view} room={room} />
+            <Seated {...view} room={room} lost={lost} />
           </div>
           <ToastRegion>
             {lost ? (
@@ -146,8 +155,10 @@ type SeatedProps = Omit<Extract<PlayerView, { step: 'seated' }>, 'step'> & {
   room: ReturnType<typeof usePlayerRoom>['room'];
 };
 
-function Seated({ state: { match, practice, chat, board, lobby, seat }, ...rest }: SeatedProps) {
+function Seated({ state, lost, ...rest }: SeatedProps & { lost: boolean }) {
+  const { match, practice, chat, board, lobby, seat } = state;
   useEffect(() => keepAwake(document, navigator.wakeLock), []);
+  useCues(state, rest.receivedAt, lost, chat ? soloCues : vibration.play);
   if (practice) {
     const { room, turn } = rest;
     return (
