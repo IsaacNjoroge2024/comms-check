@@ -10,6 +10,8 @@ import { WaveList } from './Debrief.tsx';
 import { BestScores, ScoreBoard } from './Leaderboard.tsx';
 import { type MapView, matchMap, practiceMap } from './mapView.ts';
 import type { JoinLink } from './route.ts';
+import { SoundButton } from './SoundButtons.tsx';
+import { screenSound } from './speaker.ts';
 import { useMapScene } from './useMapScene.ts';
 import './crowd.css';
 
@@ -24,7 +26,10 @@ export function CrowdFrame({ middle, right, footer, children }: CrowdFrameProps)
   return (
     <div className="cc-crowd">
       <header className="cc-crowd__head">
-        <span>COMMS CHECK</span>
+        <div className="cc-crowd__brand">
+          <span>COMMS CHECK</span>
+          <SoundButton sound={screenSound} />
+        </div>
         <p>{middle}</p>
         <p>{right}</p>
       </header>

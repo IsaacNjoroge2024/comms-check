@@ -115,7 +115,7 @@ Screen type scale (rem on the screen surface; px shown at 1080p):
 
 ## 5. Icons
 
-23 original inline SVG components in `src/client/icons/`, 24x24, stroke 2, no `xmlns`, nothing fetched at runtime. Decorative by default (`aria-hidden`); pass `label` to make one meaningful.
+25 original inline SVG components in `src/client/icons/`, 24x24, stroke 2, no `xmlns`, nothing fetched at runtime. Decorative by default (`aria-hidden`); pass `label` to make one meaningful.
 
 Grammar:
 
@@ -128,7 +128,7 @@ Grammar:
 | Signals (4) | `CircleIcon`, `TriangleIcon`, `BoxIcon`, `StarIcon` |
 | Zones (4) | `BridgeIcon`, `TowerIcon`, `MarketIcon`, `CaveIcon` |
 | Counters (4) | `WallIcon`, `NetIcon`, `FlareIcon`, `DroneIcon` |
-| Status (11) | `ShieldIcon` (full, and `lost`), `JamIcon`, `LockIcon`, `PauseIcon`, `HitIcon`, `MissIcon`, `ArrowIcon`, `WarnIcon`, `InfoIcon`, `OfflineIcon`, `ClockIcon` |
+| Status (13) | `ShieldIcon` (full, and `lost`), `JamIcon`, `LockIcon`, `PauseIcon`, `HitIcon`, `MissIcon`, `ArrowIcon`, `WarnIcon`, `InfoIcon`, `OfflineIcon`, `ClockIcon`, `SoundIcon` and `VibrationIcon` (each with `off`) |
 
 `icons/index.ts` exports `SIGNALS`, `ZONES_UI` and `COUNTERS_UI`, typed `Record<Shape | Zone | Counter, ...>`, so adding a word to `src/shared/game.ts` fails the typecheck until it has an icon and a label.
 
@@ -201,6 +201,30 @@ Hard rules:
 5. Transitions read the duration tokens, which are `0ms` under `reduce`. No `!important` anywhere (tested).
 6. Looping motion is limited to the clock, the jam card, the spinner and the crowd screen's map. No other decorative loops.
 7. A map effect covers the whole map or repeats in all four zones. One zone alone would look like a hint.
+
+### Sound and vibration
+
+Sound only repeats what the screen already shows, so the game can be played with the sound off. The notes are in `src/client/app/sound.ts`; `cues.ts` decides when they play.
+
+| Cue | When | Length | What shows it |
+|---|---|---|---|
+| Wave | A match or a new wave starts | 0.16 s | The wave number |
+| Hit | A wave or the practice is solved | 0.26 s | SOLVED, green map |
+| Miss | A wrong try | 0.28 s | LOCKED OUT; in practice, the tip |
+| Shield lost | A wave runs out of time | 0.40 s | EXPIRED and the lost shield |
+| Countdown | Each of the last 5 seconds of a match | 0.07 s | The low clock |
+| Win | The team held out until the clock and solved a wave | 0.76 s | The debrief headline |
+| Lose | Any other end | 0.80 s | The debrief headline |
+
+A page opened in the middle of a match plays nothing for what it missed. A sound that could not start within 0.4 s is dropped.
+
+| Switch | Where | Default | States |
+|---|---|---|---|
+| Sound, screen | The band of the lobby, practice and match | On | Tap for sound (no click yet), Sound on, Sound off. Hidden without Web Audio |
+| Sound, solo phone | Before and after a solo match | Off | The same |
+| Vibration | The team lobby, and before and after a solo match | On | Vibration on, Vibration off. Hidden without support or a touch screen |
+
+Both are ghost `Button`s. Team phones have no sound. The switches are not on the phone's play screen, where a new button could be hit by mistake. Each device remembers its own.
 
 ## 8. Screens
 
@@ -354,5 +378,4 @@ Acceptance items that need a person, to be done in T28 (#41). Nothing below is f
 - Landscape phones and forced-colours mode (T20).
 - The full colour-blind pass (T20). Only the simulation in section 3 was done.
 - `<dialog>` needs iOS 15.4 or newer; not tried on a real phone.
-- Sound (T19).
 - Browser tests: `npm run e2e` plays one match (T10); the full suite is T23. Overflow at 360x640 and the real `reduce` behaviour were checked by hand with Playwright against the gallery; see the BUILD_LOG entry.

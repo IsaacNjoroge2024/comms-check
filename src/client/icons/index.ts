@@ -44,4 +44,6 @@ export {
   InfoIcon,
   OfflineIcon,
   ClockIcon,
+  SoundIcon,
+  VibrationIcon,
 } from './StatusIcons.tsx';

@@ -76,6 +76,8 @@ const ICON_GROUPS: [string, IconEntry[]][] = [
       ['OfflineIcon', icons.OfflineIcon],
       ['PauseIcon', icons.PauseIcon],
       ['ShieldIcon', icons.ShieldIcon],
+      ['SoundIcon', icons.SoundIcon],
+      ['VibrationIcon', icons.VibrationIcon],
       ['WarnIcon', icons.WarnIcon],
     ],
   ],

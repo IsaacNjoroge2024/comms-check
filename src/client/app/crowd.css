@@ -22,6 +22,12 @@
   font-size: var(--text-screen-primary);
 }
 
+.cc-crowd__brand {
+  display: flex;
+  gap: var(--space-5);
+  align-items: center;
+}
+
 .cc-crowd__head p:last-child {
   text-align: right;
 }
