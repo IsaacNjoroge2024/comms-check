@@ -2,13 +2,15 @@ import { randomBytes } from 'node:crypto';
 import { Deploy, Skip, Solo, Try, Watch } from '../../shared/schemas.ts';
 import { BOTS, createBots } from '../bots.ts';
 import { createMatch, createPractice, deploy, tryPractice } from '../engine.ts';
-import { MAX_ROOMS, createRoom, createSeat, findScreenRoom, isLive, type Seat } from '../rooms.ts';
+import { createRoom, createSeat, findScreenRoom, isLive, refuseRoom, type Seat } from '../rooms.ts';
 import type { Connection } from './connection.ts';
 
 const newSeed = () => randomBytes(4).readUInt32LE();
 const callsignsOf = (seats: Seat[]) => Object.fromEntries(seats.map((s) => [s.id, s.name]));
 
-export function matchHandlers({ socket, session, ctx: { rooms, now, publish }, on }: Connection) {
+export function matchHandlers({ socket, session, ctx, on }: Connection) {
+  const { rooms, now, publish } = ctx;
+
   on('match:deploy', Deploy, (action) => {
     const mine = session.mine;
     if (!mine?.room.match || !isLive(rooms, mine.room)) return { ok: false, reason: 'NO_MATCH' };
@@ -67,8 +69,9 @@ export function matchHandlers({ socket, session, ctx: { rooms, now, publish }, o
   // Opens a private room for one phone. From that phone again, once the match is over, it is a rematch.
   on('match:solo', Solo, () => {
     if (!session.mine || !isLive(rooms, session.mine.room)) {
-      if (rooms.size >= MAX_ROOMS) return { ok: false, reason: 'SERVER_FULL' };
-      const room = createRoom(rooms, now());
+      const refused = refuseRoom(ctx, socket.data.client);
+      if (refused) return { ok: false, reason: refused };
+      const room = createRoom(rooms, now(), socket.data.client);
       room.bots = createBots();
       session.mine = { room, seat: createSeat(room) };
       session.mine.seat.socketId = socket.id;

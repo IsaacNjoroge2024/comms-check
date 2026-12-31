@@ -29,7 +29,7 @@ Checked on 23 December 2026 against [Render pricing](https://render.com/pricing)
 | Language | Docker |
 | Region | Frankfurt. It cannot be changed later |
 | Compute plan | Free |
-| Environment variables | `STAFF_PIN` (10 to 64 characters), `PUBLIC_URL` and `STAFF_ACTIONS=off`, so nobody can stop a visitor's match on the public demo. Set them in the Render Dashboard, nowhere else. `DATABASE_PATH` can stay unset |
+| Environment variables | `STAFF_PIN` (10 to 64 characters), `PUBLIC_URL`, `CLIENT_IP_HEADER=cf-connecting-ip` (see [Limits](#limits)) and `STAFF_ACTIONS=off`, so nobody can stop a visitor's match on the public demo. Set them in the Render Dashboard, nowhere else. `DATABASE_PATH` can stay unset |
 | Health Check Path | `/healthz` |
 | Branch | `main` |
 | Auto-Deploy | After CI Checks Pass |
@@ -37,6 +37,27 @@ Checked on 23 December 2026 against [Render pricing](https://render.com/pricing)
 Do not set `PORT`: Render does. `PUBLIC_URL` is the address at the top of the service's page, such as `https://comms-check-14rh.onrender.com`, without a `/` at the end. If it is wrong, the QR code and the join link open the wrong address.
 
 Render passes environment variables to the image build as build arguments. Never add `ARG STAFF_PIN` to the `Dockerfile`, or the PIN ends up in the image.
+
+## Limits
+
+One visitor must not be able to fill the server. The server counts per network address, and an IPv6 network (/64) counts as one address.
+
+| Setting | Default | What |
+|---|---|---|
+| `CONNECTIONS_PER_IP` | 40 | Open pages. A team is 6 at most: a screen and five phones |
+| `ROOMS_PER_IP` | 10 | Rooms that exist at the same time, solo games too |
+| `FAILED_JOINS_PER_IP` | 30 | Wrong room codes in a minute |
+| `IDLE_ROOM_MINUTES` | 60 | An open room closes after this long without anything happening |
+| `CLIENT_IP_HEADER` | empty | The header in which a proxy passes on the visitor's address |
+
+- `0` turns a limit off. An empty value stops the server with a message. The highest value is 10000.
+- **Booth:** all phones share one address, so set the first four to `0` and leave `CLIENT_IP_HEADER` empty.
+- **Behind a proxy:** without `CLIENT_IP_HEADER` every visitor has the proxy's address, so all of them share one set of limits. Set it only to a header that the proxy always overwrites or appends to; of a list, the last entry counts. Otherwise a visitor can invent an address.
+- On Render this is `cf-connecting-ip`. Checked on 31 December 2026: Cloudflare refuses a request that brings its own, but lets a forged `X-Forwarded-For` and `True-Client-IP` through.
+- Fixed in the code: 400 connections in total, 50 rooms, one watched room per connection, 20 messages a second and 4 kB per message.
+- Someone with many addresses can still fill the rooms.
+
+`Strict-Transport-Security` is sent only when `PUBLIC_URL` starts with `https:`. Logs are one JSON object per line, and hold no token, PIN or address.
 
 ## First deployment
 
@@ -64,7 +85,7 @@ curl -i -H "Origin: https://comms-check-14rh.onrender.com" "https://comms-check-
 curl -i -H "Origin: https://other.example" "https://comms-check-14rh.onrender.com/socket.io/?EIO=4&transport=polling"
 ```
 
-Expected: `200` with `ok`, `200`, `403`.
+Expected: `200` with `ok`, `200`, `403`. All three carry `Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy` and `Strict-Transport-Security`.
 
 ## Freeze for judging
 

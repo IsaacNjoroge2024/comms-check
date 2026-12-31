@@ -8,6 +8,7 @@ import { createScreenRoom } from '../src/client/room/screen.ts';
 import { createRoomStore, createSeatStore, type KeyValue } from '../src/client/room/storage.ts';
 import { FRESH_TURN } from '../src/client/room/turn.ts';
 import { createTransport, type GameSocket as GameSocketOnServer, listen } from '../src/server/http.ts';
+import { NO_LIMITS } from '../src/server/limits.ts';
 import { startServer } from '../src/server/server.ts';
 import { ZONES, type Zone } from '../src/shared/game.ts';
 import { PROTOCOL_VERSION } from '../src/shared/protocol.ts';
@@ -51,8 +52,10 @@ function until<S>(room: Observable<S>, ok: (snapshot: S) => boolean, what: strin
   });
 }
 
-async function setup(publicUrl?: string) {
-  const server = await startServer({ port: 0, staffPin, publicUrl });
+type ServerOptions = Partial<Parameters<typeof startServer>[0]>;
+
+async function setup(options: ServerOptions = {}) {
+  const server = await startServer({ port: 0, staffPin, ...options });
   const stops: (() => void)[] = [];
   const socket = (version = PROTOCOL_VERSION): GameSocket =>
     io(`http://127.0.0.1:${server.port}`, {
@@ -98,8 +101,11 @@ async function setup(publicUrl?: string) {
   return { server, screen, phone, openScreen, seat, stop };
 }
 
-async function withServer(run: (harness: Awaited<ReturnType<typeof setup>>) => Promise<void>, publicUrl?: string) {
-  const harness = await setup(publicUrl);
+async function withServer(
+  run: (harness: Awaited<ReturnType<typeof setup>>) => Promise<void>,
+  options: ServerOptions = {},
+) {
+  const harness = await setup(options);
   try {
     await run(harness);
   } finally {
@@ -135,25 +141,28 @@ test('refreshing the screen in the lobby shows the same room and its players', (
   }));
 
 test('the screen is told the public address when it opens a room, after a refresh and after a drop', () =>
-  withServer(async ({ openScreen }) => {
-    const kept = memory();
-    const store = createRoomStore(() => kept);
-    const address = ({ room }: Awaited<ReturnType<typeof openScreen>>) => {
-      const { view } = room.getSnapshot();
-      return view.step === 'open' && view.publicUrl;
-    };
-    const before = await openScreen(store);
-    assert.equal(address(before), 'http://192.168.1.20:3000');
-    before.stop();
-    const after = await openScreen(store);
-    assert.equal(after.code, before.code);
-    assert.equal(address(after), 'http://192.168.1.20:3000');
-    const lost = until<{ link: string }>(after.room, (s) => s.link === 'lost', 'the lost state');
-    after.socket.io.engine.close();
-    await lost;
-    await until<{ link: string }>(after.room, (s) => s.link === 'online', 'the connection to return');
-    assert.equal(address(after), 'http://192.168.1.20:3000');
-  }, 'http://192.168.1.20:3000'));
+  withServer(
+    async ({ openScreen }) => {
+      const kept = memory();
+      const store = createRoomStore(() => kept);
+      const address = ({ room }: Awaited<ReturnType<typeof openScreen>>) => {
+        const { view } = room.getSnapshot();
+        return view.step === 'open' && view.publicUrl;
+      };
+      const before = await openScreen(store);
+      assert.equal(address(before), 'http://192.168.1.20:3000');
+      before.stop();
+      const after = await openScreen(store);
+      assert.equal(after.code, before.code);
+      assert.equal(address(after), 'http://192.168.1.20:3000');
+      const lost = until<{ link: string }>(after.room, (s) => s.link === 'lost', 'the lost state');
+      after.socket.io.engine.close();
+      await lost;
+      await until<{ link: string }>(after.room, (s) => s.link === 'online', 'the connection to return');
+      assert.equal(address(after), 'http://192.168.1.20:3000');
+    },
+    { publicUrl: 'http://192.168.1.20:3000' },
+  ));
 
 test('a server that stops tells the screen and the phone, and the notice ends when they are back', async () => {
   const harness = await setup();
@@ -284,6 +293,68 @@ test('a connected screen that learns on Start that its room is gone opens a new 
     );
     assert.equal(fresh.link, 'online');
   }));
+
+test('a room that closed after a quiet time stays closed until somebody asks for a new one', () =>
+  withServer(
+    async ({ server, openScreen, seat }) => {
+      const [room, seats] = [memory(), memory()];
+      const screen = await openScreen(createRoomStore(() => room));
+      const phone = await seat(
+        screen.code,
+        createSeatStore(() => seats),
+      );
+      await until(screen.room, (s) => s.view.step === 'expired', 'the closed screen');
+      await until(phone.room, (s) => s.view.step === 'refused' && s.view.reason === 'NOT_FOUND', 'the closed phone');
+      assert.deepEqual([room.data.size, seats.data.size], [0, 0]);
+      await new Promise((resolve) => setTimeout(resolve, 1_300));
+      assert.equal(server.rooms.size, 0);
+      assert.deepEqual([screen.socket.active, phone.socket.active], [false, false]);
+      screen.room.retry();
+      const { view } = await until(screen.room, (s) => s.link === 'online' && s.view.step === 'open', 'a new room');
+      assert.ok(view.step === 'open' && view.code !== screen.code);
+    },
+    { idleRoomMs: 400 },
+  ));
+
+test('a page above the connection limit says so, and gets in when asked again after one has closed', () =>
+  withServer(
+    async ({ openScreen, screen }) => {
+      const first = await openScreen();
+      const second = screen();
+      const refused = await until(second.room, (s) => s.view.step === 'refused', 'a refusal');
+      assert.ok(refused.view.step === 'refused' && refused.view.reason === 'LIMIT_REACHED');
+      await new Promise((resolve) => setTimeout(resolve, 1_300));
+      assert.equal(second.room.getSnapshot().view.step, 'refused');
+      first.stop();
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      second.room.retry();
+      await until(second.room, (s) => s.link === 'online' && s.view.step === 'open', 'an open room');
+    },
+    { limits: { ...NO_LIMITS, connections: 1 } },
+  ));
+
+test('a phone that lost its connection gets back by itself when its address has a free place again', () =>
+  withServer(
+    async ({ openScreen, seat, screen }) => {
+      const { code } = await openScreen();
+      const phone = await seat(code);
+      phone.socket.disconnect();
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      const other = screen();
+      await until(other.room, (s) => s.link === 'online' && s.view.step === 'open', 'the last place taken');
+      const refusals: string[] = [];
+      phone.socket.on('connect_error', ({ message }) => refusals.push(message));
+      phone.socket.connect();
+      await until({ ...phone.room, getSnapshot: () => refusals }, () => refusals.length > 0, 'a refusal');
+      assert.equal(phone.room.getSnapshot().link, 'lost');
+      assert.equal(phone.room.getSnapshot().view.step, 'seated');
+      other.stop();
+      const back = await until(phone.room, (s) => s.link === 'online' && s.view.step === 'seated', 'the seat again');
+      assert.ok(back.view.step === 'seated' && back.view.state.seat.id === phone.id);
+      assert.deepEqual([...new Set(refusals)], ['LIMIT_REACHED']);
+    },
+    { limits: { ...NO_LIMITS, connections: 2 } },
+  ));
 
 test('Next team releases the phone: the token goes and it does not come back by itself', () =>
   withServer(async ({ server, openScreen, seat }) => {

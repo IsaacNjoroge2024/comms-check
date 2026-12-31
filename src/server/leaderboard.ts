@@ -4,6 +4,7 @@ import { dirname } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import type { Board } from '../shared/protocol.ts';
 import type { Match } from './engine.ts';
+import { log } from './log.ts';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS results (
@@ -52,7 +53,7 @@ export function openLeaderboard(path: string, now: () => number): Leaderboard {
     return createLeaderboard(db, now);
   } catch (error) {
     db?.close();
-    console.error(`the leaderboard is off: cannot use ${path}`, error);
+    log('error', 'leaderboard_off', { path }, error);
     return NO_LEADERBOARD;
   }
 }
@@ -111,7 +112,7 @@ function createLeaderboard(db: DatabaseSync, now: () => number): Leaderboard {
       try {
         boards.set(match, save(match, solo));
       } catch (error) {
-        console.error('a match result was not saved', error);
+        log('error', 'result_not_saved', {}, error);
       }
       return boards.get(match) ?? null;
     },

@@ -13,7 +13,7 @@ What happens when phones, networks and the server fail, and how it was checked. 
 
 WebKit is not Safari, and an emulator is not a phone.
 
-## Results, 29 December 2026
+## Results, 29 to 31 December 2026
 
 | Case | What the player sees | Checked with | Result |
 |---|---|---|---|
@@ -33,6 +33,8 @@ WebKit is not Safari, and an emulator is not a phone.
 | Server killed in a match | "Reconnecting...", then the same | Lab, Docker | Explains |
 | New version with other messages | "Refresh the page", with a button | Tests | Explains |
 | Two of four players drop at once | The other two get all buttons and clues. Both come back at the next wave | Lab, Tests | Recovers |
+| Nothing happens in an open room for 60 minutes (`IDLE_ROOM_MINUTES`) | Screen: "This room has closed", with Open a new room. Phones: "Room not found", with a code field | Lab, Tests | Explains |
+| Too many connections or rooms from one network address | "Too many games here", with Try again | Lab, Tests | Explains |
 | Everyone drops, or fewer than two players are left | "Cut short", why, and how to play again. The room stays | Lab, Tests | Explains |
 | A tap for a wave that is over | "Too late", at no cost | Tests | Explains |
 | A tap while "Reconnecting..." shows | The buttons do nothing, and nothing is sent later | Lab, Tests | Explains |

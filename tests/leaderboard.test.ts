@@ -260,8 +260,8 @@ test('a match finishes without a leaderboard when the database cannot open or st
     db.close();
   };
   for (const [file, before, failure] of [
-    [tmpdir(), () => {}, /leaderboard is off/],
-    [path, breakIt, /not saved/],
+    [tmpdir(), () => {}, /leaderboard_off/],
+    [path, breakIt, /result_not_saved/],
   ] as const) {
     errors.mock.resetCalls();
     const game = await play(file);

@@ -5,7 +5,7 @@ import type { Connection } from './connection.ts';
 
 // Every handler checks the PIN first, so nobody can learn which rooms exist without it.
 export function staffHandlers({ socket, ctx: { rooms, now, publish, checkPin }, on }: Connection) {
-  const client = socket.handshake.address;
+  const client = socket.data.client;
 
   on('staff:rooms', Staff, ({ pin }) => {
     const rejected = checkPin(pin, client);
