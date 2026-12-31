@@ -68,6 +68,8 @@ The lobby has the QR code, room code, join link, callsigns and Start; the screen
 - A phone opened in a second tab takes the seat; the first tab receives `replaced` and is disconnected.
 - A phone whose seat is gone (it was offline for Next team, or away from the lobby for 30 s) gets `SEAT_GONE` and no seat. It joins again without its token only when the player asks.
 - A screen whose room is gone (server restart, removed room) gets `NOT_FOUND` from `room:watch`, `match:start` or `room:next`, and should call `room:create`. A wrong token gets the same reply, but then `room:create` on the same connection answers `ALREADY_CREATED` while its own room still exists.
+- A room that closes because nothing happened sends `expired` and ends its connections. The screen then waits for a click before it opens a new room, so a forgotten page does not hold one.
+- A client above the connection limit of its address is refused with `LIMIT_REACHED`, and tries again only when the player asks.
 - A server that is stopped cleanly sends `restarting` first, so phones and screens can say why the game went away. If it is killed, or the host cuts the connections first, they only show that the connection was lost. Its rooms are lost either way.
 - A room that throws in the game loop is logged and removed, and its screens leave its channel; other rooms keep running.
 - A phone or screen that loses its connection keeps trying, for at most 5 s a try. It uses WebSocket, and polling on every third failed try for networks that block WebSocket.
@@ -103,7 +105,7 @@ Staff open `/staff` and enter the staff PIN. They see every room and can pause, 
 - Resuming moves every time on by the length of the pause, so all remaining times are what they were. What the bots already said stays.
 - A phone that was away before the pause keeps the rest of its 8 s. One that left during the pause gets the full 8 s from the moment play goes on. A phone can come back during a pause.
 - Reset stops a match or practice, paused or not, with no result, and frees the seats of phones that are away.
-- A paused room that everyone left is removed after 10 minutes, like any other.
+- A paused room that everyone left is removed after 10 minutes, like any other. One that is still open somewhere closes after 60 minutes in which nothing happens (`IDLE_ROOM_MINUTES`), and its screen says so.
 - `staff:rooms`, `staff:pause` and `staff:reset` check the PIN before anything else, so without it nobody learns which rooms exist. The list holds no token, clue or answer.
 - A wrong PIN makes that network address wait for one second. Other devices are not affected.
 - `STAFF_ACTIONS=off` turns all three off (`STAFF_OFF`), even with the right PIN. The public demo uses it.

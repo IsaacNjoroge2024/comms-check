@@ -96,6 +96,8 @@ export function explain(reason: Reason | 'OFFLINE'): Message {
       return { title: 'This screen has a room', line: 'Refresh the page to show it.' };
     case 'SERVER_FULL':
       return { title: 'All rooms are in use', line: 'Wait for a game to finish, then try again.' };
+    case 'LIMIT_REACHED':
+      return { title: 'Too many games here', line: 'Close other pages of this game on your network, then try again.' };
     case 'NOT_FOUND':
       return { title: 'Room not found', line: 'Scan the code on the screen again, or type it here.' };
     case 'ALREADY_JOINED':
@@ -128,7 +130,7 @@ export function explain(reason: Reason | 'OFFLINE'): Message {
     case 'NEED_TWO_PLAYERS':
       return { title: 'Two players needed', line: 'Ask one more person to join, then press Start.' };
     case 'TRY_LATER':
-      return { title: 'Too many tries', line: 'Wait a second, then enter the PIN again.' };
+      return { title: 'Too many tries', line: 'Wait a moment, then try again.' };
     case 'BAD_PIN':
       return { title: 'Wrong PIN', line: 'Check the PIN and enter it again.' };
     case 'STAFF_OFF':

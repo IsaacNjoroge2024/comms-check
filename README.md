@@ -18,7 +18,7 @@ npm run build
 
 ## Run
 
-Copy `.env.example` to `.env` and set `STAFF_PIN` to a long random text of 10 to 64 characters. Staff enter it at `/staff` to pause, resume or reset a match; `STAFF_ACTIONS=off` turns that off. The server reads the built pages from `dist/`, so build first.
+Copy `.env.example` to `.env` and set `STAFF_PIN` to a long random text of 10 to 64 characters. Staff enter it at `/staff` to pause, resume or reset a match; `STAFF_ACTIONS=off` turns that off. The limits per network address are explained in [docs/DEPLOY.md](docs/DEPLOY.md#limits); at a booth, where every phone shares one address, set them to `0`. The server reads the built pages from `dist/`, so build first.
 
 ```
 npm run build

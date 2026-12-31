@@ -3,7 +3,7 @@ import type { z } from 'zod';
 import type { Counter, Fragment, PracticeMiss, WaveResult } from './game.ts';
 import type { Create, Deploy, Join, Pause, Reset, Skip, Solo, Staff, Try, Watch } from './schemas.ts';
 
-export const PROTOCOL_VERSION = 5;
+export const PROTOCOL_VERSION = 6;
 export const PROTOCOL_MISMATCH = 'PROTOCOL_MISMATCH';
 
 export const REASONS = [
@@ -12,6 +12,7 @@ export const REASONS = [
   'SERVER_ERROR',
   'ALREADY_CREATED',
   'SERVER_FULL',
+  'LIMIT_REACHED',
   'NOT_FOUND',
   'ALREADY_JOINED',
   'MATCH_IN_PROGRESS',
@@ -61,6 +62,7 @@ export interface ServerToClientEvents {
   player: (state: PlayerState) => void;
   released: () => void;
   replaced: () => void;
+  expired: () => void;
   restarting: () => void;
 }
 

@@ -84,6 +84,7 @@ export const SCREEN_STATES = [
   'debrief-abandoned',
   'error-connection',
   'error-room-gone',
+  'error-room-closed',
   'crash',
 ] as const;
 
@@ -137,6 +138,16 @@ export const SCREEN: Record<ScreenState, { title: string; render: () => ReactNod
       <Full>
         <StatusPanel busy title="Starting a new room...">
           The old room is gone.
+        </StatusPanel>
+      </Full>
+    ),
+  },
+  'error-room-closed': {
+    title: 'Error: room closed after a quiet time',
+    render: () => (
+      <Full>
+        <StatusPanel title="This room has closed" action={<Button size="lg">Open a new room</Button>}>
+          Nobody has played here for a while.
         </StatusPanel>
       </Full>
     ),

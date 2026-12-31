@@ -5,6 +5,7 @@ import type { RoomStore } from './storage.ts';
 export type ScreenView =
   | { step: 'opening' }
   | { step: 'replacing' }
+  | { step: 'expired' }
   | { step: 'open'; code: string; publicUrl: string | null; state: ScreenState; receivedAt: number };
 
 const EMPTY: ScreenState = { lobby: [], match: null, practice: null, board: null, best: null };
@@ -64,6 +65,13 @@ export function createScreenRoom(socket: GameSocket, saved: RoomStore) {
     start() {
       socket.on('screen', (state) => {
         if (room) show(room.code, state);
+      });
+      // Disconnecting here stops Socket.IO from reconnecting and opening a room that nobody needs.
+      socket.on('expired', () => {
+        room = null;
+        saved.clear();
+        socket.disconnect();
+        link.set({ view: { step: 'expired' } });
       });
       return link.open();
     },

@@ -19,6 +19,9 @@ export default defineConfig({
     env: {
       STAFF_PIN: 'e2e-only-pin',
       DATABASE_PATH: ':memory:',
+      CONNECTIONS_PER_IP: '0',
+      ROOMS_PER_IP: '0',
+      FAILED_JOINS_PER_IP: '0',
       PORT: String(PORT),
       PUBLIC_URL: `http://booth.test:${PORT}`,
     },

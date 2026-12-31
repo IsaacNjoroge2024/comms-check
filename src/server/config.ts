@@ -10,6 +10,15 @@ function originOf(text: string) {
   return url && /^https?:$/.test(url.protocol) && url.href === `${url.origin}/` ? url.origin : null;
 }
 
+const limitError = 'must be a whole number from 0 to 10000, and 0 means no limit';
+
+const limit = (byDefault: number) =>
+  z
+    .string()
+    .regex(/^(\d{1,4}|10000)$/, limitError)
+    .default(String(byDefault))
+    .transform((text) => Number(text) || Infinity);
+
 const Env = z.object({
   STAFF_PIN: z
     .string('is required')
@@ -25,6 +34,15 @@ const Env = z.object({
     .default('')
     .refine((text) => text === '' || originOf(text) !== null, publicUrlError)
     .transform(originOf),
+  CLIENT_IP_HEADER: z
+    .string()
+    .regex(/^[a-z0-9-]*$/i, 'must be the name of one header, for example cf-connecting-ip')
+    .default('')
+    .transform((name) => name.toLowerCase() || null),
+  CONNECTIONS_PER_IP: limit(40),
+  ROOMS_PER_IP: limit(10),
+  FAILED_JOINS_PER_IP: limit(30),
+  IDLE_ROOM_MINUTES: limit(60),
   DATABASE_PATH: z.string().min(1, 'must not be empty').default('data/comms-check.db'),
   PAGES_DIR: z.string().min(1, 'must not be empty').default('dist'),
 });

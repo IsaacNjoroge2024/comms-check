@@ -107,6 +107,11 @@ export function createPlayerRoom(
         leave('released');
       });
       socket.on('replaced', () => leave('replaced'));
+      socket.on('expired', () => {
+        forget();
+        socket.disconnect();
+        link.set({ link: 'online', view: { step: 'refused', reason: 'NOT_FOUND' } });
+      });
       return link.open();
     },
     retry() {

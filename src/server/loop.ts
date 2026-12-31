@@ -1,5 +1,6 @@
 import { nextPostAt, planPosts, postDue } from './bots.ts';
 import { handOff, passOn, tick } from './engine.ts';
+import { log } from './log.ts';
 import { isLive, screenChannel, type Context, type Room } from './rooms.ts';
 
 const DROP_AFTER_MS = 8_000;
@@ -14,12 +15,14 @@ export const realScheduler: Scheduler = (run, ms) => {
   return () => clearTimeout(timer);
 };
 
-export function startLoop({ io, rooms, now, publish }: Context, schedule: Scheduler) {
+export function startLoop({ io, rooms, now, idleRoomMs, publish }: Context, schedule: Scheduler) {
   const timers = new Map<Room, () => void>();
   let stopped = false;
 
   const watched = (room: Room) => (io.sockets.adapter.rooms.get(screenChannel(room.code))?.size ?? 0) > 0;
   const inUse = (room: Room) => watched(room) || room.seats.some((s) => s.socketId);
+
+  const idleAt = (room: Room) => room.touchedAt + (inUse(room) ? idleRoomMs : IDLE_ROOM_MS);
 
   function nextEvent(room: Room): number | null {
     const due: number[] = [];
@@ -39,8 +42,8 @@ export function startLoop({ io, rooms, now, publish }: Context, schedule: Schedu
         due.push(seat.goneAt + (room.practice?.players.includes(seat.id) ? DROP_AFTER_MS : LOBBY_SEAT_MS));
       }
     }
-    if (!inUse(room)) due.push(room.touchedAt + IDLE_ROOM_MS);
-    return due.length ? Math.min(...due) : null;
+    const at = Math.min(idleAt(room), ...due);
+    return Number.isFinite(at) ? at : null;
   }
 
   function cancel(room: Room) {
@@ -53,9 +56,17 @@ export function startLoop({ io, rooms, now, publish }: Context, schedule: Schedu
     if (isLive(rooms, room)) rooms.delete(room.code);
   }
 
+  // Everyone still there is told, or a screen would go on showing a code that no longer works.
+  function expire(room: Room) {
+    const left = [screenChannel(room.code), ...room.seats.flatMap((s) => s.socketId ?? [])];
+    remove(room);
+    io.to(left).emit('expired');
+    io.in(left).disconnectSockets(true);
+  }
+
   function fail(room: Room, error: unknown) {
     // A room that fails once would fail on every timer, so drop it and keep the others running.
-    console.error(`room ${room.code} failed and was removed`, error);
+    log('error', 'room_failed', { room: room.code }, error);
     remove(room);
     io.socketsLeave(screenChannel(room.code));
   }
@@ -108,9 +119,7 @@ export function startLoop({ io, rooms, now, publish }: Context, schedule: Schedu
         if (room.bots && !kept.length) return remove(room); // nobody else can join a solo room
       }
       if (changed) publish(room);
-      // A watching screen keeps its room alive, however long the booth is quiet.
-      if (inUse(room)) room.touchedAt = t;
-      else if (t - room.touchedAt >= IDLE_ROOM_MS) return remove(room);
+      if (t >= idleAt(room)) return expire(room);
       arm(room);
     } catch (error) {
       fail(room, error);

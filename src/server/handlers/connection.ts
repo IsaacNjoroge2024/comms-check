@@ -2,6 +2,7 @@ import type { z } from 'zod';
 import type { EventData, EventName, EventReply } from '../../shared/protocol.ts';
 import type { GameSocket } from '../http.ts';
 import type { Context, Room, Seat } from '../rooms.ts';
+import { log } from '../log.ts';
 import { createRateLimit } from '../security.ts';
 
 export interface Session {
@@ -37,7 +38,7 @@ export function createConnection(socket: GameSocket, ctx: Context): Connection {
       try {
         ack(handle(parsed.data));
       } catch (error) {
-        console.error(`handler failed: ${event}`, error);
+        log('error', 'handler_failed', { message: event }, error);
         ack({ ok: false, reason: 'SERVER_ERROR' });
       }
     }) as never); // Socket.IO cannot type a listener for a generic event name

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { loadConfig } from '../src/server/config.ts';
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
@@ -30,4 +31,6 @@ test('.env.example lists the settings and keeps STAFF_PIN empty', () => {
   assert.ok(lines.includes('PORT=3000'));
   assert.ok(lines.includes('PUBLIC_URL='));
   assert.ok(lines.includes('DATABASE_PATH=data/comms-check.db'));
+  const env = Object.fromEntries(lines.filter(Boolean).map((line) => line.split('=')));
+  assert.deepEqual(loadConfig({ ...env, STAFF_PIN: 'test-pin-4821' }), loadConfig({ STAFF_PIN: 'test-pin-4821' }));
 });

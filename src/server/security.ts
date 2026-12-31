@@ -1,6 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { PROTOCOL_MISMATCH, PROTOCOL_VERSION, type Reason } from '../shared/protocol.ts';
+import { createTries } from './limits.ts';
 
 export const same = (a: string, b: string) => {
   const x = Buffer.from(a);
@@ -54,13 +55,31 @@ const PIN_WAIT_MS = 1_000;
 
 // A wrong PIN makes that client wait. The key is its address, so a new connection does not skip the wait.
 export function createPinCheck(staffPin: string, now: () => number) {
-  const blocked = new Map<string, number>();
+  const tries = createTries(now, 1, PIN_WAIT_MS);
   return (pin: string, client: string): Reason | null => {
-    const t = now();
-    for (const [other, until] of blocked) if (until <= t) blocked.delete(other);
-    if (blocked.has(client)) return 'TRY_LATER';
+    if (tries.blocked(client)) return 'TRY_LATER';
     if (same(pin, staffPin)) return null;
-    blocked.set(client, t + PIN_WAIT_MS);
+    tries.fail(client);
     return 'BAD_PIN';
   };
 }
+
+const CONTENT_POLICY = [
+  "default-src 'none'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "font-src 'self'",
+  "img-src 'self' data:",
+  "connect-src 'self'",
+  "form-action 'self'",
+  "base-uri 'none'",
+  "frame-ancestors 'none'",
+].join('; ');
+
+/** The booth uses plain HTTP, where browsers must not be told to insist on HTTPS. */
+export const securityHeaders = (https: boolean) => ({
+  'Content-Security-Policy': CONTENT_POLICY,
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  ...(https && { 'Strict-Transport-Security': 'max-age=31536000' }),
+});

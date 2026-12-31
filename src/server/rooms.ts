@@ -7,6 +7,8 @@ import {
 } from './engine.ts';
 import type { GameServer } from './http.ts';
 import type { Leaderboard } from './leaderboard.ts';
+import type { createTries } from './limits.ts';
+import { log, logLimit } from './log.ts';
 import { same } from './security.ts';
 
 export const MAX_ROOMS = 50;
@@ -16,6 +18,7 @@ const CALLSIGNS = ['Falcon', 'Comet', 'Raven', 'Tiger', 'Nova', 'Orca', 'Lynx', 
 export interface Seat { id: string; token: string; name: string; socketId: string | null; goneAt: number | null }
 export interface Room {
   code: string;
+  owner: string;
   screenToken: string;
   seats: Seat[];
   match: Match | null;
@@ -30,6 +33,10 @@ export interface Context {
   now: () => number;
   publicUrl: string | null;
   leaderboard: Leaderboard;
+  roomsPerClient: number;
+  idleRoomMs: number;
+  joinTries: ReturnType<typeof createTries>;
+  arm: (room: Room) => void;
   publish: (room: Room) => void;
   checkPin: (pin: string, client: string) => Reason | null;
 }
@@ -39,12 +46,21 @@ export const screenChannel = (code: string) => `screen:${code}`;
 // A removed room's code can be drawn again, so compare the room itself, not its code.
 export const isLive = (rooms: Map<string, Room>, room: Room) => rooms.get(room.code) === room;
 
-export function createRoom(rooms: Map<string, Room>, at: number): Room {
+/** Why this client may not open one more room, or null if it may. */
+export function refuseRoom({ rooms, roomsPerClient }: Context, client: string): Reason | null {
+  const own = Array.from(rooms.values()).filter(({ owner }) => owner === client).length;
+  if (rooms.size < MAX_ROOMS && own < roomsPerClient) return null;
+  logLimit('rooms');
+  return own < roomsPerClient ? 'SERVER_FULL' : 'LIMIT_REACHED';
+}
+
+export function createRoom(rooms: Map<string, Room>, at: number, owner: string): Room {
   let code = '';
   do code = Array.from({ length: 4 }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
   while (rooms.has(code));
   const room: Room = {
     code,
+    owner,
     screenToken: randomBytes(16).toString('hex'),
     seats: [],
     match: null,
@@ -132,7 +148,7 @@ export function createPublisher(
         });
       }
     } catch (error) {
-      console.error(`publish failed for room ${room.code}`, error);
+      log('error', 'publish_failed', { room: room.code }, error);
     }
   };
 

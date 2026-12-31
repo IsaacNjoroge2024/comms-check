@@ -6,6 +6,7 @@ import {
   type EventReply,
   PROTOCOL_MISMATCH,
   type Reason,
+  REASONS,
   type ServerToClientEvents,
 } from '../../shared/protocol.ts';
 
@@ -73,6 +74,8 @@ export function createLink<View>(socket: GameSocket, first: View, enter: () => P
       });
       socket.on('connect_error', (error) => {
         if (error.message === PROTOCOL_MISMATCH) return set({ view: { step: 'outdated' } });
+        const reason = REASONS.find((each) => each === error.message);
+        if (reason) return set({ link: 'online', view: { step: 'refused', reason } });
         set({ link: 'lost' });
         if (!socket.active) retryLater();
       });

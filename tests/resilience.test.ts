@@ -201,7 +201,7 @@ async function evictedRoom(harness: Harness, time: FakeTime) {
 
 const takeCode = (harness: Harness, code: string): Room => {
   const empty = { seats: [], match: null, practice: null, bots: null };
-  const room: Room = { code, screenToken: 'successor-token', ...empty, touchedAt: 0 };
+  const room: Room = { code, owner: 'test', screenToken: 'successor-token', ...empty, touchedAt: 0 };
   harness.server.rooms.set(code, room);
   return room;
 };

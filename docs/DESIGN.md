@@ -299,6 +299,7 @@ The SVG map from T10 shows while PixiJS loads, with reduced motion, without WebG
 | `debrief-abandoned` | One unsolved wave after too many players left, and a line that says why |
 | `error-connection` | Footer: connection lost, last known state dimmed |
 | `error-room-gone` | "Starting a new room..." |
+| `error-room-closed` | "This room has closed", after a long time without play, with Open a new room |
 | `crash` | Error-boundary panel |
 
 ### Debrief outcomes
@@ -333,7 +334,7 @@ This table fixes the pattern per case; the wording is in `src/client/room/messag
 | Pattern | Reason codes |
 |---|---|
 | Toast (soft; play continues) | `SLOW_DOWN`, `STALE_WAVE`, `LOCKED`, `NOT_YOUR_COUNTER`, `NO_MATCH`, `OVER`, `ALREADY_RUNNING`, `NEED_TWO_PLAYERS`, `TRY_LATER`, `BAD_MESSAGE`, `PAUSED`. On the phone `STALE_WAVE` and `LOCKED` show their title only, so the clues stay readable |
-| Blocking panel on the join screen | `NOT_FOUND`, `ALREADY_JOINED`, `MATCH_IN_PROGRESS`, `WAIT_FOR_NEXT_TEAM`, `SEAT_GONE`, `ROOM_FULL`, `SERVER_FULL` |
+| Blocking panel on the join screen | `NOT_FOUND`, `ALREADY_JOINED`, `MATCH_IN_PROGRESS`, `WAIT_FOR_NEXT_TEAM`, `SEAT_GONE`, `ROOM_FULL`, `SERVER_FULL`, `LIMIT_REACHED`, and `TRY_LATER` after too many wrong codes |
 | Inline field error (staff) | `BAD_PIN`, and any other refusal while the PIN is being checked |
 | Full panel (staff) | `STAFF_OFF` |
 | Screen only, no UI | `ALREADY_CREATED` |

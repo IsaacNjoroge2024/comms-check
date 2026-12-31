@@ -1,5 +1,17 @@
 # Build log
 
+## 2026-12-31 - T21 security for the public demo
+
+Tool: Claude (Claude Code)
+
+Asked for: an implementation guide, then the hardening from it.
+
+Got: limits per network address on connections, rooms and wrong room codes, all of which can be changed or turned off for a booth. A proxy's address header is read only when a setting names it. An open room where nothing happens for 60 minutes closes and says so. Every answer carries security headers, and logs are JSON lines without tokens, PINs or addresses. `ws` went to 8.23.4, because the old version had four advisories and made the audit in CI fail.
+
+What was wrong: in the first draft, many connections at the same moment were all refused, also the first ones. A room that was opened and never used had no timer and would never have closed, which was the very case the limit is for; a test without WebSocket showed it by accident. The limit in total was one too low. The last review found that refusing a page without WebSocket left a timer running for 30 s, and that no test covered how the pages react to a closed room or a refusal. My first secret scan of the finished work looked at the wrong folder and was done again.
+
+How I checked it: `lint` (60 warnings, as before), `typecheck`, `test` (236 passing, 16 new), `build`, `npm audit` (0) and `e2e` (29 passing) on Windows. The fuzz test sends 4,000 malformed messages to all 13 events. The production image was tried twice in Docker: with the default limits, 40 of 150 connections from one address got in, with forged headers too, while a team at another address played; and as a booth, 15 teams on one address all played. The security policy was tried in Chromium, Firefox and WebKit. gitleaks found one thing in the history, the public sample key of the WebSocket standard in a test. Not checked: the real host with this code, real phones and Safari.
+
 ## 2026-12-30 - T20 accessibility and clarity
 
 Tool: Claude (Claude Code)

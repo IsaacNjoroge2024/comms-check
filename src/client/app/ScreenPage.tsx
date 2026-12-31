@@ -31,6 +31,19 @@ export function ScreenPage() {
           {lost ? 'Check the network. Trying again...' : 'The old room is gone.'}
         </StatusPanel>
       );
+    case 'expired':
+      return (
+        <StatusPanel
+          title="This room has closed"
+          action={
+            <Button size="lg" onClick={room.retry}>
+              Open a new room
+            </Button>
+          }
+        >
+          Nobody has played here for a while.
+        </StatusPanel>
+      );
     case 'refused': {
       const { title, line } = explain(view.reason);
       return (
