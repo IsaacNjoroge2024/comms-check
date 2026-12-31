@@ -1,5 +1,5 @@
 import type { IncomingMessage } from 'node:http';
-import { isIP, isIPv4 } from 'node:net';
+import { isIP, isIPv4, SocketAddress } from 'node:net';
 
 /** What one address may use at once. Infinity turns a limit off. */
 export interface Limits {
@@ -12,14 +12,13 @@ export const NO_LIMITS: Limits = { connections: Infinity, rooms: Infinity, faile
 
 // One IPv6 customer owns a whole /64, so its first four groups count as one address.
 export function clientOf(address: string) {
-  const plain = address.replace(/^::ffff:(?=\d+\.)/i, '');
+  if (!isIP(address) || isIPv4(address)) return address;
+  // Node writes every form of an IPv4 address inside IPv6 as ::ffff:1.2.3.4.
+  const plain = new SocketAddress({ address, family: 'ipv6' }).address.replace(/^::ffff:(?=\d+\.)/, '');
   if (isIPv4(plain)) return plain;
   const [left = '', right] = plain.split('::').map((part) => (part ? part.split(':') : []));
   const zeros = right ? Array(8 - left.length - right.length).fill('0') : [];
-  return [...left, ...zeros, ...(right ?? [])]
-    .slice(0, 4)
-    .map((group) => parseInt(group, 16).toString(16))
-    .join(':');
+  return [...left, ...zeros, ...(right ?? [])].slice(0, 4).join(':');
 }
 
 /** Uses the header only when one is set. The last entry is the one the proxy itself added. */

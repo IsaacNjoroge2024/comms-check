@@ -22,6 +22,7 @@ const RETRY_MS = 1_000;
 export function createLink<View>(socket: GameSocket, first: View, enter: () => Promise<void>) {
   let snapshot: Snapshot<View> = { link: 'connecting', restarting: false, view: first };
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
+  let entered = false;
   const listeners = new Set<() => void>();
 
   const set = (change: Partial<Snapshot<View>>) => {
@@ -60,13 +61,17 @@ export function createLink<View>(socket: GameSocket, first: View, enter: () => P
     },
 
     retry() {
+      entered = socket.connected;
       set({ link: 'connecting', view: first });
       if (socket.connected) void enter();
       else socket.connect();
     },
 
     open() {
-      socket.on('connect', () => void enter());
+      socket.on('connect', () => {
+        entered = true;
+        void enter();
+      });
       socket.on('restarting', () => set({ restarting: true }));
       socket.on('disconnect', (reason) => {
         set({ link: 'lost' });
@@ -75,7 +80,8 @@ export function createLink<View>(socket: GameSocket, first: View, enter: () => P
       socket.on('connect_error', (error) => {
         if (error.message === PROTOCOL_MISMATCH) return set({ view: { step: 'outdated' } });
         const reason = REASONS.find((each) => each === error.message);
-        if (reason) return set({ link: 'online', view: { step: 'refused', reason } });
+        // The server may still count this page's lost connection for a few seconds, so then keep trying.
+        if (reason && !entered) return set({ link: 'online', view: { step: 'refused', reason } });
         set({ link: 'lost' });
         if (!socket.active) retryLater();
       });

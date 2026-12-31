@@ -97,7 +97,10 @@ export function explain(reason: Reason | 'OFFLINE'): Message {
     case 'SERVER_FULL':
       return { title: 'All rooms are in use', line: 'Wait for a game to finish, then try again.' };
     case 'LIMIT_REACHED':
-      return { title: 'Too many games here', line: 'Close other pages of this game on your network, then try again.' };
+      return {
+        title: 'Too many games here',
+        line: 'Close other pages of this game on your network. If that does not help, try again in 10 minutes.',
+      };
     case 'NOT_FOUND':
       return { title: 'Room not found', line: 'Scan the code on the screen again, or type it here.' };
     case 'ALREADY_JOINED':

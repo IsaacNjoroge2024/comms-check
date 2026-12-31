@@ -333,6 +333,29 @@ test('a page above the connection limit says so, and gets in when asked again af
     { limits: { ...NO_LIMITS, connections: 1 } },
   ));
 
+test('a phone that lost its connection gets back by itself when its address has a free place again', () =>
+  withServer(
+    async ({ openScreen, seat, screen }) => {
+      const { code } = await openScreen();
+      const phone = await seat(code);
+      phone.socket.disconnect();
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      const other = screen();
+      await until(other.room, (s) => s.link === 'online' && s.view.step === 'open', 'the last place taken');
+      const refusals: string[] = [];
+      phone.socket.on('connect_error', ({ message }) => refusals.push(message));
+      phone.socket.connect();
+      await until({ ...phone.room, getSnapshot: () => refusals }, () => refusals.length > 0, 'a refusal');
+      assert.equal(phone.room.getSnapshot().link, 'lost');
+      assert.equal(phone.room.getSnapshot().view.step, 'seated');
+      other.stop();
+      const back = await until(phone.room, (s) => s.link === 'online' && s.view.step === 'seated', 'the seat again');
+      assert.ok(back.view.step === 'seated' && back.view.state.seat.id === phone.id);
+      assert.deepEqual([...new Set(refusals)], ['LIMIT_REACHED']);
+    },
+    { limits: { ...NO_LIMITS, connections: 2 } },
+  ));
+
 test('Next team releases the phone: the token goes and it does not come back by itself', () =>
   withServer(async ({ server, openScreen, seat }) => {
     const screen = await openScreen();

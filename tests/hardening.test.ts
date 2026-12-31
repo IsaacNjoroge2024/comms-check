@@ -34,7 +34,12 @@ async function setup(t: TestContext, { only, ...options }: Options = {}) {
 
 test('an IPv4 address counts as itself and an IPv6 one as its /64', () => {
   assert.equal(clientOf('203.0.113.9'), '203.0.113.9');
-  assert.equal(clientOf('::ffff:203.0.113.9'), '203.0.113.9');
+  for (const same of ['::ffff:203.0.113.9', '::FFFF:cb00:7109', '0:0:0:0:0:ffff:cb00:7109']) {
+    assert.equal(clientOf(same), '203.0.113.9', same);
+  }
+  assert.equal(clientOf('::ffff:c633:6407'), '198.51.100.7');
+  assert.equal(clientOf('fe80::1%12'), 'fe80:0:0:0');
+  assert.equal(clientOf(''), '');
   assert.equal(clientOf('2001:db8:1:2:aaaa::1'), clientOf('2001:0db8:0001:0002:bbbb:cccc:0:2'));
   assert.notEqual(clientOf('2001:db8:1:2::1'), clientOf('2001:db8:1:3::1'));
   assert.equal(clientOf('2001:db8::1'), '2001:db8:0:0');
@@ -238,7 +243,7 @@ function createRandom(seed: number) {
   let state = seed;
   return (max: number) => {
     state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0;
-    return state % max;
+    return Math.floor((state / 2 ** 32) * max); // the low bits of this generator repeat
   };
 }
 
@@ -273,7 +278,7 @@ test('no malformed message crashes a handler or gets an unknown answer', async (
     '__proto__',
     { __proto__: null },
     Buffer.from('abcd'),
-    new Date(),
+    new Date().toISOString(),
     { length: 4 },
     code,
     screenToken,
@@ -282,24 +287,23 @@ test('no malformed message crashes a handler or gets an unknown answer', async (
     'WALL',
     'CAVE',
   ];
-  const keys = [
-    'code',
-    'screenToken',
-    'token',
-    'pin',
-    'paused',
-    'waveId',
-    'counter',
-    'zone',
-    'practiceId',
-    '__proto__',
-    'constructor',
-  ];
+  const valid = {
+    code,
+    screenToken,
+    token: 'x',
+    pin: staffPin,
+    paused: false,
+    waveId: 1,
+    counter: 'WALL',
+    zone: 'CAVE',
+    practiceId: 'x',
+  };
+  const fields: [string, unknown][] = [...Object.entries(valid), ['__proto__', {}], ['constructor', 1]];
   const any = () => junk[pick(junk.length)];
   const message = () => {
     if (pick(4) === 0) return any();
     const made: [string, unknown][] = [];
-    for (const key of keys) if (pick(2)) made.push([key, any()]);
+    for (const [key, value] of fields) if (pick(5)) made.push([key, pick(3) ? value : any()]);
     return Object.fromEntries(made);
   };
   const { socket } = await open();
@@ -316,7 +320,11 @@ test('no malformed message crashes a handler or gets an unknown answer', async (
     assert.notEqual(reply.reason, 'SERVER_ERROR', event);
   }
   assert.equal(errors.mock.callCount(), 0);
-  assert.ok(seen.size > 25, String(seen.size));
+  for (const event of EVENTS) {
+    const past = [...seen].some((line) => line.startsWith(`${event} `) && !/BAD_MESSAGE|SLOW_DOWN/.test(line));
+    assert.ok(past, `${event} never got past its schema`);
+    assert.ok(event === 'room:create' || event === 'match:solo' || seen.has(`${event} BAD_MESSAGE`), event);
+  }
   assert.equal(({} as Record<string, unknown>).code, undefined);
   assert.ok(server.rooms.size > 0);
 });
